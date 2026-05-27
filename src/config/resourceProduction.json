@@ -1,0 +1,9 @@
+{
+  "jidlo":   { "baseRate": 2.2, "autoGrow": true },
+  "drevo":   { "baseRate": 1.5, "autoGrow": true },
+  "kamen":   { "baseRate": 0.8, "autoGrow": true },
+  "zelezo":  { "baseRate": 0.5, "autoGrow": true },
+  "stribro": { "baseRate": 0.3, "autoGrow": true },
+  "zlato":   { "baseRate": 0.15, "autoGrow": true },
+  "vliv":    { "baseRate": 0.1, "autoGrow": true }
+}

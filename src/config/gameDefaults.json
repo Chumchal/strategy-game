@@ -1,0 +1,41 @@
+{
+  "startingResources": {
+    "jidlo": 1000,
+    "drevo": 150,
+    "kamen": 130,
+    "zelezo": 100,
+    "stribro": 20,
+    "zlato": 10,
+    "vliv": 1
+  },
+  "startingPopulation": { "otroci": 20, "plebejci": 10, "patricijove": 2 },
+  "startingAge": "Osada",
+  "productionMultipliers": {
+    "jidlo": 1.6,
+    "drevo": 0.8,
+    "kamen": 0.6,
+    "zelezo": 0.5,
+    "stribro": 0.0,
+    "zlato": 0.0,
+    "vliv": 0.6
+  },
+  "foodConsumption": {
+    "otrok": 0.1,
+    "plebejec": 0.2,
+    "patricij": 0.5
+  },
+  "constructionTime": {
+    "build": 2,
+    "upgrade": [2, 4, 8, 10, 12]
+  },
+  "maxConcurrentConstructions": {
+    "Osada": 2,
+    "Vesnice": 2,
+    "Město": 3,
+    "Provincie": 4,
+    "Říše": 5
+  },
+  "maxSubSettlements": 5,
+  "startingSettlementName": "Roma",
+  "newSettlementPopulation": { "otroci": 10, "plebejci": 5, "patricijove": 1 }
+}

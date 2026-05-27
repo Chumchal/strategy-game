@@ -1,0 +1,38 @@
+{
+  "Osada": {
+    "resources": { "jidlo": 1000, "drevo": 2000, "stribro": 200, "vliv": 1000 },
+    "population": { "otroci": 50, "plebejci": 10 },
+    "buildings": {
+      "farma": { "count": 2, "minLevel": 3 },
+      "dum": { "count": 3, "minLevel": 2 },
+      "vila": { "count": 1, "minLevel": 2 }
+    }
+  },
+  "Vesnice": {
+    "resources": { "jidlo": 800, "drevo": 200, "kamen": 100, "vliv": 30 },
+    "population": { "otroci": 30, "plebejci": 5 },
+    "buildings": {
+      "farma": { "count": 2, "minLevel": 1 },
+      "radnice": { "count": 1, "minLevel": 1 }
+    },
+    "subSettlements": { "Osada": 2 }
+  },
+  "Město": {
+    "resources": { "kamen": 200, "zelezo": 80, "vliv": 100 },
+    "population": { "otroci": 60, "plebejci": 20, "patricijove": 3 },
+    "buildings": {
+      "vila": { "count": 1, "minLevel": 1 },
+      "radnice": { "count": 1, "minLevel": 1 }
+    },
+    "subSettlements": { "Vesnice": 1 }
+  },
+  "Provincie": {
+    "resources": { "kamen": 500, "zelezo": 150, "stribro": 30, "vliv": 200 },
+    "population": { "otroci": 100, "plebejci": 40, "patricijove": 10 },
+    "buildings": {
+      "vila": { "count": 1, "minLevel": 2 },
+      "radnice": { "count": 1, "minLevel": 1 }
+    },
+    "subSettlements": { "Město": 1 }
+  }
+}

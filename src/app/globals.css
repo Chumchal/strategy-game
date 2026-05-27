@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+:root {
+  --background: #1A1408;
+  --foreground: #F4E8C1;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-roman-gold: #C9A84C;
+  --color-roman-stone: #D4C5A9;
+  --color-roman-stone-dark: #8B7D6B;
+  --color-roman-marble: #F5F0E8;
+  --color-roman-dark: #1A1408;
+  --color-roman-dark-lighter: #2D2518;
+  --color-roman-parchment: #F4E8C1;
+  --color-roman-red: #8B1A1A;
+  --color-roman-bronze: #8B6914;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html.light {
+  --background: #F4E8C1;
+  --foreground: #1A1408;
+  --color-roman-dark: #E0CFA0;
+  --color-roman-dark-lighter: #C8B880;
+  --color-roman-gold: #7A5C10;
+  --color-roman-stone: #5C4A2A;
+  --color-roman-stone-dark: #4A3820;
+  --color-roman-parchment: #1A1408;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+
+@utility animate-building-card-enter {
+  animation: building-card-enter 0.7s ease-out both;
+}
+
+@keyframes building-card-enter {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0% 0 0); }
+}

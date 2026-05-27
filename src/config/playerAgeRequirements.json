@@ -1,0 +1,25 @@
+{
+  "Vesnice": {
+    "resources": { "jidlo": 800, "drevo": 300, "kamen": 150, "vliv": 5 },
+    "totalPopulation": { "otroci": 40, "plebejci": 15, "patricijove": 1 },
+    "buildings": { "farma": 2, "studna": 1, "cesta": 1, "dum": 1 }
+  },
+  "Město": {
+    "resources": { "jidlo": 2000, "drevo": 800, "kamen": 500, "zelezo": 200, "vliv": 20 },
+    "totalPopulation": { "otroci": 60, "plebejci": 20, "patricijove": 4 },
+    "buildings": { "sklad": 1, "vila": 1 },
+    "settlements": { "Osada": 2 }
+  },
+  "Provincie": {
+    "resources": { "jidlo": 5000, "drevo": 2000, "kamen": 1500, "zelezo": 600, "stribro": 1000, "vliv": 600 },
+    "totalPopulation": { "otroci": 250, "plebejci": 120, "patricijove": 25 },
+    "buildings": { "radnice": 1, "vila": 2 },
+    "settlements": { "Vesnice": 3 }
+  },
+  "Říše": {
+    "resources": { "jidlo": 15000, "drevo": 25000, "kamen": 14000, "zelezo": 8000, "stribro": 5000, "zlato": 2000, "vliv": 3000 },
+    "totalPopulation": { "otroci": 500, "plebejci": 200, "patricijove": 50 },
+    "buildings": { "radnice": 1, "vila": 3 },
+    "settlements": { "Město": 3, "Provincie": 1 }
+  }
+}
