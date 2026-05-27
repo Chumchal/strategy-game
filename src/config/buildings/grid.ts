@@ -16,8 +16,6 @@ export type GridMerge = {
 export const GRID_MAX_COLS = 15;
 export const GRID_MAX_ROWS = 10;
 
-/** @deprecated Použij GRID_MAX_COLS */
-export const GRID_COLS = GRID_MAX_COLS;
 export const GRID_TOTAL = GRID_MAX_COLS * GRID_MAX_ROWS;
 
 export type GridSizeConfig = { cols: number; rows: number };

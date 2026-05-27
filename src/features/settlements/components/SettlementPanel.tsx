@@ -62,13 +62,15 @@ export function SettlementPanel() {
   const { gameState, selectedSettlement } = useGame();
   const [openPanel, setOpenPanel] = useState<PanelKey | null>(null);
   const [panelStyle, setPanelStyle] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [prevSettlementId, setPrevSettlementId] = useState(selectedSettlement?.id);
   const chipsRef = useRef<HTMLDivElement>(null);
   const portalRef = useRef<HTMLDivElement>(null);
 
-  // Reset otevřeného panelu při přepnutí sídla
-  useEffect(() => {
+  // Reset otevřeného panelu při přepnutí sídla (derivace stavu během render)
+  if (prevSettlementId !== selectedSettlement?.id) {
+    setPrevSettlementId(selectedSettlement?.id);
     setOpenPanel(null);
-  }, [selectedSettlement?.id]);
+  }
 
   const handleOutsideClick = useCallback((e: MouseEvent) => {
     if (

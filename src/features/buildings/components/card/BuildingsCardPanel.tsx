@@ -2,19 +2,13 @@
 
 import { useGame } from "@/core/contexts/GameContext";
 import { useLocalStorage } from "@/core/hooks/useLocalStorage";
-import { BUILDING_KEYS, getBuildingConfig, getSettlementEmployedWorkers, getAvailableWorkers, getMaxBuildingLevel, getMaxPerSettlement, checkBuildingRequires, checkSettlementBuildingRequires } from "@/features/buildings/utils/buildingUtils";
+import { BUILDING_KEYS, getBuildingConfig, getAvailableWorkers, getMaxBuildingLevel, getMaxPerSettlement, checkBuildingRequires, checkSettlementBuildingRequires } from "@/features/buildings/utils/buildingUtils";
 import type { BuildingCategory } from "@/features/buildings/utils/buildingUtils";
 import { getMaxConcurrentSlots } from "@/features/construction/utils/constructionUtils";
 import { BuildingCard } from "./BuildingCard";
+import { CATEGORY_LABELS } from "@/shared/constants/labels";
 
 const CATEGORY_ORDER: BuildingCategory[] = ["public", "housing", "production", "food"];
-
-const CATEGORY_LABELS: Record<BuildingCategory, string> = {
-  public: "Veřejné",
-  housing: "Bydlení",
-  production: "Výroba",
-  food: "Jídlo",
-};
 
 export function BuildingsCardPanel({ settlementId }: { settlementId: string }) {
   const { gameState, buildBuilding, upgradeBuilding } = useGame();
@@ -26,7 +20,6 @@ export function BuildingsCardPanel({ settlementId }: { settlementId: string }) {
   if (!settlement) return null;
 
   const resources = gameState.resources;
-  const employed = getSettlementEmployedWorkers(settlement);
   const available = getAvailableWorkers(settlement);
   const settlementConstructions = (gameState.constructions ?? []).filter((c) => c.settlementId === settlementId);
   const slotsUsed = settlementConstructions.length;

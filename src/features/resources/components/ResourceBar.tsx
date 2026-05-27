@@ -3,16 +3,7 @@
 import type { Resources, ResourceKey, Settlement } from "@/core/types/game";
 import resourceProduction from "@/config/resourceProduction.json";
 import { getEffectiveMultipliers, getSettlementFoodConsumption } from "@/features/buildings/utils/buildingUtils";
-
-const RESOURCE_LABELS: Record<ResourceKey, string> = {
-  jidlo: "Jídlo",
-  drevo: "Dřevo",
-  kamen: "Kámen",
-  zelezo: "Železo",
-  stribro: "Stříbro",
-  zlato: "Zlato",
-  vliv: "Vliv",
-};
+import { RESOURCE_LABELS } from "@/shared/constants/labels";
 
 const RESOURCE_KEYS: ResourceKey[] = ["jidlo", "drevo", "kamen", "zelezo", "stribro", "zlato", "vliv"];
 

@@ -67,7 +67,7 @@ export function formatLevelBonus(
 ): string {
   if (typeof bonus === "number") {
     if (bonus === 0) return "—";
-    return affects.map((r) => `+${bonus}`).join(", ");
+    return affects.map(() => `+${bonus}`).join(", ");
   }
   const parts = affects
     .map((r) => {

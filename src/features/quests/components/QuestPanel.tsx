@@ -4,16 +4,8 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { useGame } from "@/core/contexts/GameContext";
 import { getQuestsForAge, canCompleteQuest, checkObjectiveMet, countBuildings, getTotalPopulation } from "@/features/quests/utils/questUtils";
 import type { QuestObjective } from "@/config/quests";
-
-const RESOURCE_LABELS: Record<string, string> = {
-  jidlo: "Jídlo",
-  drevo: "Dřevo",
-  kamen: "Kámen",
-  zelezo: "Železo",
-  stribro: "Stříbro",
-  zlato: "Zlato",
-  vliv: "Vliv",
-};
+import { RESOURCE_LABELS } from "@/shared/constants/labels";
+import type { ResourceKey } from "@/core/types/game";
 
 function ObjectiveRow({ obj, gameState }: { obj: QuestObjective; gameState: NonNullable<ReturnType<typeof useGame>["gameState"]> }) {
   const met = checkObjectiveMet(obj, gameState);
@@ -141,7 +133,7 @@ export function QuestPanel() {
                         <div className="text-xs text-roman-stone-dark">
                           Odměna:{" "}
                           {rewardEntries
-                            .map(([k, v]) => `${v} ${RESOURCE_LABELS[k] ?? k}`)
+                            .map(([k, v]) => `${v} ${RESOURCE_LABELS[k as ResourceKey] ?? k}`)
                             .join(", ")}
                         </div>
                       )}

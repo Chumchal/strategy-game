@@ -1,15 +1,11 @@
 "use client";
 
-import type { Age } from "@/core/types/game";
+import type { Age, ResourceKey } from "@/core/types/game";
 import type { ConditionDetail } from "@/features/age/utils/ageUtils";
-
-const RESOURCE_LABELS: Record<string, string> = {
-  jidlo: "Jídlo", drevo: "Dřevo", kamen: "Kámen",
-  zelezo: "Železo", stribro: "Stříbro", zlato: "Zlato", vliv: "Vliv",
-};
+import { RESOURCE_LABELS } from "@/shared/constants/labels";
 
 function formatLabel(label: string): string {
-  if (label.startsWith("Surovina: ")) return RESOURCE_LABELS[label.replace("Surovina: ", "")] ?? label.replace("Surovina: ", "");
+  if (label.startsWith("Surovina: ")) return RESOURCE_LABELS[label.replace("Surovina: ", "") as ResourceKey] ?? label.replace("Surovina: ", "");
   return label;
 }
 

@@ -5,14 +5,11 @@ import { nextAge } from "@/core/types/game";
 import { checkPlayerAgeRequirements } from "@/features/age/utils/ageUtils";
 import type { ConditionDetail } from "@/features/age/utils/ageUtils";
 import { getQuestsForAge } from "@/features/quests/utils/questUtils";
-
-const RESOURCE_LABELS: Record<string, string> = {
-  jidlo: "Jídlo", drevo: "Dřevo", kamen: "Kámen",
-  zelezo: "Železo", stribro: "Stříbro", zlato: "Zlato", vliv: "Vliv",
-};
+import { RESOURCE_LABELS } from "@/shared/constants/labels";
+import type { ResourceKey } from "@/core/types/game";
 
 function formatLabel(label: string): string {
-  if (label.startsWith("Surovina: ")) return RESOURCE_LABELS[label.replace("Surovina: ", "")] ?? label.replace("Surovina: ", "");
+  if (label.startsWith("Surovina: ")) return RESOURCE_LABELS[label.replace("Surovina: ", "") as ResourceKey] ?? label.replace("Surovina: ", "");
   return label;
 }
 

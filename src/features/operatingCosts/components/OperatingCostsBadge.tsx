@@ -1,10 +1,6 @@
 import { getOperatingCostForBuilding } from "../utils/operatingCostsUtils";
 import type { ResourceKey } from "@/core/types/game";
-
-const RESOURCE_LABELS: Record<ResourceKey, string> = {
-  jidlo: "Jídlo", drevo: "Dřevo", kamen: "Kámen", zelezo: "Železo",
-  stribro: "Stříbro", zlato: "Zlato", vliv: "Vliv",
-};
+import { RESOURCE_LABELS } from "@/shared/constants/labels";
 
 interface OperatingCostsBadgeProps {
   buildingKey: string;

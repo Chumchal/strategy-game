@@ -7,16 +7,7 @@ import type { ResourceKey, Resources, SettlementBuilding, Construction } from "@
 import { ConstructionProgress } from "@/features/construction/components/ConstructionProgress";
 import { OperatingCostsBadge } from "@/features/operatingCosts";
 import { UpgradeBlockedReasons } from "@/features/buildings/components/UpgradeBlockedReasons";
-
-const RESOURCE_LABELS: Record<ResourceKey, string> = {
-  jidlo: "Jídlo",
-  drevo: "Dřevo",
-  kamen: "Kámen",
-  zelezo: "Železo",
-  stribro: "Stříbro",
-  zlato: "Zlato",
-  vliv: "Vliv",
-};
+import { RESOURCE_LABELS } from "@/shared/constants/labels";
 
 const RESOURCE_COLORS: Record<ResourceKey, string> = {
   jidlo: "bg-green-800/50 text-green-300",

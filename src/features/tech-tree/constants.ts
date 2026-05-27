@@ -1,15 +1,6 @@
 import type { ResourceKey } from "@/core/types/game";
 import type { BuildingCategory } from "@/features/buildings/utils/buildingUtils";
-
-export const RESOURCE_LABELS: Record<ResourceKey, string> = {
-  jidlo: "Jídlo",
-  drevo: "Dřevo",
-  kamen: "Kámen",
-  zelezo: "Železo",
-  stribro: "Stříbro",
-  zlato: "Zlato",
-  vliv: "Vliv",
-};
+export { RESOURCE_LABELS, CATEGORY_LABELS } from "@/shared/constants/labels";
 
 export const RESOURCE_BADGE: Record<ResourceKey, string> = {
   jidlo: "bg-green-900/50 text-green-300 border-green-700/50",
@@ -19,13 +10,6 @@ export const RESOURCE_BADGE: Record<ResourceKey, string> = {
   stribro: "bg-slate-700/40 text-slate-200 border-slate-500/50",
   zlato: "bg-yellow-900/50 text-yellow-300 border-yellow-700/50",
   vliv: "bg-purple-900/50 text-purple-300 border-purple-700/50",
-};
-
-export const CATEGORY_LABELS: Record<BuildingCategory, string> = {
-  food: "Jídlo",
-  production: "Výroba",
-  housing: "Bydlení",
-  public: "Veřejné",
 };
 
 // Levý barevný pruh na kartě

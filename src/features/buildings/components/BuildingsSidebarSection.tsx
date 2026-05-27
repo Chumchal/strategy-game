@@ -18,11 +18,7 @@ import {
 import { useBuildPlacement } from "@/features/buildings/contexts/BuildPlacementContext";
 import { isBuildingAllowedInGrid } from "@/features/grids/utils/gridCellUtils";
 import type { ResourceKey, GridId } from "@/core/types/game";
-
-const RESOURCE_LABELS: Record<ResourceKey, string> = {
-  jidlo: "Jídlo", drevo: "Dřevo", kamen: "Kámen", zelezo: "Železo",
-  stribro: "Stříbro", zlato: "Zlato", vliv: "Vliv",
-};
+import { RESOURCE_LABELS } from "@/shared/constants/labels";
 
 function BuildingsContent() {
   const { gameState, selectedSettlement } = useGame();

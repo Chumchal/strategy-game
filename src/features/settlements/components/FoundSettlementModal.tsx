@@ -2,16 +2,7 @@
 
 import { useState } from "react";
 import type { Age, ResourceKey } from "@/core/types/game";
-
-const RESOURCE_LABELS: Partial<Record<ResourceKey, string>> = {
-  jidlo: "Jídlo",
-  drevo: "Dřevo",
-  kamen: "Kámen",
-  zelezo: "Železo",
-  stribro: "Stříbro",
-  zlato: "Zlato",
-  vliv: "Vliv",
-};
+import { RESOURCE_LABELS } from "@/shared/constants/labels";
 
 interface FoundSettlementModalProps {
   parentName: string;

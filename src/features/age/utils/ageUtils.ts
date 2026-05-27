@@ -3,7 +3,7 @@ import { nextAge, AGE_ORDER } from "@/core/types/game";
 import playerAgeRequirements from "@/config/playerAgeRequirements.json";
 import settlementAgeRequirements from "@/config/settlementAgeRequirements.json";
 import settlementFoundingRequirements from "@/config/settlementFoundingRequirements.json";
-import buildingsConfig from "@/config/buildings/index";
+import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
 
 export type FoundingRequirements = {
   resources?: Partial<Record<ResourceKey, number>>;
@@ -28,8 +28,7 @@ export type ConditionDetail = {
 };
 
 function getBuildingName(key: string): string {
-  const cfg = (buildingsConfig as unknown as Record<string, { name: string }>)[key];
-  return cfg?.name ?? key;
+  return getBuildingConfig(key)?.name ?? key;
 }
 
 export function checkPlayerAgeRequirements(
@@ -169,8 +168,7 @@ export function checkSettlementFoundingRequirements(
 
   if (req.buildings) {
     for (const [key, { count, minLevel = 1 }] of Object.entries(req.buildings)) {
-      const cfg = (buildingsConfig as unknown as Record<string, { name: string }>)[key];
-      const name = cfg?.name ?? key;
+      const name = getBuildingConfig(key)?.name ?? key;
       const qualifying = parentSettlement.buildings.filter((b) => b.buildingKey === key && b.level >= minLevel).length;
       const label = minLevel > 1 ? `${name} (úr. ${minLevel}+)` : name;
       details.push({ label, current: qualifying, required: count, met: qualifying >= count });

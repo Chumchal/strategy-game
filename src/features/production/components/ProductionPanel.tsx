@@ -1,16 +1,7 @@
 "use client";
 
 import type { ProductionMultipliers, ResourceKey } from "@/core/types/game";
-
-const RESOURCE_LABELS: Record<ResourceKey, string> = {
-  jidlo: "Jídlo",
-  drevo: "Dřevo",
-  kamen: "Kámen",
-  zelezo: "Železo",
-  stribro: "Stříbro",
-  zlato: "Zlato",
-  vliv: "Vliv",
-};
+import { RESOURCE_LABELS } from "@/shared/constants/labels";
 
 const RESOURCE_KEYS: ResourceKey[] = ["jidlo", "drevo", "kamen", "zelezo", "stribro", "zlato", "vliv"];
 
