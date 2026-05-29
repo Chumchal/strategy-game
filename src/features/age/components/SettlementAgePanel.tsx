@@ -1,9 +1,9 @@
 "use client";
 
 import { useGame } from "@/core/contexts/GameContext";
-import { nextAge, AGE_ORDER } from "@/core/types/game";
-import { checkSettlementAgeRequirements } from "@/features/age/utils/ageUtils";
-import type { ConditionDetail } from "@/features/age/utils/ageUtils";
+import { nextAge, AGE_ORDER, PLAYER_AGE_TO_AGE } from "@/core/types/game";
+import { checkSettlementAgeRequirements } from "../utils/settlementAgeUtils";
+import type { SettlementConditionDetail } from "../types";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 import type { ResourceKey } from "@/core/types/game";
 
@@ -12,7 +12,7 @@ function formatLabel(label: string): string {
   return label;
 }
 
-function ConditionRow({ detail }: { detail: ConditionDetail }) {
+function ConditionRow({ detail }: { detail: SettlementConditionDetail }) {
   return (
     <div className="flex items-center gap-2 text-xs">
       <span className={detail.met ? "text-green-400" : "text-roman-stone/50"}>{detail.met ? "✓" : "✗"}</span>
@@ -35,7 +35,7 @@ export function SettlementAgePanel() {
   // Pro hlavní sídlo kontrolujeme globální věk hráče, pro podsídla věk přímého rodiče.
   let parentAheadOfSettlement: boolean;
   if (selectedSettlement.parentId === null) {
-    parentAheadOfSettlement = AGE_ORDER.indexOf(gameState.age) > AGE_ORDER.indexOf(selectedSettlement.age);
+    parentAheadOfSettlement = AGE_ORDER.indexOf(PLAYER_AGE_TO_AGE[gameState.age]) > AGE_ORDER.indexOf(selectedSettlement.age);
   } else {
     const parent = gameState.settlements.find((s) => s.id === selectedSettlement.parentId);
     parentAheadOfSettlement = !!parent && AGE_ORDER.indexOf(parent.age) >= AGE_ORDER.indexOf(selectedSettlement.age) + 2;

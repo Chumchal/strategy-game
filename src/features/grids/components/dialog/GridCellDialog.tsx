@@ -61,7 +61,7 @@ export function GridCellDialog({
   const buildableKeys = BUILDING_KEYS.filter((key) => {
     const config = getBuildingConfig(key);
     if (!config) return false;
-    if (getMaxBuildingLevel(config, settlement.age) === 0) return false;
+    if (getMaxBuildingLevel(config, settlement.age, gameState.age) === 0) return false;
     if (!checkBuildingRequires(config.requires, settlement.buildings)) return false;
     if (!checkSettlementBuildingRequires(config.settlementRequires, settlement.buildings)) return false;
     const inProgressCount = settlementConstructions.filter(
@@ -150,6 +150,7 @@ export function GridCellDialog({
               settlementConstructions={settlementConstructions}
               slotsUsed={slotsUsed}
               maxSlots={maxSlots}
+              playerAge={gameState.age}
               canMoveToCity={canMoveToCity}
               canMoveToMain={canMoveToMain}
               onUpgrade={handleUpgrade}

@@ -3,6 +3,7 @@ import type { RawBuildingMap } from "./types";
 export default {
   cesta: {
     name: "Cesta",
+    requires: ["lovec", "drevorubec"],
     description: "Zlepšuje obchod a vliv, mírně i produkci jídla",
     maxPerSettlementByAge: { Osada: 1, Vesnice: 2, Město: 3 },
     affects: ["vliv", "jidlo"],
@@ -32,22 +33,26 @@ export default {
   },
   studna: {
     name: "Studna",
-    requires: ["cesta", "lovec"],
+    requires: ["vesnickydum", "rybnik"],
     description: "Zlepšuje zásobení a produkci jídla",
     maxPerSettlementByAge: { Osada: 1, Vesnice: 2, Město: 3 },
     affects: ["jidlo"],
     workers: { otroci: 1, plebejci: 0, patricijove: 0 },
     minAge: "Osada",
-    maxLevelByAge: { Osada: 1, Vesnice: 2, Město: 3 },
+    maxLevelByAge: { Osada: 2, Vesnice: 2, Město: 3 },
     levels: [
-      { level: 1, multiplierBonus: 0.4, cost: { drevo: 10, kamen: 15 } },
-      { level: 2, multiplierBonus: 0.8, cost: { drevo: 20, kamen: 30, zelezo: 5 } },
-      { level: 3, multiplierBonus: 1.2, cost: { drevo: 40, kamen: 60, zelezo: 10 } },
+      { level: 1, multiplierBonus: 0.2, cost: { drevo: 20, kamen: 15 } },
+      { level: 2, multiplierBonus: 0.4, cost: { drevo: 40, kamen: 50, zelezo: 5 } },
+      { level: 3, multiplierBonus: 0.6, cost: { drevo: 100, kamen: 150, zelezo: 10 } },
     ],
   },
   oltar: {
     name: "Oltář",
     requires: ["vesnickydum", "farma", "dum"],
+    settlementRequires: [
+      { buildingKey: "dum", minCount: 2, minLevel: 1 },
+      { buildingKey: "farma", minCount: 2, minLevel: 1 },
+    ],
     description: "Posvátné místo zvyšující vliv sídla.",
     maxPerSettlementByAge: { Osada: 1, Vesnice: 2, Město: 2 },
     affects: ["vliv"],

@@ -1,7 +1,7 @@
 import buildingsConfig from "@/config/buildings/index";
 import gameDefaults from "@/config/gameDefaults.json";
-import type { Settlement, ProductionMultipliers, ResourceKey, Resources, Population, Age, SettlementBuilding, Construction } from "@/core/types/game";
-import { AGE_ORDER } from "@/core/types/game";
+import type { Settlement, ProductionMultipliers, ResourceKey, Resources, Population, Age, SettlementBuilding, Construction, PlayerAge } from "@/core/types/game";
+import { AGE_ORDER, PLAYER_AGE_ORDER } from "@/core/types/game";
 import type { SettlementBuildingRequirement } from "@/config/buildings/types";
 
 export type BuildingCategory = "food" | "production" | "housing" | "public";
@@ -20,8 +20,10 @@ export type BuildingLevelConfig = {
   cost: Partial<Record<ResourceKey, number>>;
   operatingCost?: Partial<Record<ResourceKey, number>>;
   populationBonus?: WorkerRequirement;
+  workers?: WorkerRequirement;
   requires?: BuildingRequires;
   settlementRequires?: SettlementBuildingRequirement[];
+  minPlayerAge?: PlayerAge;
 };
 
 export type BuildingConfigEntry = {
@@ -40,6 +42,7 @@ export type BuildingConfigEntry = {
   operatingCost?: Partial<Record<ResourceKey, number>>;
   buildTimeMultiplier?: number;
   allowedGrids?: ("main" | "city")[];
+  minPlayerAge?: PlayerAge;
 };
 
 export const BUILDING_KEYS = Object.keys(buildingsConfig) as string[];
@@ -78,14 +81,24 @@ export function getSettlementFoodConsumption(population: Population): number {
        + population.patricijove * patricij;
 }
 
+export function getEffectiveBuildingWorkers(config: BuildingConfigEntry, level: number): WorkerRequirement {
+  // Find the highest level ≤ level with workers defined
+  const levelsDesc = [...config.levels].sort((a, b) => b.level - a.level);
+  for (const lvl of levelsDesc) {
+    if (lvl.level <= level && lvl.workers) return lvl.workers;
+  }
+  return config.workers;
+}
+
 export function getSettlementEmployedWorkers(settlement: Settlement): WorkerRequirement {
   const result = { otroci: 0, plebejci: 0, patricijove: 0 };
   for (const building of settlement.buildings) {
     const config = getBuildingConfig(building.buildingKey);
     if (!config) continue;
-    result.otroci += config.workers.otroci;
-    result.plebejci += config.workers.plebejci;
-    result.patricijove += config.workers.patricijove;
+    const w = getEffectiveBuildingWorkers(config, building.level);
+    result.otroci += w.otroci;
+    result.plebejci += w.plebejci;
+    result.patricijove += w.patricijove;
   }
   return result;
 }
@@ -120,10 +133,16 @@ export function getMaxPerSettlement(config: BuildingConfigEntry, settlementAge: 
   return result ?? 0;
 }
 
-export function getMaxBuildingLevel(config: BuildingConfigEntry, settlementAge: Age): number {
+export function getMaxBuildingLevel(config: BuildingConfigEntry, settlementAge: Age, playerAge?: PlayerAge): number {
   const ageIdx = AGE_ORDER.indexOf(settlementAge);
   const minAgeIdx = AGE_ORDER.indexOf(config.minAge);
   if (ageIdx < minAgeIdx) return 0;
+
+  if (config.minPlayerAge && playerAge !== undefined) {
+    const playerAgeIdx = PLAYER_AGE_ORDER.indexOf(playerAge);
+    const minPlayerAgeIdx = PLAYER_AGE_ORDER.indexOf(config.minPlayerAge);
+    if (playerAgeIdx < minPlayerAgeIdx) return 0;
+  }
 
   const map = config.maxLevelByAge;
   let result: number | undefined;
@@ -181,19 +200,33 @@ export function canUpgradeSettlementBuilding(
   resources: Resources,
   upgradeConstruction: Construction | undefined,
   slotsUsed: number,
-  maxSlots: number
+  maxSlots: number,
+  playerAge?: PlayerAge
 ): boolean {
   const config = getBuildingConfig(building.buildingKey);
   if (!config) return false;
   const isMaxAbsolute = building.level >= config.levels.length;
-  const maxLevel = getMaxBuildingLevel(config, settlement.age);
+  const maxLevel = getMaxBuildingLevel(config, settlement.age, playerAge);
   const isMaxLevel = isMaxAbsolute || building.level >= maxLevel;
   if (isMaxLevel || upgradeConstruction || slotsUsed >= maxSlots) return false;
   const upgradeCost = getBuildCost(building.buildingKey, building.level + 1);
   const nextLevelCfg = config.levels.find((l) => l.level === building.level + 1);
+  if (nextLevelCfg?.minPlayerAge && playerAge !== undefined) {
+    const playerAgeIdx = PLAYER_AGE_ORDER.indexOf(playerAge);
+    const minPlayerAgeIdx = PLAYER_AGE_ORDER.indexOf(nextLevelCfg.minPlayerAge);
+    if (playerAgeIdx < minPlayerAgeIdx) return false;
+  }
+  const currentWorkers = getEffectiveBuildingWorkers(config, building.level);
+  const nextWorkers = getEffectiveBuildingWorkers(config, building.level + 1);
+  const available = getAvailableWorkers(settlement);
+  const workersOk =
+    available.otroci >= nextWorkers.otroci - currentWorkers.otroci &&
+    available.plebejci >= nextWorkers.plebejci - currentWorkers.plebejci &&
+    available.patricijove >= nextWorkers.patricijove - currentWorkers.patricijove;
   return (
     canAfford(resources, upgradeCost) &&
     checkBuildingRequires(nextLevelCfg?.requires, settlement.buildings) &&
-    checkSettlementBuildingRequires(nextLevelCfg?.settlementRequires, settlement.buildings)
+    checkSettlementBuildingRequires(nextLevelCfg?.settlementRequires, settlement.buildings) &&
+    workersOk
   );
 }

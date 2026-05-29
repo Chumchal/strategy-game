@@ -1,10 +1,21 @@
 export type ResourceKey = "jidlo" | "drevo" | "kamen" | "zelezo" | "stribro" | "zlato" | "vliv";
 export type Age = "Osada" | "Vesnice" | "Město" | "Provincie" | "Říše";
+export type PlayerAge = "Tribun" | "Prétor" | "Konzul" | "Prokonzul" | "Imperátor";
 export type GridId = "main" | "city";
 export type Resources = Record<ResourceKey, number>;
 export type ProductionMultipliers = Record<ResourceKey, number>;
 
 export const AGE_ORDER: Age[] = ["Osada", "Vesnice", "Město", "Provincie", "Říše"];
+export const PLAYER_AGE_ORDER: PlayerAge[] = ["Tribun", "Prétor", "Konzul", "Prokonzul", "Imperátor"];
+
+export const PLAYER_AGE_TO_AGE: Record<PlayerAge, Age> = {
+  "Tribun": "Osada",
+  "Prétor": "Vesnice",
+  "Konzul": "Město",
+  "Prokonzul": "Provincie",
+  "Imperátor": "Říše",
+};
+
 
 export function lowerAge(age: Age): Age | null {
   const idx = AGE_ORDER.indexOf(age);
@@ -14,6 +25,16 @@ export function lowerAge(age: Age): Age | null {
 export function nextAge(age: Age): Age | null {
   const idx = AGE_ORDER.indexOf(age);
   return idx < AGE_ORDER.length - 1 ? AGE_ORDER[idx + 1] : null;
+}
+
+export function playerNextAge(age: PlayerAge): PlayerAge | null {
+  const idx = PLAYER_AGE_ORDER.indexOf(age);
+  return idx < PLAYER_AGE_ORDER.length - 1 ? PLAYER_AGE_ORDER[idx + 1] : null;
+}
+
+export function playerLowerAge(age: PlayerAge): PlayerAge | null {
+  const idx = PLAYER_AGE_ORDER.indexOf(age);
+  return idx > 0 ? PLAYER_AGE_ORDER[idx - 1] : null;
 }
 
 export interface Population {
@@ -58,13 +79,25 @@ export interface QuestProgress {
   status: "locked" | "active" | "completed";
 }
 
+export interface GameMessage {
+  id: string;
+  title: string;
+  text: string;
+  image?: string;
+  video?: string;
+  read: boolean;
+  autoOpen: boolean;
+  createdAt: string;
+}
+
 export interface GameState {
   playerName: string;
-  age: Age;
+  age: PlayerAge;
   resources: Resources;
   settlements: Settlement[];
   constructions: Construction[];
   quests: QuestProgress[];
+  messages?: GameMessage[];
   selectedSettlementId: string | null;
   createdAt: string;
   lastSavedAt: string;

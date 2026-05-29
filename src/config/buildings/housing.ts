@@ -3,11 +3,11 @@ import type { RawBuildingMap } from "./types";
 export default {
     vesnickydum: {
     name: "Vesnický dům",
-    requires: ["cesta", "lovec", ["studna"]],
+    requires: ["cesta", "lovec", "drevorubec"],
     description: "Jednoduché venkovské obydlí. Přiláká první obyvatele sídla.",
-    maxPerSettlementByAge: { Osada: 3, Vesnice: 6 },
+    maxPerSettlementByAge: { Osada: 4, Vesnice: 6 },
     affects: ["vliv"],
-    workers: { otroci: 0, plebejci: 1, patricijove: 0 },
+    workers: { otroci: 0, plebejci: 0, patricijove: 0 },
     minAge: "Osada",
     maxLevelByAge: { Osada: 2, Vesnice: 3 },
     levels: [
@@ -36,16 +36,16 @@ export default {
   },
   dum: {
     name: "Domus",
-    requires: ["cesta", "lovec", ["studna"], "vesnickydum"],
+    requires: ["cesta", ["vesnickydum"], ["studna"]],
     settlementRequires: [
-    { buildingKey: "vesnickydum", minCount: 2, minLevel: 2 }
+    { buildingKey: "vesnickydum", minCount: 2, minLevel: 1 }
     ],
     description: "Skromné měšťanské obydlí. Přiláká nové obyvatele.",
     maxPerSettlementByAge: { Osada: 2, Vesnice: 3, Město: 5 },
     affects: ["vliv", "stribro"],
-    workers: { otroci: 0, plebejci: 1, patricijove: 0 },
+    workers: { otroci: 0, plebejci: 0, patricijove: 0 },
     minAge: "Osada",
-    maxLevelByAge: { Osada: 1, Vesnice: 2, Město: 3 },
+    maxLevelByAge: { Osada: 2, Vesnice: 2, Město: 3 },
     levels: [
       {
         level: 1,
@@ -55,6 +55,7 @@ export default {
       },
       {
         level: 2,
+        minPlayerAge: "Prétor",
         multiplierBonus: { vliv: 0.35, stribro: 0.2 },
         cost: { drevo: 30, kamen: 15, zelezo: 3 },
         populationBonus: { otroci: 4, plebejci: 2, patricijove: 0 },

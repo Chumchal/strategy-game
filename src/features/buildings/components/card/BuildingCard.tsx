@@ -1,9 +1,10 @@
 "use client";
 
-import { getBuildCost, canAfford, getBuildingConfig, checkBuildingRequires, checkSettlementBuildingRequires } from "@/features/buildings/utils/buildingUtils";
+import { getBuildCost, canAfford, getBuildingConfig, checkBuildingRequires, checkSettlementBuildingRequires, getEffectiveBuildingWorkers } from "@/features/buildings/utils/buildingUtils";
 import { BuildingImage } from "@/features/buildings/components/BuildingImage";
 import type { BuildingConfigEntry, WorkerRequirement } from "@/features/buildings/utils/buildingUtils";
-import type { ResourceKey, Resources, SettlementBuilding, Construction } from "@/core/types/game";
+import type { ResourceKey, Resources, SettlementBuilding, Construction, PlayerAge } from "@/core/types/game";
+import { PLAYER_AGE_ORDER } from "@/core/types/game";
 import { ConstructionProgress } from "@/features/construction/components/ConstructionProgress";
 import { OperatingCostsBadge } from "@/features/operatingCosts";
 import { UpgradeBlockedReasons } from "@/features/buildings/components/UpgradeBlockedReasons";
@@ -42,6 +43,7 @@ interface BuildingCardProps {
   maxSlots: number;
   index: number;
   settlementBuildings: SettlementBuilding[];
+  playerAge?: PlayerAge;
   onBuild: () => void;
   onUpgrade: (instanceId: string) => void;
 }
@@ -59,6 +61,7 @@ export function BuildingCard({
   maxSlots,
   index,
   settlementBuildings,
+  playerAge,
   onBuild,
   onUpgrade,
 }: BuildingCardProps) {
@@ -121,6 +124,13 @@ export function BuildingCard({
 
         {/* Provozní náklady */}
         <OperatingCostsBadge buildingKey={buildingKey} level={displayLevel} />
+
+        {/* Min. věk hráče */}
+        {config.minPlayerAge && (
+          <span className="text-[10px] text-roman-stone/45 leading-tight">
+            Vyžaduje věk hráče: {config.minPlayerAge}
+          </span>
+        )}
 
         {/* Podmínky na existující budovy v sídlu */}
         {config.settlementRequires && config.settlementRequires.length > 0 && (
@@ -189,7 +199,16 @@ export function BuildingCard({
           const nextLevelConfig = isMaxLevel ? undefined : config.levels.find((l) => l.level === nextLevel);
           const levelRequiresMet = checkBuildingRequires(nextLevelConfig?.requires, settlementBuildings);
           const levelSettlementRequiresMet = checkSettlementBuildingRequires(nextLevelConfig?.settlementRequires, settlementBuildings);
-          const canUpgrade = !isMaxLevel && !upgradeConstruction && !noSlots && canAfford(resources, upgradeCost) && levelRequiresMet && levelSettlementRequiresMet;
+          const levelPlayerAgeMet = nextLevelConfig?.minPlayerAge && playerAge !== undefined
+            ? PLAYER_AGE_ORDER.indexOf(playerAge) >= PLAYER_AGE_ORDER.indexOf(nextLevelConfig.minPlayerAge)
+            : true;
+          const currentWorkers = getEffectiveBuildingWorkers(config, inst.level);
+          const nextLevelWorkers = getEffectiveBuildingWorkers(config, nextLevel);
+          const workersOkForUpgrade =
+            available.otroci >= nextLevelWorkers.otroci - currentWorkers.otroci &&
+            available.plebejci >= nextLevelWorkers.plebejci - currentWorkers.plebejci &&
+            available.patricijove >= nextLevelWorkers.patricijove - currentWorkers.patricijove;
+          const canUpgrade = !isMaxLevel && !upgradeConstruction && !noSlots && canAfford(resources, upgradeCost) && levelRequiresMet && levelSettlementRequiresMet && levelPlayerAgeMet && workersOkForUpgrade;
           return (
             <div key={inst.id} className="flex flex-col gap-1">
               <div className="flex items-center justify-between gap-1">
@@ -205,6 +224,7 @@ export function BuildingCard({
                     className="text-xs px-2 py-0.5 bg-roman-gold/10 border border-roman-gold/30 text-roman-gold hover:bg-roman-gold/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     title={
                       noSlots ? `Stavební sloty obsazeny (${slotsUsed}/${maxSlots})` :
+                      !workersOkForUpgrade ? "Nedostatek volných pracovníků pro upgrade" :
                       !levelRequiresMet || !levelSettlementRequiresMet ? "Nesplněné podmínky pro tento level" :
                       Object.entries(upgradeCost).map(([k, v]) => `${RESOURCE_LABELS[k as ResourceKey]}: ${v}`).join(", ")
                     }
@@ -219,6 +239,8 @@ export function BuildingCard({
                   settlementRequires={nextLevelConfig?.settlementRequires}
                   levelRequiresMet={levelRequiresMet}
                   levelSettlementRequiresMet={levelSettlementRequiresMet}
+                  minPlayerAge={nextLevelConfig?.minPlayerAge}
+                  levelPlayerAgeMet={levelPlayerAgeMet}
                 />
               )}
               {upgradeConstruction && (

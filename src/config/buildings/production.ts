@@ -3,7 +3,6 @@ import type { RawBuildingMap } from "./types";
 export default {
     drevorubec: {
     name: "Dřevorubec",
-    requires: [["dum", "vesnickydum"], "cesta"],
     description: "Dřevorubci těží dřevo z okolních lesů.",
     maxPerSettlementByAge: { Osada: 2, Vesnice: 3, Město: 4 },
     affects: ["drevo"],
@@ -12,8 +11,12 @@ export default {
     maxLevelByAge: { Osada: 2, Vesnice: 3, Město: 4 },
     levels: [
       { level: 1, multiplierBonus: 0.25, cost: { drevo: 15, kamen: 5, zelezo: 3 } },
-      { level: 2, multiplierBonus: 0.50, cost: { drevo: 30, kamen: 15, zelezo: 8 } },
-      { level: 3, multiplierBonus: 0.80, cost: { drevo: 60, kamen: 30, zelezo: 15 } },
+      { level: 2, requires: ["dum"], multiplierBonus: 0.50, cost: { drevo: 30, kamen: 15, zelezo: 8 } },
+      { level: 3, 
+        workers: { otroci: 7, plebejci: 2, patricijove: 0 },
+        multiplierBonus: 0.80,
+        cost: { drevo: 60, kamen: 30, zelezo: 15 } 
+      },
       { level: 4, multiplierBonus: 1.00, cost: { drevo: 150, kamen: 80, zelezo: 40 } },
     ],
   },

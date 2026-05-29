@@ -91,7 +91,7 @@ export function GridCell({
           <span className="absolute bottom-1 right-1 flex items-center justify-center w-6 h-6 rounded-full bg-roman-stone-dark/80 border border-roman-stone/50 text-roman-stone text-[13px] font-bold leading-none">
             {building.level}
           </span>
-          {canUpgradeSettlementBuilding(building, settlement, gameState.resources, upgradeConstruction, slotsUsed, maxSlots) && (
+          {canUpgradeSettlementBuilding(building, settlement, gameState.resources, upgradeConstruction, slotsUsed, maxSlots, gameState.age) && (
             <ChevronsUp className="absolute top-1 right-1 text-green-900 drop-shadow" size={24} strokeWidth={3} />
           )}
         </>

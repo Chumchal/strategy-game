@@ -1,9 +1,9 @@
 "use client";
 
 import { useGame } from "@/core/contexts/GameContext";
-import { nextAge } from "@/core/types/game";
-import { checkPlayerAgeRequirements } from "@/features/age/utils/ageUtils";
-import type { ConditionDetail } from "@/features/age/utils/ageUtils";
+import { playerNextAge, PLAYER_AGE_TO_AGE } from "@/core/types/game";
+import { checkPlayerAgeRequirements } from "../utils/playerAgeUtils";
+import type { PlayerConditionDetail } from "../types";
 import { getQuestsForAge } from "@/features/quests/utils/questUtils";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 import type { ResourceKey } from "@/core/types/game";
@@ -13,7 +13,7 @@ function formatLabel(label: string): string {
   return label;
 }
 
-function ConditionRow({ detail }: { detail: ConditionDetail }) {
+function ConditionRow({ detail }: { detail: PlayerConditionDetail }) {
   return (
     <div className="flex items-center gap-2 text-xs">
       <span className={detail.met ? "text-green-400" : "text-roman-stone/50"}>{detail.met ? "✓" : "✗"}</span>
@@ -29,8 +29,8 @@ export function PlayerAgePanel() {
   const { gameState, canUpgradePlayerAge, upgradePlayerAge } = useGame();
   if (!gameState) return null;
 
-  const playerNextAge = nextAge(gameState.age);
-  if (!playerNextAge) {
+  const nextPlayerAge = playerNextAge(gameState.age);
+  if (!nextPlayerAge) {
     return (
       <div className="border-t border-roman-stone-dark/40 p-3">
         <p className="text-roman-gold text-xs font-semibold">Nejvyšší věk: {gameState.age}</p>
@@ -38,9 +38,9 @@ export function PlayerAgePanel() {
     );
   }
 
-  const { details } = checkPlayerAgeRequirements(playerNextAge, gameState);
+  const { details } = checkPlayerAgeRequirements(nextPlayerAge, gameState);
 
-  const ageQuests = getQuestsForAge(gameState.age);
+  const ageQuests = getQuestsForAge(PLAYER_AGE_TO_AGE[gameState.age]);
   const completedQuestCount = ageQuests.filter((q) => {
     const progress = gameState.quests?.find((p) => p.questId === q.id);
     return progress?.status === "completed";
@@ -51,7 +51,7 @@ export function PlayerAgePanel() {
   return (
     <div className="border-t border-roman-stone-dark/40 p-3 flex flex-col gap-2">
       <p className="text-roman-stone text-xs uppercase tracking-wider">
-        Věk hráče: <span className="text-roman-gold">{gameState.age}</span> → <span className="text-roman-gold/70">{playerNextAge}</span>
+        Věk hráče: <span className="text-roman-gold">{gameState.age}</span> → <span className="text-roman-gold/70">{nextPlayerAge}</span>
       </p>
       <div className="flex flex-col gap-1">
         {details.map((d, i) => <ConditionRow key={i} detail={d} />)}
@@ -72,7 +72,7 @@ export function PlayerAgePanel() {
             : "bg-roman-stone/20 text-roman-stone/40 cursor-not-allowed"
         }`}
       >
-        Postoupit na {playerNextAge}
+        Postoupit na {nextPlayerAge}
       </button>
     </div>
   );

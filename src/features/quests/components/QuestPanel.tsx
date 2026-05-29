@@ -6,6 +6,7 @@ import { getQuestsForAge, canCompleteQuest, checkObjectiveMet, countBuildings, g
 import type { QuestObjective } from "@/config/quests";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 import type { ResourceKey } from "@/core/types/game";
+import { PLAYER_AGE_TO_AGE } from "@/core/types/game";
 
 function ObjectiveRow({ obj, gameState }: { obj: QuestObjective; gameState: NonNullable<ReturnType<typeof useGame>["gameState"]> }) {
   const met = checkObjectiveMet(obj, gameState);
@@ -90,7 +91,7 @@ export function QuestPanel() {
 
   if (!gameState) return null;
 
-  const ageQuests = getQuestsForAge(gameState.age);
+  const ageQuests = getQuestsForAge(PLAYER_AGE_TO_AGE[gameState.age]);
   const activeQuests = ageQuests.filter((q) => {
     const progress = gameState.quests.find((p) => p.questId === q.id);
     return progress?.status === "active";

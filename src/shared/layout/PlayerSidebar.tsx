@@ -6,9 +6,9 @@ import { lowerAge } from "@/core/types/game";
 import type { Settlement } from "@/core/types/game";
 import { FoundSettlementModal } from "@/features/settlements/components/FoundSettlementModal";
 import { FoundingConditionsDialog } from "@/features/settlements/components/FoundingConditionsDialog";
-import { PlayerAgePanel } from "@/features/age/components/AgeProgressPanel";
+import { PlayerAgePanel } from "@/features/age/components/PlayerAgePanel";
 import { BuildingsSidebarSection } from "@/features/buildings/components/BuildingsSidebarSection";
-import { checkSettlementFoundingRequirements } from "@/features/age/utils/ageUtils";
+import { checkSettlementFoundingRequirements } from "@/features/age";
 import settlementFoundingRequirements from "@/config/settlementFoundingRequirements.json";
 import type { ResourceKey } from "@/core/types/game";
 

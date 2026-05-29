@@ -3,14 +3,18 @@
 import { createContext, useContext, useCallback, useMemo } from "react";
 import { useLocalStorage } from "@/core/hooks/useLocalStorage";
 import type { GameState, Resources, Settlement, Construction, GridId } from "@/core/types/game";
-import { lowerAge, nextAge, AGE_ORDER } from "@/core/types/game";
+import { lowerAge, nextAge, playerNextAge, AGE_ORDER, PLAYER_AGE_TO_AGE } from "@/core/types/game";
 import { getQuestConfig, getQuestsForAge, initQuestsForAge } from "@/features/quests/utils/questUtils";
-import { checkPlayerAgeRequirements, checkSettlementAgeRequirements } from "@/features/age/utils/ageUtils";
+import { checkPlayerAgeRequirements, checkSettlementAgeRequirements } from "@/features/age";
 import { getBuildingConfig, getBuildCost, canAfford, getMaxBuildingLevel, getMaxPerSettlement, checkBuildingRequires, checkSettlementBuildingRequires } from "@/features/buildings/utils/buildingUtils";
 import { getConstructionDuration, getMaxConcurrentSlots } from "@/features/construction/utils/constructionUtils";
+import { createMessage } from "@/features/events/utils/messageUtils";
+import type { MessageConfig } from "@/config/messages";
 import gameDefaults from "@/config/gameDefaults.json";
+import playerAgeReq from "@/config/playerAgeRequirements.json";
+import settlementAgeReq from "@/config/settlementAgeRequirements.json";
 import settlementFoundingRequirements from "@/config/settlementFoundingRequirements.json";
-import type { FoundingRequirements } from "@/features/age/utils/ageUtils";
+import type { FoundingRequirements } from "@/features/age";
 
 interface GameContextValue {
   gameState: GameState | null;
@@ -34,6 +38,9 @@ interface GameContextValue {
   renameSettlement: (settlementId: string, name: string) => void;
   activateQuest: (questId: string) => void;
   completeQuest: (questId: string) => void;
+  addMessage: (config: MessageConfig) => void;
+  deleteMessage: (id: string) => void;
+  markMessageRead: (id: string) => void;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -53,6 +60,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       ...gameState,
       constructions: gameState.constructions ?? [],
       quests: gameState.quests ?? initQuestsForAge("Osada"),
+      messages: gameState.messages ?? [],
     };
   }, [gameState]);
 
@@ -63,20 +71,22 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       const capital: Settlement = {
         id: capitalId,
         name: gameDefaults.startingSettlementName,
-        age: gameDefaults.startingAge as GameState["age"],
+        age: "Osada",
         population: { ...gameDefaults.startingPopulation },
         productionMultipliers: { ...gameDefaults.productionMultipliers } as Settlement["productionMultipliers"],
         parentId: null,
         foundedAt: now,
         buildings: [],
       };
+      const startMsgConfig = (gameDefaults as { startMessage?: MessageConfig }).startMessage;
       const newGame: GameState = {
         playerName,
         age: gameDefaults.startingAge as GameState["age"],
         resources: { ...gameDefaults.startingResources } as GameState["resources"],
         settlements: [capital],
         constructions: [],
-        quests: initQuestsForAge(gameDefaults.startingAge as GameState["age"]),
+        quests: initQuestsForAge("Osada"),
+        messages: startMsgConfig ? [createMessage(startMsgConfig)] : [],
         selectedSettlementId: capitalId,
         createdAt: now,
         lastSavedAt: now,
@@ -225,7 +235,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const allQuestsDone = useMemo(() => {
     if (!safeGameState) return false;
-    return getQuestsForAge(safeGameState.age).every((q) => {
+    return getQuestsForAge(PLAYER_AGE_TO_AGE[safeGameState.age]).every((q) => {
       const progress = safeGameState.quests.find((p) => p.questId === q.id);
       return progress?.status !== "active";
     });
@@ -233,7 +243,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const canUpgradePlayerAge = useMemo(() => {
     if (!safeGameState) return false;
-    const target = nextAge(safeGameState.age);
+    const target = playerNextAge(safeGameState.age);
     if (!target) return false;
     return checkPlayerAgeRequirements(target, safeGameState).met && allQuestsDone;
   }, [safeGameState, allQuestsDone]);
@@ -241,18 +251,23 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const upgradePlayerAge = useCallback(() => {
     setGameState((prev) => {
       if (!prev) return prev;
-      const target = nextAge(prev.age);
+      const target = playerNextAge(prev.age);
       if (!target) return prev;
       if (!checkPlayerAgeRequirements(target, prev).met) return prev;
       const prevQuests = prev.quests ?? [];
-      const newAgeQuests = initQuestsForAge(target);
+      const newAgeQuests = initQuestsForAge(PLAYER_AGE_TO_AGE[target]);
       const mergedQuests = [...prevQuests];
       for (const nq of newAgeQuests) {
         if (!mergedQuests.find((q) => q.questId === nq.questId)) {
           mergedQuests.push(nq);
         }
       }
-      return { ...prev, age: target, quests: mergedQuests, lastSavedAt: new Date().toISOString() };
+      const playerMsgEntry = (playerAgeReq as Record<string, { message?: MessageConfig }>)[target];
+      const prevMessages = prev.messages ?? [];
+      const newMessages = playerMsgEntry?.message
+        ? [...prevMessages, createMessage(playerMsgEntry.message)]
+        : prevMessages;
+      return { ...prev, age: target, quests: mergedQuests, messages: newMessages, lastSavedAt: new Date().toISOString() };
     });
   }, [setGameState]);
 
@@ -266,7 +281,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       // Pro hlavní sídlo (bez rodiče) musí být globální věk hráče vyšší.
       // Pro podsídla musí být věk přímého nadřízeného sídla vyšší.
       if (settlement.parentId === null) {
-        if (AGE_ORDER.indexOf(safeGameState.age) <= AGE_ORDER.indexOf(settlement.age)) return false;
+        if (AGE_ORDER.indexOf(PLAYER_AGE_TO_AGE[safeGameState.age]) <= AGE_ORDER.indexOf(settlement.age)) return false;
       } else {
         const parent = safeGameState.settlements.find((s) => s.id === settlement.parentId);
         if (!parent || AGE_ORDER.indexOf(parent.age) < AGE_ORDER.indexOf(settlement.age) + 2) return false;
@@ -285,7 +300,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const target = nextAge(settlement.age);
         if (!target) return prev;
         if (settlement.parentId === null) {
-          if (AGE_ORDER.indexOf(prev.age) <= AGE_ORDER.indexOf(settlement.age)) return prev;
+          if (AGE_ORDER.indexOf(PLAYER_AGE_TO_AGE[prev.age]) <= AGE_ORDER.indexOf(settlement.age)) return prev;
         } else {
           const parent = prev.settlements.find((s) => s.id === settlement.parentId);
           if (!parent || AGE_ORDER.indexOf(parent.age) < AGE_ORDER.indexOf(settlement.age) + 2) return prev;
@@ -294,7 +309,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const updatedSettlements = prev.settlements.map((s) =>
           s.id === settlementId ? { ...s, age: target } : s
         );
-        return { ...prev, settlements: updatedSettlements, lastSavedAt: new Date().toISOString() };
+        const settleMsgEntry = (settlementAgeReq as Record<string, { message?: MessageConfig }>)[target];
+        const prevMessages = prev.messages ?? [];
+        const newMessages = settleMsgEntry?.message
+          ? [...prevMessages, createMessage(settleMsgEntry.message)]
+          : prevMessages;
+        return { ...prev, settlements: updatedSettlements, messages: newMessages, lastSavedAt: new Date().toISOString() };
       });
     },
     [setGameState]
@@ -499,6 +519,42 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     [setGameState]
   );
 
+  const addMessage = useCallback(
+    (config: MessageConfig) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const msg = createMessage(config);
+        return { ...prev, messages: [...(prev.messages ?? []), msg] };
+      });
+    },
+    [setGameState]
+  );
+
+  const deleteMessage = useCallback(
+    (id: string) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        return { ...prev, messages: (prev.messages ?? []).filter((m) => m.id !== id) };
+      });
+    },
+    [setGameState]
+  );
+
+  const markMessageRead = useCallback(
+    (id: string) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const msg = (prev.messages ?? []).find((m) => m.id === id);
+        if (!msg || msg.read) return prev;
+        return {
+          ...prev,
+          messages: (prev.messages ?? []).map((m) => m.id === id ? { ...m, read: true } : m),
+        };
+      });
+    },
+    [setGameState]
+  );
+
   const moveBuildingToGrid = useCallback(
     (settlementId: string, buildingId: string, targetGridId: GridId) => {
       setGameState((prev) => {
@@ -526,6 +582,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       buildBuilding, upgradeBuilding, completeConstruction, setGridPosition, moveBuildingToGrid,
       upgradePlayerAge, upgradeSettlementAge, canUpgradePlayerAge, canUpgradeSettlement,
       renameSettlement, activateQuest, completeQuest,
+      addMessage, deleteMessage, markMessageRead,
     }}>
       {children}
     </GameContext>

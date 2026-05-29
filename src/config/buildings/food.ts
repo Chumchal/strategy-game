@@ -3,7 +3,6 @@ import type { RawBuildingMap } from "./types";
 export default {
   lovec: {
     name: "Lovecká chata",
-    requires: ["cesta"],
     description: "Lovci zásobují sídlo masem z okolních lesů.",
     maxPerSettlementByAge: { Osada: 2, Vesnice: 3, Město: 3 },
     affects: ["jidlo"],
@@ -22,9 +21,9 @@ export default {
   },
     rybnik: {
     name: "Rybník",
-    requires: ["studna", "cesta", ["dum", "vesnickydum"]],
+    requires: ["cesta", "lovec", "drevorubec"],
     description: "Zásobuje sídlo rybami. Vyžaduje přístup k vodě.",
-    maxPerSettlementByAge: { Osada: 1, Vesnice: 2, Město: 3 },
+    maxPerSettlementByAge: { Osada: 2, Vesnice: 3, Město: 4 },
     affects: ["jidlo"],
     workers: { otroci: 2, plebejci: 1, patricijove: 0 },
     minAge: "Osada",
@@ -42,7 +41,7 @@ export default {
   },
   farma: {
     name: "Farma",
-    requires: ["cesta", ["dum"],["studna"]],
+    requires: ["cesta", ["dum", "vesnickydum"], ["studna"]],
     description: "Zvyšuje produkci jídla",
     maxPerSettlementByAge: { Osada: 3, Vesnice: 4, Město: 5 },
     affects: ["jidlo"],
@@ -51,7 +50,12 @@ export default {
     maxLevelByAge: { Osada: 2, Vesnice: 3, Město: 4, Provincie: 5 },
     levels: [
       { level: 1, multiplierBonus: 0.4, cost: { drevo: 20, kamen: 5 } },
-      { level: 2, requires: [["oltar", "malychram", "chram"]], multiplierBonus: 0.7, cost: { drevo: 40, kamen: 15, zelezo: 5 } },
+      { level: 2,
+        workers: { otroci: 7, plebejci: 2, patricijove: 0 },
+        requires: [["oltar", "malychram", "chram"]],
+        multiplierBonus: 0.7,
+        cost: { drevo: 40, kamen: 15, zelezo: 5 } 
+      },
       { level: 3, multiplierBonus: 1.0, cost: { drevo: 80, kamen: 30, zelezo: 15 } },
       { level: 4, multiplierBonus: 2.0, cost: { drevo: 280, kamen: 230, zelezo: 150 } },
       { level: 5, multiplierBonus: 3.0, cost: { drevo: 1500, kamen: 1400, zelezo: 1300 } },

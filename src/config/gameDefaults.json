@@ -8,8 +8,8 @@
     "zlato": 10,
     "vliv": 1
   },
-  "startingPopulation": { "otroci": 20, "plebejci": 10, "patricijove": 2 },
-  "startingAge": "Osada",
+  "startingPopulation": { "otroci": 10, "plebejci": 5, "patricijove": 0 },
+  "startingAge": "Tribun",
   "productionMultipliers": {
     "jidlo": 1.6,
     "drevo": 0.8,
@@ -37,5 +37,10 @@
   },
   "maxSubSettlements": 5,
   "startingSettlementName": "Roma",
-  "newSettlementPopulation": { "otroci": 10, "plebejci": 5, "patricijove": 1 }
+  "newSettlementPopulation": { "otroci": 10, "plebejci": 5, "patricijove": 1 },
+  "startMessage": {
+    "title": "Vítej v Římě!",
+    "text": "Tvé impérium čeká na vybudování, Tribune. Začni stavět farmy a zajisti obživu svým obyvatelům. Sláva Říma závisí na tobě.",
+    "image": "message.png"
+  }
 }

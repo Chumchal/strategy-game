@@ -1,25 +1,45 @@
 {
-  "Vesnice": {
-    "resources": { "jidlo": 800, "drevo": 300, "kamen": 150, "vliv": 5 },
-    "totalPopulation": { "otroci": 40, "plebejci": 15, "patricijove": 1 },
-    "buildings": { "farma": 2, "studna": 1, "cesta": 1, "dum": 1 }
+  "Prétor": {
+    "resources": { "jidlo": 2800, "drevo": 600, "kamen": 150, "vliv": 50 },
+    "totalPopulation": { "otroci": 40, "plebejci": 15},
+    "buildings": { "farma": 2, "studna": 1, "cesta": 1, "dum": 1 },
+    "message": {
+      "title": "Povýšen na Prétora!",
+      "text": "Senát tě jmenoval Prétorem. Tvá moc roste a sláva Říma se šíří dál. Prokáže tvůj lid důvěru v tebe tím, že rozrosteš osadu do skutečné vesnice.",
+      "video": "levelUp1.mp4"
+    }
   },
-  "Město": {
+  "Konzul": {
     "resources": { "jidlo": 2000, "drevo": 800, "kamen": 500, "zelezo": 200, "vliv": 20 },
     "totalPopulation": { "otroci": 60, "plebejci": 20, "patricijove": 4 },
     "buildings": { "sklad": 1, "vila": 1 },
-    "settlements": { "Osada": 2 }
+    "settlements": { "Osada": 2 },
+    "message": {
+      "title": "Jmenován Konzulem!",
+      "text": "Tvá moudrost a schopnosti tě vynesly do konzulského úřadu. Řím očekává, že povedete provincii do nové éry prosperity a moci.",
+      "video": "levelUp1.mp4"
+    }
   },
-  "Provincie": {
+  "Prokonzul": {
     "resources": { "jidlo": 5000, "drevo": 2000, "kamen": 1500, "zelezo": 600, "stribro": 1000, "vliv": 600 },
     "totalPopulation": { "otroci": 250, "plebejci": 120, "patricijove": 25 },
     "buildings": { "radnice": 1, "vila": 2 },
-    "settlements": { "Vesnice": 3 }
+    "settlements": { "Vesnice": 3 },
+    "message": {
+      "title": "Prokonzul Říma!",
+      "text": "Senát ti svěřil správu celé provincie jako Prokonzulovi. Tvé impérium se rozpíná a vliv Říma sahá stále dál za obzor.",
+      "video": "levelUp1.mp4"
+    }
   },
-  "Říše": {
+  "Imperátor": {
     "resources": { "jidlo": 15000, "drevo": 25000, "kamen": 14000, "zelezo": 8000, "stribro": 5000, "zlato": 2000, "vliv": 3000 },
     "totalPopulation": { "otroci": 500, "plebejci": 200, "patricijove": 50 },
     "buildings": { "radnice": 1, "vila": 3 },
-    "settlements": { "Město": 3, "Provincie": 1 }
+    "settlements": { "Město": 3, "Provincie": 1 },
+    "message": {
+      "title": "Imperátor! Věčná sláva Říma!",
+      "text": "Řím se sklání před svým Imperátorem. Vybudoval jsi jednu z největších říší, jakou svět kdy spatřil. Nechť sláva Říma trvá věčně!",
+      "video": "levelUp1.mp4"
+    }
   }
 }

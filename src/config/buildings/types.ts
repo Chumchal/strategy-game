@@ -1,4 +1,4 @@
-import type { ResourceKey, Age } from "@/core/types/game";
+import type { ResourceKey, Age, PlayerAge } from "@/core/types/game";
 
 export type SettlementBuildingRequirement = {
   buildingKey: string;
@@ -18,8 +18,10 @@ export type RawBuildingLevelConfig = {
   cost: Partial<Record<ResourceKey, number>>;
   operatingCost?: Partial<Record<ResourceKey, number>>;
   populationBonus?: RawWorkerRequirement;
+  workers?: RawWorkerRequirement;
   requires?: (string | string[])[];
   settlementRequires?: SettlementBuildingRequirement[];
+  minPlayerAge?: PlayerAge;
 };
 
 export type RawBuildingConfig = {
@@ -36,6 +38,7 @@ export type RawBuildingConfig = {
   operatingCost?: Partial<Record<ResourceKey, number>>;
   buildTimeMultiplier?: number;
   allowedGrids?: ("main" | "city")[];
+  minPlayerAge?: PlayerAge;
 };
 
 export type RawBuildingMap = Record<string, RawBuildingConfig>;

@@ -7,8 +7,8 @@ import { PopulationPanel } from "@/features/population/components/PopulationPane
 import { ProductionPanel } from "@/features/production/components/ProductionPanel";
 import { SettlementAgePanel } from "@/features/age/components/SettlementAgePanel";
 import { getEffectiveMultipliers, getSettlementFoodConsumption, getSettlementEmployedWorkers } from "@/features/buildings/utils/buildingUtils";
-import { checkSettlementAgeRequirements } from "@/features/age/utils/ageUtils";
-import { nextAge, AGE_ORDER } from "@/core/types/game";
+import { checkSettlementAgeRequirements } from "@/features/age";
+import { nextAge, AGE_ORDER, PLAYER_AGE_TO_AGE } from "@/core/types/game";
 import resourceProduction from "@/config/resourceProduction.json";
 
 type PanelKey = "age" | "population" | "production";
@@ -98,7 +98,7 @@ export function SettlementPanel() {
   let parentAheadOfSettlement = false;
   if (settlementNextAge) {
     if (selectedSettlement.parentId === null) {
-      parentAheadOfSettlement = AGE_ORDER.indexOf(gameState.age) > AGE_ORDER.indexOf(selectedSettlement.age);
+      parentAheadOfSettlement = AGE_ORDER.indexOf(PLAYER_AGE_TO_AGE[gameState.age]) > AGE_ORDER.indexOf(selectedSettlement.age);
     } else {
       const parent = gameState.settlements.find((s) => s.id === selectedSettlement.parentId);
       parentAheadOfSettlement = !!parent && AGE_ORDER.indexOf(parent.age) >= AGE_ORDER.indexOf(selectedSettlement.age) + 2;

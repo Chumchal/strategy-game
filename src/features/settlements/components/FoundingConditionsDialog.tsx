@@ -1,7 +1,7 @@
 "use client";
 
 import type { Age, ResourceKey } from "@/core/types/game";
-import type { ConditionDetail } from "@/features/age/utils/ageUtils";
+import type { SettlementConditionDetail } from "@/features/age/types";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 
 function formatLabel(label: string): string {
@@ -9,7 +9,7 @@ function formatLabel(label: string): string {
   return label;
 }
 
-function ConditionRow({ detail }: { detail: ConditionDetail }) {
+function ConditionRow({ detail }: { detail: SettlementConditionDetail }) {
   return (
     <div className="flex items-center gap-2 text-xs">
       <span className={detail.met ? "text-green-400" : "text-roman-stone/50"}>{detail.met ? "✓" : "✗"}</span>
@@ -23,7 +23,7 @@ function ConditionRow({ detail }: { detail: ConditionDetail }) {
 
 interface FoundingConditionsDialogProps {
   childAge: Age;
-  details: ConditionDetail[];
+  details: SettlementConditionDetail[];
   onClose: () => void;
 }
 

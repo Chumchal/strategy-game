@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/Button";
 import { useGame } from "@/core/contexts/GameContext";
 import { useSettings } from "@/core/contexts/SettingsContext";
-import type { Age } from "@/core/types/game";
+import type { PlayerAge } from "@/core/types/game";
 import { InlineResourceBar } from "@/features/resources/components/InlineResourceBar";
 
 interface GameHeaderProps {
   playerName: string;
-  age: Age;
+  age: PlayerAge;
 }
 
 function formatElapsed(seconds: number): string {

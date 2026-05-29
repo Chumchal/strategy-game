@@ -14,7 +14,7 @@ import {
   formatCost,
 } from "../utils/techTreeUtils";
 import { AGE_ORDER } from "@/core/types/game";
-import type { Age, ResourceKey } from "@/core/types/game";
+import type { Age, ResourceKey, PlayerAge } from "@/core/types/game";
 
 interface BuildingDetailPanelProps {
   node: TechTreeNode;
@@ -101,6 +101,7 @@ function getMaxForAge(map: Partial<Record<Age, number>>, age: Age): number | nul
 function LevelsTable({ node }: { node: TechTreeNode }) {
   const { config } = node;
   const hasPopBonus = config.levels.some((l) => l.populationBonus);
+  const hasPlayerAge = config.levels.some((l) => (l as { minPlayerAge?: PlayerAge }).minPlayerAge);
 
   return (
     <div className="overflow-x-auto">
@@ -112,6 +113,9 @@ function LevelsTable({ node }: { node: TechTreeNode }) {
             <th className="text-left py-1 text-roman-stone-dark font-normal">Cena stavby</th>
             {hasPopBonus && (
               <th className="text-left py-1 text-roman-stone-dark font-normal">Populace</th>
+            )}
+            {hasPlayerAge && (
+              <th className="text-left py-1 text-roman-stone-dark font-normal">Min. věk hráče</th>
             )}
           </tr>
         </thead>
@@ -130,6 +134,11 @@ function LevelsTable({ node }: { node: TechTreeNode }) {
                   {level.populationBonus
                     ? formatPopBonus(level.populationBonus)
                     : "—"}
+                </td>
+              )}
+              {hasPlayerAge && (
+                <td className="py-1.5 text-roman-stone/60">
+                  {(level as { minPlayerAge?: PlayerAge }).minPlayerAge ?? "—"}
                 </td>
               )}
             </tr>
@@ -206,6 +215,11 @@ export function BuildingDetailPanel({ node, nameMap, onClose }: BuildingDetailPa
         <div>
           <SectionTitle>Dostupnost</SectionTitle>
           <AvailabilityTable config={config} />
+          {config.minPlayerAge && (
+            <p className="text-xs text-roman-stone/60 mt-1.5">
+              Min. věk hráče: <span className="text-roman-stone/80">{config.minPlayerAge}</span>
+            </p>
+          )}
         </div>
 
         {/* Předpoklady + Podmínky sídla – dvousloupcový layout */}

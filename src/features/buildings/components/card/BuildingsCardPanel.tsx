@@ -2,7 +2,7 @@
 
 import { useGame } from "@/core/contexts/GameContext";
 import { useLocalStorage } from "@/core/hooks/useLocalStorage";
-import { BUILDING_KEYS, getBuildingConfig, getAvailableWorkers, getMaxBuildingLevel, getMaxPerSettlement, checkBuildingRequires, checkSettlementBuildingRequires } from "@/features/buildings/utils/buildingUtils";
+import { BUILDING_KEYS, getBuildingConfig, getAvailableWorkers, getSettlementEmployedWorkers, getMaxBuildingLevel, getMaxPerSettlement, checkBuildingRequires, checkSettlementBuildingRequires } from "@/features/buildings/utils/buildingUtils";
 import type { BuildingCategory } from "@/features/buildings/utils/buildingUtils";
 import { getMaxConcurrentSlots } from "@/features/construction/utils/constructionUtils";
 import { BuildingCard } from "./BuildingCard";
@@ -20,6 +20,7 @@ export function BuildingsCardPanel({ settlementId }: { settlementId: string }) {
   if (!settlement) return null;
 
   const resources = gameState.resources;
+  const employed = getSettlementEmployedWorkers(settlement);
   const available = getAvailableWorkers(settlement);
   const settlementConstructions = (gameState.constructions ?? []).filter((c) => c.settlementId === settlementId);
   const slotsUsed = settlementConstructions.length;
@@ -36,8 +37,18 @@ export function BuildingsCardPanel({ settlementId }: { settlementId: string }) {
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Přehled pracovníků */}
+      <div className="flex items-center gap-1.5 pt-2 px-2 text-xs text-roman-stone/50">
+        <span>Pracovníci:</span>
+        <span>otr. {employed.otroci}/{settlement.population.otroci}</span>
+        <span>·</span>
+        <span>pleb. {employed.plebejci}/{settlement.population.plebejci}</span>
+        <span>·</span>
+        <span>pat. {employed.patricijove}/{settlement.population.patricijove}</span>
+      </div>
+
       {/* Filtry kategorií a přepínač rozložení */}
-      <div className="flex items-center gap-2 flex-wrap pt-2 px-2">
+      <div className="flex items-center gap-2 flex-wrap px-2">
         <div className="flex items-center gap-1">
           {CATEGORY_ORDER.map((cat) => {
             const active = selectedCats.includes(cat);
@@ -72,8 +83,8 @@ export function BuildingsCardPanel({ settlementId }: { settlementId: string }) {
           const cards = catKeys.map((key) => {
             const config = getBuildingConfig(key);
             if (!config) return null;
-            // Budova nedostupná pro aktuální věk sídla — přeskočit
-            const maxLevel = getMaxBuildingLevel(config, settlement.age);
+            // Budova nedostupná pro aktuální věk sídla nebo hráče — přeskočit
+            const maxLevel = getMaxBuildingLevel(config, settlement.age, gameState.age);
             if (maxLevel === 0) return null;
             // Budova nesplňuje prerequisites — přeskočit
             if (!checkBuildingRequires(config.requires, settlement.buildings)) return null;
@@ -98,6 +109,7 @@ export function BuildingsCardPanel({ settlementId }: { settlementId: string }) {
                 maxSlots={maxSlots}
                 index={currentIndex}
                 settlementBuildings={settlement.buildings}
+                playerAge={gameState.age}
                 onBuild={() => buildBuilding(settlementId, key)}
                 onUpgrade={(id) => upgradeBuilding(settlementId, id)}
               />
