@@ -1,0 +1,32 @@
+import type { Settlement } from "@/core/types/game";
+import { checkSettlementBuildingRequires } from "@/features/buildings/utils/buildingUtils";
+import { TRADING_CONFIG } from "../config/tradingConfig";
+import type { TradingLevel } from "../types";
+
+export function getMarketLevel(settlement: Settlement): TradingLevel {
+  const market = settlement.buildings.find(
+    (b) => b.buildingKey === TRADING_CONFIG.marketBuildingKey
+  );
+  if (!market) return 0;
+  return Math.min(market.level, 3) as TradingLevel;
+}
+
+export function canAccessBribes(settlement: Settlement): boolean {
+  if (getMarketLevel(settlement) < TRADING_CONFIG.bribeMinMarketLevel) return false;
+  return checkSettlementBuildingRequires(
+    [TRADING_CONFIG.bribeRequires],
+    settlement.buildings
+  );
+}
+
+export function canAccessLoans(settlement: Settlement): boolean {
+  if (getMarketLevel(settlement) < TRADING_CONFIG.loanMinMarketLevel) return false;
+  return checkSettlementBuildingRequires(
+    [TRADING_CONFIG.loanRequires],
+    settlement.buildings
+  );
+}
+
+export function getDebtInfluenceDrain(debt: number): number {
+  return debt * TRADING_CONFIG.debtDrainPerUnit;
+}

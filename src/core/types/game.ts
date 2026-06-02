@@ -49,6 +49,7 @@ export interface SettlementBuilding {
   level: number;
   gridPosition?: number;
   gridId?: GridId;
+  paused?: boolean;
 }
 
 export interface Construction {
@@ -98,6 +99,7 @@ export interface GameState {
   constructions: Construction[];
   quests: QuestProgress[];
   messages?: GameMessage[];
+  debt?: number;
   selectedSettlementId: string | null;
   createdAt: string;
   lastSavedAt: string;

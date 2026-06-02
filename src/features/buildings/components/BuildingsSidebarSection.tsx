@@ -33,7 +33,7 @@ function BuildingsContent() {
   const constructions = (gameState.constructions ?? []).filter(
     (c) => c.settlementId === settlement.id
   );
-  const available = getAvailableWorkers(settlement);
+  const available = getAvailableWorkers(settlement, constructions);
 
   const availableKeys = BUILDING_KEYS.filter((key) => {
     const config = getBuildingConfig(key);

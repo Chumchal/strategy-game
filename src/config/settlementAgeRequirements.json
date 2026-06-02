@@ -1,8 +1,16 @@
 {
   "Vesnice": {
-    "resources": { "drevo": 400, "kamen": 200 },
+    "resources": { "jidlo": 3000, "drevo": 2000, "vliv": 500 },
     "population": { "otroci": 50, "plebejci": 25 },
-    "buildings": { "farma": 3, "studna": 1 , "drevorubec": 2, "lovec":2 },
+    "buildings": {
+      "farma": { "count": 3, "minLevel": 2 },
+      "vesnickydum": { "count": 3, "minLevel": 2 },
+      "dum": { "count": 2, "minLevel": 2 },
+      "studna": { "count": 1, "minLevel": 2 },
+      "rybnik": { "count": 2, "minLevel": 2 },
+      "drevorubec": { "count": 2, "minLevel": 2 },
+      "lovec": { "count": 2, "minLevel": 2 }
+    },
     "message": {
       "title": "Sídlo povýšeno na Vesnici!",
       "text": "Tvá osada se rozrostla ve skutečnou vesnici. Přichystej se na nové výzvy a větší možnosti rozvoje.",
@@ -12,7 +20,12 @@
   "Město": {
     "resources": { "kamen": 150, "zelezo": 50 },
     "population": { "otroci": 40, "plebejci": 20, "patricijove": 4 },
-    "buildings": { "vila": 1, "dum": 3 , "pila": 2, "drevorubec": 3 },
+    "buildings": {
+      "vila": { "count": 1, "minLevel": 1 },
+      "dum": { "count": 3, "minLevel": 1 },
+      "pila": { "count": 2, "minLevel": 1 },
+      "drevorubec": { "count": 3, "minLevel": 1 }
+    },
     "message": {
       "title": "Vzestup na Město!",
       "text": "Sídlo dosáhlo velikosti skutečného města. Patricijové si budují vily a obchod vzkvétá na novém tržišti.",
@@ -22,7 +35,10 @@
   "Provincie": {
     "resources": { "kamen": 400, "zelezo": 150, "stribro": 30 },
     "population": { "otroci": 80, "plebejci": 40, "patricijove": 10 },
-    "buildings": { "radnice": 1, "vila": 1 },
+    "buildings": {
+      "radnice": { "count": 1, "minLevel": 1 },
+      "vila": { "count": 1, "minLevel": 1 }
+    },
     "message": {
       "title": "Sídlo se stalo Provincií!",
       "text": "Senát Říma uznal tvé sídlo jako provincii. Správní budovy a patricijské vily zdobí hradby tohoto mocného centra moci.",
@@ -32,7 +48,10 @@
   "Říše": {
     "resources": { "kamen": 1000, "zelezo": 400, "stribro": 100, "zlato": 50 },
     "population": { "otroci": 150, "plebejci": 80, "patricijove": 25 },
-    "buildings": { "radnice": 1, "vila": 2 },
+    "buildings": {
+      "radnice": { "count": 1, "minLevel": 1 },
+      "vila": { "count": 2, "minLevel": 1 }
+    },
     "message": {
       "title": "Sídlo dosáhlo úrovně Říší!",
       "text": "Toto sídlo se stalo pilířem celé Říše. Jeho moc a bohatství nemá v celém impériu sobě rovného.",

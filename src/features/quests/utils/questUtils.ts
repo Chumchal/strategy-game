@@ -1,4 +1,4 @@
-import { QUESTS, type QuestConfig, type QuestObjective } from "@/config/quests";
+import { QUESTS, type QuestConfig, type QuestObjective, type UnlockCondition } from "@/config/quests";
 import type { Age, GameState, Population, QuestProgress } from "@/core/types/game";
 
 export function getQuestConfig(id: string): QuestConfig | null {
@@ -68,8 +68,22 @@ export function initQuestsForAge(age: Age): QuestProgress[] {
   }));
 }
 
+function isUnlockConditionItemMet(cond: UnlockCondition, gameState: GameState): boolean {
+  switch (cond.type) {
+    case "build":
+      return countBuildings(gameState, cond.buildingKey, cond.minLevel) >= (cond.count ?? 1);
+    case "have_resource":
+      return (gameState.resources[cond.resource] ?? 0) >= cond.amount;
+    case "population": {
+      const pop = getTotalPopulation(gameState);
+      return pop[cond.cls] >= cond.amount;
+    }
+    case "settlements":
+      return gameState.settlements.filter((s) => s.age === cond.age).length >= cond.count;
+  }
+}
+
 export function isUnlockConditionMet(config: QuestConfig, gameState: GameState): boolean {
   if (!config.unlockCondition) return true;
-  const { buildingKey, minLevel = 1 } = config.unlockCondition;
-  return countBuildings(gameState, buildingKey, minLevel) >= 1;
+  return config.unlockCondition.every((cond) => isUnlockConditionItemMet(cond, gameState));
 }

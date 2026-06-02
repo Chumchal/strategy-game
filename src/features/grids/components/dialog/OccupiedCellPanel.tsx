@@ -1,3 +1,18 @@
+"use client";
+
+import { useState } from "react";
+import {
+  ArrowLeftRight,
+  LogOut,
+  Landmark,
+  LayoutGrid,
+  CirclePause,
+  CirclePlay,
+  Trash2,
+  Check,
+  X,
+  ChevronsUp,
+} from "lucide-react";
 import {
   getBuildingConfig,
   getBuildCost,
@@ -7,15 +22,32 @@ import {
   checkSettlementBuildingRequires,
   getEffectiveBuildingWorkers,
   getAvailableWorkers,
+  getDemolishRefund,
 } from "@/features/buildings/utils/buildingUtils";
 import { BuildingImage } from "@/features/buildings/components/BuildingImage";
 import { ConstructionProgress } from "@/features/construction/components/ConstructionProgress";
 import { OperatingCostsBadge } from "@/features/operatingCosts";
 import { UpgradeBlockedReasons } from "@/features/buildings/components/UpgradeBlockedReasons";
-import { BuildingActionButtons } from "./BuildingActionButtons";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
-import type { SettlementBuilding, Construction, Settlement, Resources, ResourceKey, PlayerAge } from "@/core/types/game";
+import type {
+  SettlementBuilding,
+  Construction,
+  Settlement,
+  Resources,
+  ResourceKey,
+  PlayerAge,
+} from "@/core/types/game";
 import { PLAYER_AGE_ORDER } from "@/core/types/game";
+
+const RESOURCE_COLORS: Record<ResourceKey, string> = {
+  jidlo: "bg-green-800/50 text-green-300",
+  drevo: "bg-amber-800/50 text-amber-300",
+  kamen: "bg-stone-700/50 text-stone-300",
+  zelezo: "bg-blue-800/50 text-blue-300",
+  stribro: "bg-slate-700/50 text-slate-300",
+  zlato: "bg-yellow-700/50 text-yellow-300",
+  vliv: "bg-purple-800/50 text-purple-300",
+};
 
 interface OccupiedCellPanelProps {
   occupying: SettlementBuilding;
@@ -32,6 +64,8 @@ interface OccupiedCellPanelProps {
   onMoveToCity: () => void;
   onMoveToMain: () => void;
   onRemove: () => void;
+  onDemolish: () => void;
+  onTogglePaused: () => void;
 }
 
 export function OccupiedCellPanel({
@@ -49,7 +83,11 @@ export function OccupiedCellPanel({
   onMoveToCity,
   onMoveToMain,
   onRemove,
+  onDemolish,
+  onTogglePaused,
 }: OccupiedCellPanelProps) {
+  const [confirmDemolish, setConfirmDemolish] = useState(false);
+
   const config = getBuildingConfig(occupying.buildingKey);
   if (!config) return null;
 
@@ -73,7 +111,7 @@ export function OccupiedCellPanel({
     : true;
   const currentWorkers = getEffectiveBuildingWorkers(config, occupying.level);
   const nextWorkers = getEffectiveBuildingWorkers(config, nextLevel);
-  const available = getAvailableWorkers(settlement);
+  const available = getAvailableWorkers(settlement, settlementConstructions);
   const workersOkForUpgrade =
     available.otroci >= nextWorkers.otroci - currentWorkers.otroci &&
     available.plebejci >= nextWorkers.plebejci - currentWorkers.plebejci &&
@@ -88,99 +126,231 @@ export function OccupiedCellPanel({
     levelPlayerAgeMet &&
     workersOkForUpgrade;
 
+  const refund = getDemolishRefund(occupying.buildingKey, occupying.level);
+  const refundTitle = (Object.entries(refund) as [ResourceKey, number][])
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => `${RESOURCE_LABELS[k]}: ${v}`)
+    .join(", ");
+
+  const iconBtn =
+    "flex h-10 w-10 shrink-0 items-center justify-center rounded border transition-colors";
+
   return (
     <div className="flex flex-col gap-3">
-      {/* Info o budově */}
-      <div className="flex items-start gap-3">
-        <div className="w-36 h-36 shrink-0 bg-roman-dark-lighter border border-roman-stone-dark/40 rounded overflow-hidden">
-          <BuildingImage
-            buildingKey={occupying.buildingKey}
-            level={occupying.level}
-            alt={config.name}
-            width={56}
-            height={56}
-            className="w-full h-full object-cover"
-          />
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <span className="text-roman-gold text-base font-semibold">{config.name}</span>
-          <span className="text-roman-stone/60 text-xs">Úroveň {occupying.level}</span>
-          {(currentWorkers.otroci > 0 || currentWorkers.plebejci > 0 || currentWorkers.patricijove > 0) && (
-            <span className="text-roman-stone/50 text-xs">
-              Pracovníci: {[
-                currentWorkers.otroci > 0 && `${currentWorkers.otroci} otr.`,
-                currentWorkers.plebejci > 0 && `${currentWorkers.plebejci} pleb.`,
-                currentWorkers.patricijove > 0 && `${currentWorkers.patricijove} pat.`,
-              ].filter(Boolean).join(", ")}
-            </span>
-          )}
-          <div className="flex flex-wrap gap-1 mt-0.5">
-            {config.affects.map((r) => (
-              <span key={r} className="text-xs text-roman-stone/50">{RESOURCE_LABELS[r]}</span>
-            ))}
-          </div>
-          {config.minPlayerAge && (
-            <span className="text-[10px] text-roman-stone/45 leading-tight">Min. věk hráče: {config.minPlayerAge}</span>
-          )}
-          <OperatingCostsBadge buildingKey={occupying.buildingKey} level={occupying.level} />
-        </div>
-      </div>
-
-      {/* Upgrade */}
-      <div className="flex flex-col gap-1">
-        {upgradeConstruction ? (
-          <ConstructionProgress
-            construction={upgradeConstruction}
-            label={`→ Úr. ${occupying.level + 1}`}
-          />
-        ) : isMaxAbsolute ? (
-          <span className="text-roman-stone/40 text-xs">Max. úroveň</span>
-        ) : isMaxForAge ? (
-          <span className="text-amber-500/70 text-xs">Max. pro tento věk</span>
-        ) : (
-          <>
+      {/* Info o budově a akční tlačítka */}
+      <div className="flex items-stretch gap-2">
+        {/* Ikony akcí */}
+        <div className="flex flex-col justify-start gap-3.5">
+          <button
+            onClick={onTogglePaused}
+            title={occupying.paused ? "Obnovit" : "Pozastavit"}
+            className={`${iconBtn} ${
+              occupying.paused
+                ? "border-amber-700/60 bg-amber-950/30 text-amber-400/80 hover:bg-amber-950/50 hover:text-amber-400"
+                : "border-roman-stone-dark/40 text-roman-stone/50 hover:border-roman-stone-dark/70 hover:text-roman-stone/80"
+            }`}
+          >
+            {occupying.paused ? <CirclePlay size={24} /> : <CirclePause size={24} />}
+          </button>
+          <button
+            onClick={onMove}
+            title="Přesunout v mřížce"
+            className={`${iconBtn} border-roman-stone-dark/40 text-roman-stone/55 hover:border-roman-stone-dark/70 hover:text-roman-stone/90`}
+          >
+            <ArrowLeftRight size={24} />
+          </button>
+          <button
+            onClick={onRemove}
+            title="Odebrat z mřížky"
+            className={`${iconBtn} border-red-900/40 text-red-400/60 hover:border-red-900/70 hover:text-red-400`}
+          >
+            <LogOut size={24} />
+          </button>
+          {canMoveToCity && (
             <button
-              onClick={() => onUpgrade(occupying.id)}
-              disabled={!canUpgrade}
-              className="w-full text-xs px-2 py-1.5 bg-roman-gold/10 border border-roman-gold/30 text-roman-gold hover:bg-roman-gold/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors rounded"
-              title={
-                slotsUsed >= maxSlots
-                  ? `Stavební sloty obsazeny (${slotsUsed}/${maxSlots})`
-                  : !workersOkForUpgrade
-                  ? "Nedostatek volných pracovníků pro upgrade"
-                  : Object.entries(upgradeCost)
-                      .map(([k, v]) => `${RESOURCE_LABELS[k as ResourceKey]}: ${v}`)
-                      .join(", ")
-              }
+              onClick={onMoveToCity}
+              title="→ Centrum"
+              className={`${iconBtn} border-roman-gold/30 text-roman-gold/65 hover:border-roman-gold/60 hover:text-roman-gold`}
             >
-              ↑ Upgradovat na úr. {occupying.level + 1}
-              {Object.keys(upgradeCost).length > 0 && (
-                <span className="ml-1 text-roman-stone/50">
-                  ({Object.entries(upgradeCost).map(([k, v]) => `${RESOURCE_LABELS[k as ResourceKey]}: ${v}`).join(", ")})
+              <Landmark size={24} />
+            </button>
+          )}
+          {canMoveToMain && (
+            <button
+              onClick={onMoveToMain}
+              title="→ Hlavní mřížka"
+              className={`${iconBtn} border-roman-stone-dark/40 text-roman-stone/55 hover:border-roman-stone-dark/70 hover:text-roman-stone/90`}
+            >
+              <LayoutGrid size={24} />
+            </button>
+          )}
+
+          <div className="relative">
+            <button
+              onClick={() => setConfirmDemolish((v) => !v)}
+              title={refundTitle ? `Zbourat (vráceno: ${refundTitle})` : "Zbourat"}
+              className={`${iconBtn} ${
+                confirmDemolish
+                  ? "border-red-700/60 bg-red-950/30 text-red-400"
+                  : "border-red-900/40 text-red-400/55 hover:border-red-900/70 hover:text-red-400"
+              }`}
+            >
+              <Trash2 size={24} />
+            </button>
+            {confirmDemolish && (
+              <div className="bg-roman-dark absolute -top-8 left-full z-20 ml-2 flex flex-col items-center gap-1.5 rounded border border-red-800/60 px-3 py-1.5 whitespace-nowrap shadow-lg">
+                <span className="text-lg text-red-300/80">Zbourat ?</span>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      onDemolish();
+                      setConfirmDemolish(false);
+                    }}
+                    className="text-red-400 transition-colors hover:text-red-300"
+                    title="Potvrdit"
+                  >
+                    <Check size={24} />
+                  </button>
+                  <button
+                    onClick={() => setConfirmDemolish(false)}
+                    className="text-roman-stone/50 hover:text-roman-stone/80 transition-colors"
+                    title="Zrušit"
+                  >
+                    <X size={24} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        {/* Sekce informací a upgrade */}
+        <div className="flex flex-1 flex-col gap-3">
+          {/* Informace o budově */}
+          <div className="flex items-start gap-3 p-0.5">
+            {/* Obrázek */}
+            <div className="bg-roman-dark-lighter border-roman-stone-dark/40 h-50 w-50 shrink-0 overflow-hidden rounded border">
+              <BuildingImage
+                buildingKey={occupying.buildingKey}
+                level={occupying.level}
+                alt={config.name}
+                width={56}
+                height={56}
+                className="h-full w-full object-cover"
+              />
+            </div>
+
+            {/* Info */}
+            <div className="">
+              <div className="flex items-center gap-2">
+                <span className="text-roman-gold text-xl font-semibold">{config.name}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-roman-stone/60 block py-0.5 text-xs">
+                  Úroveň {occupying.level}
+                </span>
+                {occupying.paused && (
+                  <span className="rounded bg-amber-900/40 px-1.5 py-0.5 text-xs text-amber-400/80">
+                    Pozastaveno
+                  </span>
+                )}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {config.affects.map((r) => (
+                  <span key={r} className={`rounded px-1.5 py-0.5 text-xs ${RESOURCE_COLORS[r]}`}>
+                    {RESOURCE_LABELS[r]}
+                  </span>
+                ))}
+              </div>
+              {(currentWorkers.otroci > 0 ||
+                currentWorkers.plebejci > 0 ||
+                currentWorkers.patricijove > 0) && (
+                <table className="text-roman-stone/50 mt-2 text-sm">
+                  <tbody>
+                    {(
+                      [
+                        [currentWorkers.otroci, "x otrok"],
+                        [currentWorkers.plebejci, "x plebej"],
+                        [currentWorkers.patricijove, "x patricij"],
+                      ] as [number, string][]
+                    )
+                      .filter(([count]) => count > 0)
+                      .map(([count, label], i) => (
+                        <tr key={label}>
+                          <td className="pr-2">{i === 0 ? "Pracovníci:" : ""}</td>
+                          <td className="pr-0 text-right">{count}</td>
+                          <td>{label}</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              )}
+              {config.minPlayerAge && (
+                <span className="text-roman-stone/45 text-[10px] leading-tight">
+                  Min. věk hráče: {config.minPlayerAge}
                 </span>
               )}
-            </button>
-            <UpgradeBlockedReasons
-              requires={nextLevelConfig?.requires}
-              settlementRequires={nextLevelConfig?.settlementRequires}
-              levelRequiresMet={levelRequiresMet}
-              levelSettlementRequiresMet={levelSettlementRequiresMet}
-              minPlayerAge={nextLevelConfig?.minPlayerAge}
-              levelPlayerAgeMet={levelPlayerAgeMet}
-            />
-          </>
-        )}
+              <OperatingCostsBadge buildingKey={occupying.buildingKey} level={occupying.level} />
+            </div>
+          </div>
+          {/* Upgrade */}
+          <div className="flex flex-col gap-1 p-0.5">
+            {upgradeConstruction ? (
+              <ConstructionProgress
+                construction={upgradeConstruction}
+                label={`→ Úr. ${occupying.level + 1}`}
+              />
+            ) : isMaxAbsolute ? (
+              <span className="text-roman-stone/40 text-sm">Maximální úroveň budovy.</span>
+            ) : isMaxForAge ? (
+              <span className="text-sm text-amber-500/70">
+                Maximální úroveň budovy pro tento věk
+              </span>
+            ) : (
+              <>
+                <button
+                  onClick={() => onUpgrade(occupying.id)}
+                  disabled={!canUpgrade}
+                  className="bg-roman-gold/10 border-roman-gold/30 text-roman-gold hover:bg-roman-gold/20 text-md w-full rounded border px-0 py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+                  title={
+                    slotsUsed >= maxSlots
+                      ? `Stavební sloty obsazeny (${slotsUsed}/${maxSlots})`
+                      : !workersOkForUpgrade
+                        ? "Nedostatek volných pracovníků pro upgrade"
+                        : Object.entries(upgradeCost)
+                            .map(([k, v]) => `${RESOURCE_LABELS[k as ResourceKey]}: ${v}`)
+                            .join(", ")
+                  }
+                >
+                  <span className="inline-flex gap-2 px-2">
+                    <ChevronsUp size={36} />
+                    <div className="flex flex-col items-start justify-start">
+                      <span>Upgradovat na úroveň {occupying.level + 1}</span>
+                      {Object.keys(upgradeCost).length > 0 && (
+                        <span className="text-roman-stone/50 text-xs">
+                          (
+                          {Object.entries(upgradeCost)
+                            .map(([k, v]) => `${RESOURCE_LABELS[k as ResourceKey]}: ${v}`)
+                            .join(", ")}
+                          )
+                        </span>
+                      )}
+                    </div>
+                  </span>
+                </button>
+                <UpgradeBlockedReasons
+                  requires={nextLevelConfig?.requires}
+                  settlementRequires={nextLevelConfig?.settlementRequires}
+                  levelRequiresMet={levelRequiresMet}
+                  levelSettlementRequiresMet={levelSettlementRequiresMet}
+                  minPlayerAge={nextLevelConfig?.minPlayerAge}
+                  levelPlayerAgeMet={levelPlayerAgeMet}
+                  settlementBuildings={settlement.buildings}
+                />
+              </>
+            )}
+          </div>
+        </div>
       </div>
-
-      {/* Akce */}
-      <BuildingActionButtons
-        canMoveToCity={canMoveToCity}
-        canMoveToMain={canMoveToMain}
-        onMove={onMove}
-        onMoveToCity={onMoveToCity}
-        onMoveToMain={onMoveToMain}
-        onRemove={onRemove}
-      />
     </div>
   );
 }

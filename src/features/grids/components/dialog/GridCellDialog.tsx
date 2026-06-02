@@ -43,7 +43,15 @@ export function GridCellDialog({
   onClose,
   onStartMove,
 }: GridCellDialogProps) {
-  const { gameState, buildBuilding, upgradeBuilding, setGridPosition, moveBuildingToGrid } = useGame();
+  const {
+    gameState,
+    buildBuilding,
+    upgradeBuilding,
+    setGridPosition,
+    moveBuildingToGrid,
+    demolishBuilding,
+    toggleBuildingPaused,
+  } = useGame();
   const [tab, setTab] = useState<"new" | "existing">("new");
 
   if (!gameState) return null;
@@ -55,7 +63,7 @@ export function GridCellDialog({
   );
   const slotsUsed = settlementConstructions.length;
   const maxSlots = getMaxConcurrentSlots(settlement.age);
-  const available = getAvailableWorkers(settlement);
+  const available = getAvailableWorkers(settlement, settlementConstructions);
   const rule = gridConfig.getCellRule(cell);
 
   const buildableKeys = BUILDING_KEYS.filter((key) => {
@@ -63,7 +71,8 @@ export function GridCellDialog({
     if (!config) return false;
     if (getMaxBuildingLevel(config, settlement.age, gameState.age) === 0) return false;
     if (!checkBuildingRequires(config.requires, settlement.buildings)) return false;
-    if (!checkSettlementBuildingRequires(config.settlementRequires, settlement.buildings)) return false;
+    if (!checkSettlementBuildingRequires(config.settlementRequires, settlement.buildings))
+      return false;
     const inProgressCount = settlementConstructions.filter(
       (c) => c.buildingKey === key && c.type === "build"
     ).length;
@@ -77,7 +86,7 @@ export function GridCellDialog({
 
   const unpositioned = settlement.buildings.filter((b) => {
     if (b.gridPosition !== undefined) return false;
-    if ((b.gridId ?? "main") !== gridId) return false;
+    if (!isBuildingAllowedInGrid(b.buildingKey, gridId)) return false;
     const config = getBuildingConfig(b.buildingKey);
     if (!config) return false;
     return gridConfig.isBuildingAllowedOnCell(b.buildingKey, config.category, cell);
@@ -125,19 +134,37 @@ export function GridCellDialog({
     }
   }
 
+  function handleDemolish() {
+    if (occupying) {
+      demolishBuilding(settlementId, occupying.id);
+      onClose();
+    }
+  }
+
+  function handleTogglePaused() {
+    if (occupying) {
+      toggleBuildingPaused(settlementId, occupying.id);
+    }
+  }
+
   const occupyingAllowedGrids = occupying ? getAllowedGrids(occupying.buildingKey) : [];
-  const canMoveToCity = occupying !== null && gridId === "main" && occupyingAllowedGrids.includes("city");
+  const canMoveToCity =
+    occupying !== null && gridId === "main" && occupyingAllowedGrids.includes("city");
   const canMoveToMain = occupying !== null && gridId === "city";
 
   const content = (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className={`bg-roman-dark border border-roman-gold/20 rounded-lg shadow-2xl shadow-black/70 max-h-[80vh] flex flex-col ${!occupying && !construction ? "w-auto" : "w-80"}`}>
+      <div
+        className={`bg-roman-dark border-roman-gold/20 flex max-h-[80vh] flex-col rounded-lg border shadow-2xl shadow-black/70 ${!occupying && !construction ? "w-auto" : "w-auto min-w-120"}`}
+      >
         <DialogHeader cell={cell} gridId={gridId} rule={rule} onClose={onClose} />
 
-        <div className="overflow-y-auto flex-1 p-3 flex flex-col gap-3">
+        <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3">
           {construction && !occupying && (
             <ConstructionInProgressPanel construction={construction} />
           )}
@@ -158,6 +185,8 @@ export function GridCellDialog({
               onMoveToCity={handleMoveToCity}
               onMoveToMain={handleMoveToMain}
               onRemove={handleRemove}
+              onDemolish={handleDemolish}
+              onTogglePaused={handleTogglePaused}
             />
           )}
 
@@ -166,7 +195,7 @@ export function GridCellDialog({
               <div className="flex gap-1">
                 <button
                   onClick={() => setTab("new")}
-                  className={`flex-1 text-xs py-1 border transition-colors rounded ${
+                  className={`flex-1 rounded border py-1 text-xs transition-colors ${
                     tab === "new"
                       ? "border-roman-gold/40 text-roman-stone/80 bg-roman-dark-lighter"
                       : "border-roman-stone-dark/30 text-roman-stone/40 hover:text-roman-stone/60"
@@ -176,7 +205,7 @@ export function GridCellDialog({
                 </button>
                 <button
                   onClick={() => setTab("existing")}
-                  className={`flex-1 text-xs py-1 border transition-colors rounded ${
+                  className={`flex-1 rounded border py-1 text-xs transition-colors ${
                     tab === "existing"
                       ? "border-roman-gold/40 text-roman-stone/80 bg-roman-dark-lighter"
                       : "border-roman-stone-dark/30 text-roman-stone/40 hover:text-roman-stone/60"
@@ -184,7 +213,7 @@ export function GridCellDialog({
                 >
                   Umístit existující
                   {unpositioned.length > 0 && (
-                    <span className="ml-1 text-roman-gold/60">({unpositioned.length})</span>
+                    <span className="text-roman-gold/60 ml-1">({unpositioned.length})</span>
                   )}
                 </button>
               </div>
@@ -201,10 +230,7 @@ export function GridCellDialog({
               )}
 
               {tab === "existing" && (
-                <BuildTabExisting
-                  unpositioned={unpositioned}
-                  onPlace={handlePlace}
-                />
+                <BuildTabExisting unpositioned={unpositioned} onPlace={handlePlace} />
               )}
             </>
           )}

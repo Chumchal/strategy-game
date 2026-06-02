@@ -33,6 +33,7 @@ export function getSettlementOperatingCosts(
 ): Partial<Record<ResourceKey, number>> {
   const totals: Partial<Record<ResourceKey, number>> = {};
   for (const building of settlement.buildings) {
+    if (building.paused) continue;
     const cost = getOperatingCostForBuilding(building.buildingKey, building.level);
     for (const [key, value] of Object.entries(cost) as [ResourceKey, number][]) {
       totals[key] = (totals[key] ?? 0) + value;

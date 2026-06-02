@@ -6,7 +6,7 @@ import type { GameState, Resources, Settlement, Construction, GridId } from "@/c
 import { lowerAge, nextAge, playerNextAge, AGE_ORDER, PLAYER_AGE_TO_AGE } from "@/core/types/game";
 import { getQuestConfig, getQuestsForAge, initQuestsForAge } from "@/features/quests/utils/questUtils";
 import { checkPlayerAgeRequirements, checkSettlementAgeRequirements } from "@/features/age";
-import { getBuildingConfig, getBuildCost, canAfford, getMaxBuildingLevel, getMaxPerSettlement, checkBuildingRequires, checkSettlementBuildingRequires } from "@/features/buildings/utils/buildingUtils";
+import { getBuildingConfig, getBuildCost, canAfford, getMaxBuildingLevel, getMaxPerSettlement, checkBuildingRequires, checkSettlementBuildingRequires, getEffectiveBuildingWorkers, getAvailableWorkers, hasEnoughWorkers, getDemolishRefund } from "@/features/buildings/utils/buildingUtils";
 import { getConstructionDuration, getMaxConcurrentSlots } from "@/features/construction/utils/constructionUtils";
 import { createMessage } from "@/features/events/utils/messageUtils";
 import type { MessageConfig } from "@/config/messages";
@@ -41,6 +41,10 @@ interface GameContextValue {
   addMessage: (config: MessageConfig) => void;
   deleteMessage: (id: string) => void;
   markMessageRead: (id: string) => void;
+  demolishBuilding: (settlementId: string, buildingInstanceId: string) => void;
+  toggleBuildingPaused: (settlementId: string, buildingInstanceId: string) => void;
+  addDebt: (amount: number) => void;
+  repayDebt: (goldAmount: number) => void;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -61,6 +65,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       constructions: gameState.constructions ?? [],
       quests: gameState.quests ?? initQuestsForAge("Osada"),
       messages: gameState.messages ?? [],
+      debt: gameState.debt ?? 0,
     };
   }, [gameState]);
 
@@ -87,6 +92,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         constructions: [],
         quests: initQuestsForAge("Osada"),
         messages: startMsgConfig ? [createMessage(startMsgConfig)] : [],
+        debt: 0,
         selectedSettlementId: capitalId,
         createdAt: now,
         lastSavedAt: now,
@@ -208,6 +214,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         if (activeInSettlement >= getMaxConcurrentSlots(settlement.age)) return prev;
         const cost = getBuildCost(buildingKey, 1);
         if (!canAfford(prev.resources, cost)) return prev;
+        const needed = getEffectiveBuildingWorkers(config, 1);
+        if (!hasEnoughWorkers(getAvailableWorkers(settlement, prevConstructions), needed)) return prev;
         const updatedResources = { ...prev.resources };
         for (const [key, amount] of Object.entries(cost)) {
           (updatedResources as Record<string, number>)[key] -= amount ?? 0;
@@ -356,6 +364,14 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         if (activeInSettlement >= getMaxConcurrentSlots(settlement.age)) return prev;
         const cost = getBuildCost(instance.buildingKey, nextLevel);
         if (!canAfford(prev.resources, cost)) return prev;
+        const currentWorkers = getEffectiveBuildingWorkers(config, instance.level);
+        const nextWorkers = getEffectiveBuildingWorkers(config, nextLevel);
+        const extraNeeded = {
+          otroci: Math.max(0, nextWorkers.otroci - currentWorkers.otroci),
+          plebejci: Math.max(0, nextWorkers.plebejci - currentWorkers.plebejci),
+          patricijove: Math.max(0, nextWorkers.patricijove - currentWorkers.patricijove),
+        };
+        if (!hasEnoughWorkers(getAvailableWorkers(settlement, prevConstructions), extraNeeded)) return prev;
         const levelConfig = config.levels.find((l) => l.level === nextLevel);
         if (!checkBuildingRequires(levelConfig?.requires, settlement.buildings)) return prev;
         if (!checkSettlementBuildingRequires(levelConfig?.settlementRequires, settlement.buildings)) return prev;
@@ -555,6 +571,78 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     [setGameState]
   );
 
+  const demolishBuilding = useCallback(
+    (settlementId: string, buildingInstanceId: string) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const settlement = prev.settlements.find((s) => s.id === settlementId);
+        if (!settlement) return prev;
+        const instance = settlement.buildings.find((b) => b.id === buildingInstanceId);
+        if (!instance) return prev;
+        const refund = getDemolishRefund(instance.buildingKey, instance.level);
+        const updatedResources = { ...prev.resources };
+        for (const [key, amount] of Object.entries(refund)) {
+          (updatedResources as Record<string, number>)[key] =
+            ((updatedResources as Record<string, number>)[key] ?? 0) + (amount ?? 0);
+        }
+        const updatedSettlements = prev.settlements.map((s) =>
+          s.id !== settlementId
+            ? s
+            : { ...s, buildings: s.buildings.filter((b) => b.id !== buildingInstanceId) }
+        );
+        return { ...prev, resources: updatedResources, settlements: updatedSettlements, lastSavedAt: new Date().toISOString() };
+      });
+    },
+    [setGameState]
+  );
+
+  const toggleBuildingPaused = useCallback(
+    (settlementId: string, buildingInstanceId: string) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const updatedSettlements = prev.settlements.map((s) => {
+          if (s.id !== settlementId) return s;
+          const buildings = s.buildings.map((b) =>
+            b.id === buildingInstanceId ? { ...b, paused: !b.paused } : b
+          );
+          return { ...s, buildings };
+        });
+        return { ...prev, settlements: updatedSettlements, lastSavedAt: new Date().toISOString() };
+      });
+    },
+    [setGameState]
+  );
+
+  const addDebt = useCallback(
+    (amount: number) => {
+      if (amount <= 0) return;
+      setGameState((prev) => {
+        if (!prev) return prev;
+        return { ...prev, debt: (prev.debt ?? 0) + amount, lastSavedAt: new Date().toISOString() };
+      });
+    },
+    [setGameState]
+  );
+
+  const repayDebt = useCallback(
+    (goldAmount: number) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        const currentDebt = prev.debt ?? 0;
+        if (currentDebt <= 0) return prev;
+        const actualRepayment = Math.min(goldAmount, prev.resources.zlato, currentDebt);
+        if (actualRepayment <= 0) return prev;
+        return {
+          ...prev,
+          resources: { ...prev.resources, zlato: prev.resources.zlato - actualRepayment },
+          debt: currentDebt - actualRepayment,
+          lastSavedAt: new Date().toISOString(),
+        };
+      });
+    },
+    [setGameState]
+  );
+
   const moveBuildingToGrid = useCallback(
     (settlementId: string, buildingId: string, targetGridId: GridId) => {
       setGameState((prev) => {
@@ -583,6 +671,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       upgradePlayerAge, upgradeSettlementAge, canUpgradePlayerAge, canUpgradeSettlement,
       renameSettlement, activateQuest, completeQuest,
       addMessage, deleteMessage, markMessageRead,
+      demolishBuilding, toggleBuildingPaused,
+      addDebt, repayDebt,
     }}>
       {children}
     </GameContext>

@@ -1,7 +1,7 @@
 import type { RawBuildingMap } from "./types";
 
 export default {
-    drevorubec: {
+  drevorubec: {
     name: "Dřevorubec",
     description: "Dřevorubci těží dřevo z okolních lesů.",
     maxPerSettlementByAge: { Osada: 2, Vesnice: 3, Město: 4 },
@@ -10,19 +10,32 @@ export default {
     minAge: "Osada",
     maxLevelByAge: { Osada: 2, Vesnice: 3, Město: 4 },
     levels: [
-      { level: 1, multiplierBonus: 0.25, cost: { drevo: 15, kamen: 5, zelezo: 3 } },
-      { level: 2, requires: ["dum"], multiplierBonus: 0.50, cost: { drevo: 30, kamen: 15, zelezo: 8 } },
-      { level: 3, 
-        workers: { otroci: 7, plebejci: 2, patricijove: 0 },
-        multiplierBonus: 0.80,
-        cost: { drevo: 60, kamen: 30, zelezo: 15 } 
+      { level: 1, multiplierBonus: 0.3, cost: { drevo: 150, kamen: 50, zelezo: 25 } },
+      {
+        level: 2,
+        workers: { otroci: 5, plebejci: 2, patricijove: 0 },
+        requires: ["dum", "oltar"],
+        multiplierBonus: 0.5,
+        cost: { drevo: 200, kamen: 150, zelezo: 75 },
       },
-      { level: 4, multiplierBonus: 1.00, cost: { drevo: 150, kamen: 80, zelezo: 40 } },
+      {
+        level: 3,
+        workers: { otroci: 7, plebejci: 3, patricijove: 0 },
+        requires: ["pila"],
+        multiplierBonus: 0.7,
+        cost: { drevo: 600, kamen: 300, zelezo: 150 },
+      },
+      {
+        level: 4,
+        workers: { otroci: 10, plebejci: 4, patricijove: 0 },
+        multiplierBonus: 1.0,
+        cost: { drevo: 1500, kamen: 600, zelezo: 300 },
+      },
     ],
   },
   pila: {
     name: "Pila",
-    requires: ["drevorubec",["dum", "insula"]],
+    requires: ["drevorubec", ["dum", "insula"]],
     description: "Zvyšuje těžbu dřeva",
     maxPerSettlementByAge: { Vesnice: 2, Město: 4 },
     affects: ["drevo"],
@@ -30,9 +43,24 @@ export default {
     minAge: "Vesnice",
     maxLevelByAge: { Vesnice: 2, Město: 3 },
     levels: [
-      { level: 1, multiplierBonus: 0.3, cost: { drevo: 10, kamen: 10 } },
-      { level: 2, multiplierBonus: 0.6, cost: { drevo: 25, kamen: 20, zelezo: 5 } },
-      { level: 3, multiplierBonus: 1.0, cost: { drevo: 50, kamen: 40, zelezo: 10 } },
+      {
+        level: 1,
+        workers: { otroci: 4, plebejci: 1, patricijove: 0 },
+        multiplierBonus: 0.3,
+        cost: { drevo: 10, kamen: 10 },
+      },
+      {
+        level: 2,
+        workers: { otroci: 6, plebejci: 2, patricijove: 0 },
+        multiplierBonus: 0.6,
+        cost: { drevo: 25, kamen: 20, zelezo: 5 },
+      },
+      {
+        level: 3,
+        workers: { otroci: 8, plebejci: 3, patricijove: 0 },
+        multiplierBonus: 1.0,
+        cost: { drevo: 50, kamen: 40, zelezo: 10 },
+      },
     ],
   },
   lom: {
@@ -142,11 +170,15 @@ export default {
     minAge: "Město",
     maxLevelByAge: { Město: 2, Provincie: 4, Říše: 5 },
     levels: [
-      { level: 1, multiplierBonus: 0.40, cost: { drevo: 20, kamen: 15, zelezo: 5 } },
-      { level: 2, multiplierBonus: 0.80, cost: { drevo: 40, kamen: 30, zelezo: 15 } },
-      { level: 3, multiplierBonus: 1.30, cost: { drevo: 80, kamen: 60, zelezo: 30 } },
-      { level: 4, multiplierBonus: 2.00, cost: { drevo: 180, kamen: 140, zelezo: 80, stribro: 10 } },
-      { level: 5, multiplierBonus: 3.00, cost: { drevo: 400, kamen: 300, zelezo: 200, stribro: 40, zlato: 10 } },
+      { level: 1, multiplierBonus: 0.4, cost: { drevo: 20, kamen: 15, zelezo: 5 } },
+      { level: 2, multiplierBonus: 0.8, cost: { drevo: 40, kamen: 30, zelezo: 15 } },
+      { level: 3, multiplierBonus: 1.3, cost: { drevo: 80, kamen: 60, zelezo: 30 } },
+      { level: 4, multiplierBonus: 2.0, cost: { drevo: 180, kamen: 140, zelezo: 80, stribro: 10 } },
+      {
+        level: 5,
+        multiplierBonus: 3.0,
+        cost: { drevo: 400, kamen: 300, zelezo: 200, stribro: 40, zlato: 10 },
+      },
     ],
   },
   pristav: {
@@ -154,7 +186,7 @@ export default {
     requires: ["cesta", "sklad"],
     description: "Přístav umožňuje obchod po moři, přináší stříbro a jídlo.",
     maxPerSettlementByAge: { Město: 1, Provincie: 2, Říše: 3 },
-    affects: ["zlato","stribro", "jidlo"],
+    affects: ["zlato", "stribro", "jidlo"],
     workers: { otroci: 4, plebejci: 2, patricijove: 0 },
     minAge: "Město",
     maxLevelByAge: { Město: 2, Provincie: 3, Říše: 4 },

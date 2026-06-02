@@ -11,7 +11,7 @@ import { CATEGORY_LABELS } from "@/shared/constants/labels";
 const CATEGORY_ORDER: BuildingCategory[] = ["public", "housing", "production", "food"];
 
 export function BuildingsCardPanel({ settlementId }: { settlementId: string }) {
-  const { gameState, buildBuilding, upgradeBuilding } = useGame();
+  const { gameState, buildBuilding, upgradeBuilding, demolishBuilding, toggleBuildingPaused } = useGame();
   const [layoutInline, setLayoutInline] = useLocalStorage<boolean>("buildings-layout-inline", false);
   const [selectedCats, setSelectedCats] = useLocalStorage<BuildingCategory[]>("buildings-category-filter", CATEGORY_ORDER);
   if (!gameState) return null;
@@ -21,8 +21,8 @@ export function BuildingsCardPanel({ settlementId }: { settlementId: string }) {
 
   const resources = gameState.resources;
   const employed = getSettlementEmployedWorkers(settlement);
-  const available = getAvailableWorkers(settlement);
   const settlementConstructions = (gameState.constructions ?? []).filter((c) => c.settlementId === settlementId);
+  const available = getAvailableWorkers(settlement, settlementConstructions);
   const slotsUsed = settlementConstructions.length;
   const maxSlots = getMaxConcurrentSlots(settlement.age);
 
@@ -112,6 +112,8 @@ export function BuildingsCardPanel({ settlementId }: { settlementId: string }) {
                 playerAge={gameState.age}
                 onBuild={() => buildBuilding(settlementId, key)}
                 onUpgrade={(id) => upgradeBuilding(settlementId, id)}
+                onDemolish={(id) => demolishBuilding(settlementId, id)}
+                onTogglePaused={(id) => toggleBuildingPaused(settlementId, id)}
               />
             );
           });

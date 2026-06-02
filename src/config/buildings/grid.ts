@@ -20,10 +20,14 @@ export const GRID_TOTAL = GRID_MAX_COLS * GRID_MAX_ROWS;
 
 export type GridSizeConfig = { cols: number; rows: number };
 
-export const GRID_SIZE_CONFIG: { small: GridSizeConfig; medium: GridSizeConfig; large: GridSizeConfig } = {
-  small:  { cols: 11, rows:  5 },
-  medium: { cols: 15, rows:  7 },
-  large:  { cols: 15, rows: 10 },
+export const GRID_SIZE_CONFIG: {
+  small: GridSizeConfig;
+  medium: GridSizeConfig;
+  large: GridSizeConfig;
+} = {
+  small: { cols: 11, rows: 5 },
+  medium: { cols: 15, rows: 7 },
+  large: { cols: 15, rows: 10 },
 };
 
 export function getGridSize(age: Age): GridSizeConfig {
@@ -37,21 +41,21 @@ export function getGridSize(age: Age): GridSizeConfig {
 //   1: { allowedCategories: ["public"] },
 //   113: { allowedBuildings: ["radnice"] },
 const gridConfig: Record<number, GridCellRule> = {
-  54: { allowedBuildings: ["vila", "farma"] },
-  74: { allowedBuildings: ["cityCenter"] }
+  55: { allowedBuildings: ["vila"] },
+  74: { allowedBuildings: ["cityCenter"] },
 };
 
 export default gridConfig;
 
 // Konfigurace sloučených buněk – primární buňka je top-left, span určuje rozměr oblasti.
-// Sloučí buňky 8, 9, 23, 24 (2×2 oblast uprostřed horního okraje) 
-// { primaryCell: 8, colSpan: 2, rowSpan: 2 }, 
+// Sloučí buňky 8, 9, 23, 24 (2×2 oblast uprostřed horního okraje)
+// { primaryCell: 8, colSpan: 2, rowSpan: 2 },
 const gridMerges: GridMerge[] = [
-  { primaryCell: 12, colSpan: 4, rowSpan: 4 }, 
-  { primaryCell: 54, colSpan: 2, rowSpan: 2 }, 
-  { primaryCell: 74, colSpan: 2, rowSpan: 3 }, 
-  { primaryCell: 119, colSpan: 2, rowSpan: 3 }, 
-  // { primaryCell: 91, colSpan: 6, rowSpan: 1 }, 
+  { primaryCell: 12, colSpan: 4, rowSpan: 4 },
+  { primaryCell: 55, colSpan: 2, rowSpan: 2 },
+  { primaryCell: 74, colSpan: 2, rowSpan: 3 },
+  { primaryCell: 119, colSpan: 2, rowSpan: 3 },
+  // { primaryCell: 91, colSpan: 6, rowSpan: 1 },
 ];
 
 export function getGridMerges(): GridMerge[] {

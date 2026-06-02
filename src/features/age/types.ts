@@ -12,7 +12,7 @@ export type PlayerConditionDetail = {
 export type PlayerAgeRequirementConditions = {
   resources?: Partial<Record<ResourceKey, number>>;
   totalPopulation?: Partial<Population>;
-  buildings?: Partial<Record<string, number>>;
+  buildings?: Record<string, { count: number; minLevel?: number }>;
   settlements?: Partial<Record<Age, number>>;
 };
 
@@ -28,7 +28,7 @@ export type SettlementConditionDetail = {
 export type SettlementAgeRequirementConditions = {
   resources?: Partial<Record<ResourceKey, number>>;
   population?: Partial<Population>;
-  buildings?: Partial<Record<string, number>>;
+  buildings?: Record<string, { count: number; minLevel?: number }>;
 };
 
 export type FoundingRequirements = {

@@ -7,6 +7,7 @@ import { useResourceProduction } from "@/features/resources/hooks/useResourcePro
 import { useConstructionQueue } from "@/features/construction/hooks/useConstructionQueue";
 import { useQuestProgress } from "@/features/quests/hooks/useQuestProgress";
 import { useOperatingCosts } from "@/features/operatingCosts";
+import { useDebtDrain } from "@/features/trading";
 import { GameHeader } from "@/shared/layout/GameHeader";
 import { PlayerSidebar } from "@/shared/layout/PlayerSidebar";
 import { SettlementDetail } from "@/features/settlements/components/SettlementDetail";
@@ -23,6 +24,7 @@ export default function GamePage() {
   useConstructionQueue();
   useQuestProgress();
   useOperatingCosts();
+  useDebtDrain();
 
   useEffect(() => {
     if (mounted && !hasActiveGame) {

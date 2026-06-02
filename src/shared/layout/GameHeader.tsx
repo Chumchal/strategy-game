@@ -7,6 +7,7 @@ import { useGame } from "@/core/contexts/GameContext";
 import { useSettings } from "@/core/contexts/SettingsContext";
 import type { PlayerAge } from "@/core/types/game";
 import { InlineResourceBar } from "@/features/resources/components/InlineResourceBar";
+import { TradingIcons } from "@/features/trading";
 
 interface GameHeaderProps {
   playerName: string;
@@ -77,8 +78,8 @@ export function GameHeader({ playerName, age }: GameHeaderProps) {
         <span className="text-roman-stone text-sm">{playerName || "Hráč"}</span>
       </div>
 
-      {/* Střed: suroviny */}
-      <div className="flex-1 flex justify-center overflow-x-auto">
+      {/* Střed: suroviny + obchodní ikony */}
+      <div className="flex-1 flex items-center justify-center gap-3 overflow-x-auto">
         {gameState && (
           <InlineResourceBar
             resources={gameState.resources}
@@ -86,6 +87,7 @@ export function GameHeader({ playerName, age }: GameHeaderProps) {
             gameSpeed={settings.gameSpeed}
           />
         )}
+        {gameState && <TradingIcons />}
       </div>
 
       {/* Pravá sekce */}

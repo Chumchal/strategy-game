@@ -1,6 +1,6 @@
 {
   "Osada": {
-    "resources": { "jidlo": 1000, "drevo": 2000, "stribro": 200, "vliv": 1000 },
+    "resources": { "jidlo": 1000, "drevo": 2000, "stribro": 200, "vliv": 500 },
     "population": { "otroci": 50, "plebejci": 10 },
     "buildings": {
       "farma": { "count": 2, "minLevel": 3 },

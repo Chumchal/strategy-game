@@ -1,8 +1,8 @@
 {
   "startingResources": {
     "jidlo": 1000,
-    "drevo": 150,
-    "kamen": 130,
+    "drevo": 500,
+    "kamen": 200,
     "zelezo": 100,
     "stribro": 20,
     "zlato": 10,
@@ -26,7 +26,7 @@
   },
   "constructionTime": {
     "build": 2,
-    "upgrade": [2, 4, 8, 10, 12]
+    "upgrade": [2, 4, 4, 4, 4]
   },
   "maxConcurrentConstructions": {
     "Osada": 2,

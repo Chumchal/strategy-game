@@ -1,6 +1,6 @@
 import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
 import type { BuildingRequires, SettlementBuildingRequirement } from "@/features/buildings/utils/buildingUtils";
-import type { PlayerAge } from "@/core/types/game";
+import type { PlayerAge, SettlementBuilding } from "@/core/types/game";
 
 interface UpgradeBlockedReasonsProps {
   requires?: BuildingRequires;
@@ -9,6 +9,7 @@ interface UpgradeBlockedReasonsProps {
   levelSettlementRequiresMet: boolean;
   minPlayerAge?: PlayerAge;
   levelPlayerAgeMet?: boolean;
+  settlementBuildings?: SettlementBuilding[];
 }
 
 export function UpgradeBlockedReasons({
@@ -18,13 +19,19 @@ export function UpgradeBlockedReasons({
   levelSettlementRequiresMet,
   minPlayerAge,
   levelPlayerAgeMet = true,
+  settlementBuildings,
 }: UpgradeBlockedReasonsProps) {
   if (levelRequiresMet && levelSettlementRequiresMet && levelPlayerAgeMet) return null;
 
+  const builtKeys = settlementBuildings
+    ? new Set(settlementBuildings.map((b) => b.buildingKey))
+    : null;
+
   return (
     <div className="flex flex-col gap-0.5">
-      {requires && !levelRequiresMet && requires.map((item, i) => {
+      {requires && requires.map((item, i) => {
         const keys = Array.isArray(item) ? item : [item];
+        if (builtKeys && keys.some((k) => builtKeys.has(k))) return null;
         const label = keys.map((k) => getBuildingConfig(k)?.name ?? k).join(" nebo ");
         return (
           <span key={i} className="text-[10px] text-red-400/70 leading-tight">
@@ -32,9 +39,14 @@ export function UpgradeBlockedReasons({
           </span>
         );
       })}
-      {settlementRequires && !levelSettlementRequiresMet && settlementRequires.map(({ buildingKey, minCount = 1, minLevel = 1 }) => {
+      {settlementRequires && settlementRequires.map(({ buildingKey, minCount = 1, minLevel = 1 }) => {
+        const currentCount = settlementBuildings
+          ? settlementBuildings.filter((b) => b.buildingKey === buildingKey && b.level >= minLevel).length
+          : 0;
+        const missing = minCount - currentCount;
+        if (missing <= 0) return null;
         const name = getBuildingConfig(buildingKey)?.name ?? buildingKey;
-        const label = `${name}${minCount > 1 ? ` ×${minCount}` : ""}${minLevel > 1 ? ` (úr. ${minLevel}+)` : ""}`;
+        const label = `${name}${missing > 1 ? ` ×${missing}` : ""}${minLevel > 1 ? ` (úr. ${minLevel}+)` : ""}`;
         return (
           <span key={buildingKey} className="text-[10px] text-red-400/70 leading-tight">
             Chybí: {label}

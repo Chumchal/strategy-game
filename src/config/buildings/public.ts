@@ -42,7 +42,12 @@ export default {
     maxLevelByAge: { Osada: 2, Vesnice: 2, Město: 3 },
     levels: [
       { level: 1, multiplierBonus: 0.2, cost: { drevo: 20, kamen: 15 } },
-      { level: 2, multiplierBonus: 0.4, cost: { drevo: 40, kamen: 50, zelezo: 5 } },
+      {
+        level: 2,
+        settlementRequires: [{ buildingKey: "dum", minCount: 2, minLevel: 1 }],
+        multiplierBonus: 0.4,
+        cost: { drevo: 40, kamen: 50, zelezo: 5 },
+      },
       { level: 3, multiplierBonus: 0.6, cost: { drevo: 100, kamen: 150, zelezo: 10 } },
     ],
   },
@@ -60,9 +65,9 @@ export default {
     minAge: "Osada",
     maxLevelByAge: { Osada: 1, Vesnice: 2, Město: 3 },
     levels: [
-      { level: 1, multiplierBonus: 0.20, cost: { drevo: 20, kamen: 15 } },
+      { level: 1, multiplierBonus: 0.2, cost: { drevo: 20, kamen: 15 } },
       { level: 2, multiplierBonus: 0.45, cost: { drevo: 40, kamen: 30, zelezo: 5 } },
-      { level: 3, multiplierBonus: 0.80, cost: { drevo: 80, kamen: 60, zelezo: 15 } },
+      { level: 3, multiplierBonus: 0.8, cost: { drevo: 80, kamen: 60, zelezo: 15 } },
     ],
   },
   radnice: {
@@ -99,24 +104,24 @@ export default {
   trznice: {
     name: "Tržnice",
     allowedGrids: ["main", "city"],
-    requires: [["dum", "insula", "vila"], "vinice"],
+    requires: [["dum", "insula", "vila"], "sklad", "sypka"],
     description: "Zvyšuje obchod a vliv, mírně i produkci jídla",
-    maxPerSettlementByAge: { Město: 1, Provincie: 1, Říše: 1 },
+    maxPerSettlementByAge: { Vesnice: 1, Město: 1, Provincie: 1, Říše: 1 },
     affects: ["vliv", "stribro", "jidlo"],
     workers: { otroci: 2, plebejci: 1, patricijove: 0 },
-    minAge: "Město",
-    maxLevelByAge: { Město: 1, Provincie: 2, Říše: 3 },
+    minAge: "Vesnice",
+    maxLevelByAge: { Vesnice: 1, Město: 2, Provincie: 3, Říše: 3 },
     levels: [
       {
         level: 1,
         multiplierBonus: { vliv: 0.4, stribro: 0.15, jidlo: 0.1 },
-        cost: { drevo: 40, kamen: 30, zelezo: 10 },
+        cost: { drevo: 250, kamen: 150, zelezo: 10 },
         operatingCost: { stribro: 3 },
       },
       {
         level: 2,
         multiplierBonus: { vliv: 0.8, stribro: 0.3, jidlo: 0.2 },
-        cost: { drevo: 80, kamen: 60, zelezo: 20, stribro: 5 },
+        cost: { drevo: 300, kamen: 200, zelezo: 50, stribro: 5 },
         operatingCost: { stribro: 6 },
       },
       {
@@ -138,9 +143,9 @@ export default {
     minAge: "Vesnice",
     maxLevelByAge: { Vesnice: 1, Město: 2, Provincie: 3 },
     levels: [
-      { level: 1, multiplierBonus: 0.20, cost: { drevo: 20, kamen: 15 } },
+      { level: 1, multiplierBonus: 0.2, cost: { drevo: 20, kamen: 15 } },
       { level: 2, multiplierBonus: 0.45, cost: { drevo: 40, kamen: 30, zelezo: 5 } },
-      { level: 3, multiplierBonus: 0.80, cost: { drevo: 80, kamen: 60, zelezo: 15 } },
+      { level: 3, multiplierBonus: 0.8, cost: { drevo: 80, kamen: 60, zelezo: 15 } },
     ],
   },
   chram: {
@@ -234,21 +239,21 @@ export default {
       },
       {
         level: 2,
-        multiplierBonus: 0.50,
+        multiplierBonus: 0.5,
         cost: { drevo: 60, kamen: 80, zelezo: 20, stribro: 5 },
         operatingCost: { drevo: 6, kamen: 2 },
         populationBonus: { otroci: 5, plebejci: 3, patricijove: 0 },
       },
       {
         level: 3,
-        multiplierBonus: 0.90,
+        multiplierBonus: 0.9,
         cost: { drevo: 120, kamen: 160, zelezo: 40, stribro: 15 },
         operatingCost: { drevo: 10, kamen: 3 },
         populationBonus: { otroci: 5, plebejci: 5, patricijove: 1 },
       },
       {
         level: 4,
-        multiplierBonus: 1.50,
+        multiplierBonus: 1.5,
         cost: { drevo: 250, kamen: 320, zelezo: 80, stribro: 40, zlato: 10 },
         operatingCost: { drevo: 15, kamen: 5 },
         populationBonus: { otroci: 5, plebejci: 5, patricijove: 2 },
@@ -349,7 +354,8 @@ export default {
     name: "Akvadukt",
     allowedGrids: ["main", "city"],
     requires: ["fontana", "lom", "cesta"],
-    description: "Monumentální vodovod přivádí vodu do celého sídla, výrazně zvyšuje vliv a produkci jídla.",
+    description:
+      "Monumentální vodovod přivádí vodu do celého sídla, výrazně zvyšuje vliv a produkci jídla.",
     maxPerSettlementByAge: { Provincie: 1, Říše: 2 },
     affects: ["vliv", "jidlo"],
     workers: { otroci: 5, plebejci: 2, patricijove: 0 },

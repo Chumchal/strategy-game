@@ -51,9 +51,21 @@ export function getBuildingConfig(key: string): BuildingConfigEntry | null {
   return (buildingsConfig as Record<string, BuildingConfigEntry>)[key] ?? null;
 }
 
+export function getDemolishRefund(buildingKey: string, currentLevel: number): Partial<Record<ResourceKey, number>> {
+  const refund: Partial<Record<ResourceKey, number>> = {};
+  for (let l = 1; l <= currentLevel; l++) {
+    const cost = getBuildCost(buildingKey, l);
+    for (const [key, amount] of Object.entries(cost) as [ResourceKey, number][]) {
+      refund[key] = (refund[key] ?? 0) + Math.floor(amount * 0.5);
+    }
+  }
+  return refund;
+}
+
 export function getEffectiveMultipliers(settlement: Settlement): ProductionMultipliers {
   const result = { ...settlement.productionMultipliers };
   for (const building of settlement.buildings) {
+    if (building.paused) continue;
     const config = getBuildingConfig(building.buildingKey);
     if (!config) continue;
     const levelConfig = config.levels.find((l) => l.level === building.level);
@@ -93,6 +105,7 @@ export function getEffectiveBuildingWorkers(config: BuildingConfigEntry, level: 
 export function getSettlementEmployedWorkers(settlement: Settlement): WorkerRequirement {
   const result = { otroci: 0, plebejci: 0, patricijove: 0 };
   for (const building of settlement.buildings) {
+    if (building.paused) continue;
     const config = getBuildingConfig(building.buildingKey);
     if (!config) continue;
     const w = getEffectiveBuildingWorkers(config, building.level);
@@ -103,12 +116,41 @@ export function getSettlementEmployedWorkers(settlement: Settlement): WorkerRequ
   return result;
 }
 
-export function getAvailableWorkers(settlement: Settlement): WorkerRequirement {
+export function getConstructionReservedWorkers(
+  settlement: Settlement,
+  constructions: Construction[]
+): WorkerRequirement {
+  const result = { otroci: 0, plebejci: 0, patricijove: 0 };
+  for (const c of constructions.filter((c) => c.settlementId === settlement.id)) {
+    const config = getBuildingConfig(c.buildingKey);
+    if (!config) continue;
+    if (c.type === "build") {
+      const w = getEffectiveBuildingWorkers(config, 1);
+      result.otroci += w.otroci;
+      result.plebejci += w.plebejci;
+      result.patricijove += w.patricijove;
+    } else {
+      const instance = settlement.buildings.find((b) => b.id === c.buildingInstanceId);
+      if (!instance) continue;
+      const curr = getEffectiveBuildingWorkers(config, instance.level);
+      const next = getEffectiveBuildingWorkers(config, instance.level + 1);
+      result.otroci += Math.max(0, next.otroci - curr.otroci);
+      result.plebejci += Math.max(0, next.plebejci - curr.plebejci);
+      result.patricijove += Math.max(0, next.patricijove - curr.patricijove);
+    }
+  }
+  return result;
+}
+
+export function getAvailableWorkers(settlement: Settlement, constructions?: Construction[]): WorkerRequirement {
   const employed = getSettlementEmployedWorkers(settlement);
+  const reserved = constructions
+    ? getConstructionReservedWorkers(settlement, constructions)
+    : { otroci: 0, plebejci: 0, patricijove: 0 };
   return {
-    otroci: settlement.population.otroci - employed.otroci,
-    plebejci: settlement.population.plebejci - employed.plebejci,
-    patricijove: settlement.population.patricijove - employed.patricijove,
+    otroci: settlement.population.otroci - employed.otroci - reserved.otroci,
+    plebejci: settlement.population.plebejci - employed.plebejci - reserved.plebejci,
+    patricijove: settlement.population.patricijove - employed.patricijove - reserved.patricijove,
   };
 }
 

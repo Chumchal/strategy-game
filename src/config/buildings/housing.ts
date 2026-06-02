@@ -1,7 +1,7 @@
 import type { RawBuildingMap } from "./types";
 
 export default {
-    vesnickydum: {
+  vesnickydum: {
     name: "Vesnický dům",
     requires: ["cesta", "lovec", "drevorubec"],
     description: "Jednoduché venkovské obydlí. Přiláká první obyvatele sídla.",
@@ -14,34 +14,35 @@ export default {
       {
         level: 1,
         multiplierBonus: 0.1,
-        cost: { drevo: 8, kamen: 3 },
-        populationBonus: { otroci: 3, plebejci: 2, patricijove: 0 },
+        cost: { drevo: 250, kamen: 50 },
+        populationBonus: { otroci: 4, plebejci: 2, patricijove: 0 },
       },
       {
         level: 2,
-          settlementRequires: [
-            { buildingKey: "lovec", minCount: 1, minLevel: 2 }
-        ],
+        settlementRequires: [{ buildingKey: "lovec", minCount: 2, minLevel: 2 }],
+        minPlayerAge: "Prétor",
         multiplierBonus: 0.2,
-        cost: { drevo: 15, kamen: 8, zelezo: 2 },
-        populationBonus: { otroci: 2, plebejci: 1, patricijove: 0 },
+        cost: { drevo: 500, kamen: 150, zelezo: 20 },
+        populationBonus: { otroci: 4, plebejci: 2, patricijove: 0 },
       },
       {
         level: 3,
         multiplierBonus: 0.4,
-        cost: { drevo: 150, kamen: 80, zelezo: 20 },
-        populationBonus: { otroci: 2, plebejci: 2, patricijove: 0 },
+        settlementRequires: [
+          { buildingKey: "oltar", minCount: 1, minLevel: 2 },
+          { buildingKey: "cesta", minCount: 1, minLevel: 2 },
+        ],
+        cost: { drevo: 750, kamen: 200, zelezo: 40 },
+        populationBonus: { otroci: 6, plebejci: 2, patricijove: 0 },
       },
     ],
   },
   dum: {
     name: "Domus",
     requires: ["cesta", ["vesnickydum"], ["studna"]],
-    settlementRequires: [
-    { buildingKey: "vesnickydum", minCount: 2, minLevel: 1 }
-    ],
+    settlementRequires: [{ buildingKey: "vesnickydum", minCount: 2, minLevel: 1 }],
     description: "Skromné měšťanské obydlí. Přiláká nové obyvatele.",
-    maxPerSettlementByAge: { Osada: 2, Vesnice: 3, Město: 5 },
+    maxPerSettlementByAge: { Osada: 2, Vesnice: 3, Město: 6 },
     affects: ["vliv", "stribro"],
     workers: { otroci: 0, plebejci: 0, patricijove: 0 },
     minAge: "Osada",
@@ -73,7 +74,7 @@ export default {
     allowedGrids: ["main", "city"],
     requires: ["dum"],
     description: "Zvyšuje vliv sídla. Přivábe nové obyvatele (+10 otroků, +5 plebejců).",
-    maxPerSettlementByAge: { Město: 3, Provincie: 4, Říše: 5 },
+    maxPerSettlementByAge: { Město: 4, Provincie: 5, Říše: 7 },
     affects: ["vliv", "stribro"],
     workers: { otroci: 0, plebejci: 1, patricijove: 0 },
     minAge: "Město",
@@ -115,24 +116,41 @@ export default {
     name: "Vila",
     allowedGrids: ["main", "city"],
     buildTimeMultiplier: 2,
-    requires: ["cesta", ["studna"], ["dum", "insula"], "mlyn", "sklad", "lom", "pila", "hrncir", "sypka"],
-    description: "Luxusní sídlo patricijů. Zvyšuje vliv, produkci zlata a stříbra. Přiláká +2 patricije.",
+    requires: [
+      "cesta",
+      ["studna"],
+      ["dum", "insula"],
+      "mlyn",
+      "sklad",
+      "lom",
+      "pila",
+      "hrncir",
+      "sypka",
+    ],
+    description:
+      "Luxusní sídlo patricijů. Zvyšuje vliv, produkci zlata a stříbra. Přiláká +2 patricije.",
     maxPerSettlementByAge: { Vesnice: 1, Město: 4, Provincie: 5, Říše: 6 },
     affects: ["vliv", "zlato", "stribro"],
-    workers: { otroci: 10, plebejci: 2, patricijove: 1 },
+    workers: { otroci: 10, plebejci: 4, patricijove: 0 },
     minAge: "Vesnice",
     maxLevelByAge: { Vesnice: 2, Město: 2, Provincie: 3 },
     levels: [
       {
         level: 1,
         multiplierBonus: { vliv: 0.3, zlato: 0.5, stribro: 0.4 },
-        cost: { drevo: 50, kamen: 30, stribro: 10, zlato: 5 },
+        cost: { drevo: 2000, kamen: 500, stribro: 200, zlato: 10 },
         populationBonus: { otroci: 10, plebejci: 2, patricijove: 2 },
       },
       {
         level: 2,
+        settlementRequires: [
+          { buildingKey: "farma", minCount: 4, minLevel: 3 },
+          { buildingKey: "sypka", minCount: 1, minLevel: 2 },
+          { buildingKey: "mlyn", minCount: 1, minLevel: 2 },
+          { buildingKey: "lom", minCount: 1, minLevel: 2 },
+        ],
         multiplierBonus: { vliv: 0.6, zlato: 1.0, stribro: 0.8 },
-        cost: { drevo: 100, kamen: 60, stribro: 25, zlato: 15 },
+        cost: { drevo: 5000, kamen: 1500, stribro: 500, zlato: 40 },
         populationBonus: { otroci: 5, plebejci: 2, patricijove: 2 },
       },
       {
@@ -148,7 +166,8 @@ export default {
     buildTimeMultiplier: 3,
     allowedGrids: ["city"],
     requires: ["vila", "radnice", "amfiteatr"],
-    description: "Okázalý imperiální palác. Symbol moci přinášející obrovský vliv, zlato i stříbro.",
+    description:
+      "Okázalý imperiální palác. Symbol moci přinášející obrovský vliv, zlato i stříbro.",
     maxPerSettlementByAge: { Provincie: 1, Říše: 1 },
     affects: ["vliv", "zlato", "stribro"],
     workers: { otroci: 15, plebejci: 3, patricijove: 3 },

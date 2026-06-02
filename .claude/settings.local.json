@@ -10,7 +10,9 @@
       "Bash(curl:*)",
       "Bash(find \"D:\\\\Programovovani\\\\Claude\\\\strategy-game\\\\src\" -type f \\\\\\( -name \"*.ts\" -o -name \"*.tsx\" -o -name \"*.json\" \\\\\\) 2>/dev/null | sort)",
       "Bash(grep -rn '`/buildings/\\\\${' \"D:\\\\Programovovani\\\\Claude\\\\strategy-game\\\\src\" --include=\"*.tsx\" --include=\"*.ts\")",
-      "Bash(find \"D:\\\\Programovovani\\\\Claude\\\\strategy-game\\\\src\\\\features\\\\buildings\\\\components\" -type f -name \"*.tsx\" 2>/dev/null | head -20)"
+      "Bash(find \"D:\\\\Programovovani\\\\Claude\\\\strategy-game\\\\src\\\\features\\\\buildings\\\\components\" -type f -name \"*.tsx\" 2>/dev/null | head -20)",
+      "Bash(find \"/d/Programovovani/Claude/strategy-game/src/features/quests\" -type f -name \"*.ts\" -o -name \"*.tsx\" 2>/dev/null | head -20)",
+      "Bash(cd \"D:\\\\Programovovani\\\\Claude\\\\strategy-game\" && node -e \"const icons = require\\('lucide-react'\\); const keys = Object.keys\\(icons\\).filter\\(k => k.toLowerCase\\(\\).includes\\('pause'\\)\\); console.log\\(keys.join\\(', '\\)\\);\")"
     ]
   }
 }

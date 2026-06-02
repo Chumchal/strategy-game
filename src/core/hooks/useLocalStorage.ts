@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from "react";
 
 // Sdílená mapa subscriberů – všechny instance se stejným klíčem se vzájemně notifikují
 const subscribers = new Map<string, Set<(value: unknown) => void>>();
+const latestValues = new Map<string, unknown>();
 
 function notify(key: string, value: unknown) {
   subscribers.get(key)?.forEach((fn) => fn(value));
@@ -39,7 +40,8 @@ export function useLocalStorage<T>(
         } catch {
           // storage full or blocked
         }
-        setTimeout(() => notify(key, nextValue), 0);
+        latestValues.set(key, nextValue);
+        setTimeout(() => notify(key, latestValues.get(key)), 0);
         return nextValue;
       });
     },

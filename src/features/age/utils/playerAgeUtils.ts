@@ -4,10 +4,6 @@ import playerAgeRequirements from "@/config/playerAgeRequirements.json";
 import type { PlayerAgeRequirementConditions, PlayerConditionDetail } from "../types";
 import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
 
-function getBuildingName(key: string): string {
-  return getBuildingConfig(key)?.name ?? key;
-}
-
 export function checkPlayerAgeRequirements(
   targetAge: PlayerAge,
   gameState: GameState
@@ -53,14 +49,14 @@ export function checkPlayerAgeRequirements(
     }
   }
 
-  // Buildings in main settlement (parentId === null)
+  // Buildings across all settlements
   if (req.buildings) {
-    const mainSettlement = gameState.settlements.find((s) => s.parentId === null);
-    for (const [key, required] of Object.entries(req.buildings) as [string, number][]) {
-      const current = mainSettlement
-        ? mainSettlement.buildings.filter((b) => b.buildingKey === key).length
-        : 0;
-      details.push({ label: `Budova: ${getBuildingName(key)}`, current, required, met: current >= required });
+    const allBuildings = gameState.settlements.flatMap((s) => s.buildings);
+    for (const [key, { count, minLevel = 1 }] of Object.entries(req.buildings)) {
+      const name = getBuildingConfig(key)?.name ?? key;
+      const current = allBuildings.filter((b) => b.buildingKey === key && b.level >= minLevel).length;
+      const label = minLevel > 1 ? `${name} (úr. ${minLevel}+)` : name;
+      details.push({ label, current, required: count, met: current >= count });
     }
   }
 

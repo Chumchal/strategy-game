@@ -1,8 +1,13 @@
 {
   "Prétor": {
-    "resources": { "jidlo": 2800, "drevo": 600, "kamen": 150, "vliv": 50 },
-    "totalPopulation": { "otroci": 40, "plebejci": 15},
-    "buildings": { "farma": 2, "studna": 1, "cesta": 1, "dum": 1 },
+    "resources": { "jidlo": 2800, "drevo": 600, "vliv": 400 },
+    "totalPopulation": { "otroci": 40, "plebejci": 15 },
+    "buildings": {
+      "farma": { "count": 2, "minLevel": 1 },
+      "studna": { "count": 1, "minLevel": 1 },
+      "cesta": { "count": 1, "minLevel": 1 },
+      "dum": { "count": 1, "minLevel": 1 }
+    },
     "message": {
       "title": "Povýšen na Prétora!",
       "text": "Senát tě jmenoval Prétorem. Tvá moc roste a sláva Říma se šíří dál. Prokáže tvůj lid důvěru v tebe tím, že rozrosteš osadu do skutečné vesnice.",
@@ -10,9 +15,16 @@
     }
   },
   "Konzul": {
-    "resources": { "jidlo": 2000, "drevo": 800, "kamen": 500, "zelezo": 200, "vliv": 20 },
-    "totalPopulation": { "otroci": 60, "plebejci": 20, "patricijove": 4 },
-    "buildings": { "sklad": 1, "vila": 1 },
+    "resources": { "jidlo": 20000, "drevo": 8000, "kamen": 2000, "zelezo": 1500, "vliv": 3000 },
+    "totalPopulation": { "otroci": 120, "plebejci": 60, "patricijove": 6 },
+    "buildings": {
+      "sklad": { "count": 1, "minLevel": 1 },
+      "studna": { "count": 4, "minLevel": 2 },
+      "dum": { "count": 7, "minLevel": 2 },
+      "drevorubec": { "count": 7, "minLevel": 2 },
+      "vila": { "count": 1, "minLevel": 2 },
+      "oltar": { "count": 2, "minLevel": 2 }
+    },
     "settlements": { "Osada": 2 },
     "message": {
       "title": "Jmenován Konzulem!",
@@ -21,9 +33,19 @@
     }
   },
   "Prokonzul": {
-    "resources": { "jidlo": 5000, "drevo": 2000, "kamen": 1500, "zelezo": 600, "stribro": 1000, "vliv": 600 },
+    "resources": {
+      "jidlo": 5000,
+      "drevo": 2000,
+      "kamen": 1500,
+      "zelezo": 600,
+      "stribro": 1000,
+      "vliv": 600
+    },
     "totalPopulation": { "otroci": 250, "plebejci": 120, "patricijove": 25 },
-    "buildings": { "radnice": 1, "vila": 2 },
+    "buildings": {
+      "radnice": { "count": 1, "minLevel": 1 },
+      "vila": { "count": 2, "minLevel": 1 }
+    },
     "settlements": { "Vesnice": 3 },
     "message": {
       "title": "Prokonzul Říma!",
@@ -32,9 +54,20 @@
     }
   },
   "Imperátor": {
-    "resources": { "jidlo": 15000, "drevo": 25000, "kamen": 14000, "zelezo": 8000, "stribro": 5000, "zlato": 2000, "vliv": 3000 },
+    "resources": {
+      "jidlo": 15000,
+      "drevo": 25000,
+      "kamen": 14000,
+      "zelezo": 8000,
+      "stribro": 5000,
+      "zlato": 2000,
+      "vliv": 3000
+    },
     "totalPopulation": { "otroci": 500, "plebejci": 200, "patricijove": 50 },
-    "buildings": { "radnice": 1, "vila": 3 },
+    "buildings": {
+      "radnice": { "count": 1, "minLevel": 1 },
+      "vila": { "count": 3, "minLevel": 1 }
+    },
     "settlements": { "Město": 3, "Provincie": 1 },
     "message": {
       "title": "Imperátor! Věčná sláva Říma!",
