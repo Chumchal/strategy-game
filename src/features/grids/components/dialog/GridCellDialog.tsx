@@ -195,23 +195,23 @@ export function GridCellDialog({
               <div className="flex gap-1">
                 <button
                   onClick={() => setTab("new")}
-                  className={`flex-1 rounded border py-1 text-xs transition-colors ${
+                  className={`flex-1 rounded border py-1 text-base transition-colors ${
                     tab === "new"
                       ? "border-roman-gold/40 text-roman-stone/80 bg-roman-dark-lighter"
                       : "border-roman-stone-dark/30 text-roman-stone/40 hover:text-roman-stone/60"
                   }`}
                 >
-                  Nová budova
+                  <span className="px-3 whitespace-nowrap">Nová budova</span>
                 </button>
                 <button
                   onClick={() => setTab("existing")}
-                  className={`flex-1 rounded border py-1 text-xs transition-colors ${
+                  className={`flex-1 rounded border py-1 text-base transition-colors ${
                     tab === "existing"
                       ? "border-roman-gold/40 text-roman-stone/80 bg-roman-dark-lighter"
                       : "border-roman-stone-dark/30 text-roman-stone/40 hover:text-roman-stone/60"
                   }`}
                 >
-                  Umístit existující
+                  <span className="px-3 whitespace-nowrap">Umístit existující</span>
                   {unpositioned.length > 0 && (
                     <span className="text-roman-gold/60 ml-1">({unpositioned.length})</span>
                   )}

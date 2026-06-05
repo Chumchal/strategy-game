@@ -1,16 +1,12 @@
-import {
-  getBuildingConfig,
-  getBuildCost,
-  canAfford,
-  hasEnoughWorkers,
-} from "@/features/buildings/utils/buildingUtils";
-import { BuildingImage } from "@/features/buildings/components/BuildingImage";
-import { RESOURCE_LABELS, CATEGORY_LABELS } from "@/shared/constants/labels";
-import type { Resources, ResourceKey } from "@/core/types/game";
+import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
+import { BuildingEntry } from "@/features/buildings/components/BuildingEntry";
+import { CATEGORY_LABELS } from "@/shared/constants/labels";
+import type { Resources } from "@/core/types/game";
 import type { WorkerRequirement } from "@/features/buildings/utils/buildingUtils";
 
 const CATEGORY_ORDER = ["food", "production", "housing", "public"] as const;
 
+// Props záložky pro stavbu nových budov
 interface BuildTabNewProps {
   buildableKeys: string[];
   resources: Resources;
@@ -20,6 +16,12 @@ interface BuildTabNewProps {
   onBuild: (key: string) => void;
 }
 
+/**
+ * Záložka pro výběr a stavbu nové budovy v buňce gridu. Budovy jsou seskupeny podle kategorie,
+ * u každé jsou zobrazeny náklady a požadavky na pracovníky — červeně pokud hráč nemá dostatek.
+ * @param {BuildTabNewProps} props - Dostupné budovy, zdroje, pracovníci, stavební sloty a callback pro zahájení stavby.
+ * @returns {JSX.Element} - Seznam budov rozdělený do kategorií, nebo zpráva o nedostupnosti.
+ */
 export function BuildTabNew({
   buildableKeys,
   resources,
@@ -28,16 +30,14 @@ export function BuildTabNew({
   maxSlots,
   onBuild,
 }: BuildTabNewProps) {
-  const cols = CATEGORY_ORDER
-    .map((cat) => ({
-      cat,
-      keys: buildableKeys.filter((k) => getBuildingConfig(k)?.category === cat),
-    }))
-    .filter(({ keys }) => keys.length > 0);
+  const cols = CATEGORY_ORDER.map((cat) => ({
+    cat,
+    keys: buildableKeys.filter((k) => getBuildingConfig(k)?.category === cat),
+  })).filter(({ keys }) => keys.length > 0);
 
   if (cols.length === 0) {
     return (
-      <p className="text-roman-stone/40 text-xs text-center py-3">
+      <p className="text-roman-stone/40 py-3 text-center text-xs">
         Žádná budova není dostupná pro tuto buňku.
       </p>
     );
@@ -46,51 +46,23 @@ export function BuildTabNew({
   return (
     <div className="flex flex-row gap-3">
       {cols.map(({ cat, keys }) => (
-        <div key={cat} className="flex flex-col gap-1.5 min-w-37.5">
-          <p className="text-roman-stone/40 text-[10px] uppercase tracking-wider border-b border-roman-stone-dark/30 pb-1">
+        <div key={cat} className="flex max-w-[calc(100vw/7)] min-w-37.5 flex-col gap-1.5">
+          {/* Category Label */}
+          <p className="text-roman-stone/40 border-roman-stone-dark/30 border-b pb-1 text-base tracking-wider uppercase">
             {CATEGORY_LABELS[cat]}
           </p>
-          {keys.map((key) => {
-            const config = getBuildingConfig(key)!;
-            const cost = getBuildCost(key, 1);
-            const workersOk = hasEnoughWorkers(available, config.workers);
-            const affordable = canAfford(resources, cost);
-            const noSlots = slotsUsed >= maxSlots;
-            const canBuild = affordable && workersOk && !noSlots;
-            return (
-              <div
-                key={key}
-                onClick={canBuild ? () => onBuild(key) : undefined}
-                title={
-                  noSlots ? `Stavební sloty obsazeny (${slotsUsed}/${maxSlots})` :
-                  !workersOk ? "Nedostatek pracovníků" :
-                  !affordable ? "Nedostatek surovin" : undefined
-                }
-                className={`flex items-center gap-2 p-1.5 bg-roman-dark-lighter border border-roman-stone-dark/30 rounded transition-colors ${
-                  canBuild
-                    ? "cursor-pointer hover:border-roman-gold/50 hover:bg-roman-dark"
-                    : "cursor-not-allowed opacity-50"
-                }`}
-              >
-                <div className="w-7 h-7 shrink-0 overflow-hidden rounded">
-                  <BuildingImage
-                    buildingKey={key}
-                    level={1}
-                    alt={config.name}
-                    width={28}
-                    height={28}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-roman-stone/80 text-xs font-semibold truncate">{config.name}</p>
-                  <p className="text-roman-stone/40 text-[10px] truncate">
-                    {Object.entries(cost).map(([k, v]) => `${RESOURCE_LABELS[k as ResourceKey]}: ${v}`).join(", ")}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
+          {/* Building List in category */}
+          {keys.map((key) => (
+            <BuildingEntry
+              key={key}
+              buildingKey={key}
+              resources={resources}
+              available={available}
+              slotsUsed={slotsUsed}
+              maxSlots={maxSlots}
+              onBuild={onBuild}
+            />
+          ))}
         </div>
       ))}
     </div>

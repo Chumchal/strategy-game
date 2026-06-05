@@ -18,8 +18,8 @@ export const TRADING_CONFIG = {
   // Lv1: základní suroviny <-> stříbro
   // sell = kolik surovin za 1 stříbro; buy = kolik surovin dostaneme za 1 stříbro
   basicTrades: {
-    jidlo: { sell: 50, buy: 40 },
-    drevo: { sell: 50, buy: 40 },
+    jidlo: { sell: 100, buy: 80 },
+    drevo: { sell: 70, buy: 60 },
     kamen: { sell: 50, buy: 40 },
     zelezo: { sell: 30, buy: 24 },
   } as Record<BasicTradeKey, { sell: number; buy: number }>,
@@ -40,5 +40,5 @@ export const TRADING_CONFIG = {
   debtDrainPerUnit: 0.005,
 
   // Hranice dluhu pro zobrazení varování
-  debtWarningThreshold: 50,
+  debtWarningThreshold: 500,
 };

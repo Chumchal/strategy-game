@@ -1,21 +1,22 @@
-import { Wheat, TreePine, Mountain, Hammer, Coins, Crown, Flame } from "lucide-react";
-import type { LucideProps } from "lucide-react";
 import resourceProduction from "@/config/resourceProduction.json";
 import { getEffectiveMultipliers, getSettlementFoodConsumption } from "@/features/buildings/utils/buildingUtils";
 import type { ResourceKey, Settlement, Resources } from "@/core/types/game";
+import {
+  FoodIcon, WoodIcon, StoneIcon, IronIcon, SilverIcon, GoldIcon, InfluenceIcon,
+} from "@/shared/ui/ResourceIcons";
 
 const RESOURCE_KEYS: ResourceKey[] = ["jidlo", "drevo", "kamen", "zelezo", "stribro", "zlato", "vliv"];
 
-type IconComponent = React.ComponentType<LucideProps>;
+type IconComponent = React.ComponentType<{ size?: number; className?: string }>;
 
-const RESOURCE_META: Record<ResourceKey, { label: string; icon: IconComponent; color: string }> = {
-  jidlo:   { label: "Jídlo",   icon: Wheat,    color: "text-emerald-400" },
-  drevo:   { label: "Dřevo",   icon: TreePine, color: "text-amber-700"   },
-  kamen:   { label: "Kámen",   icon: Mountain, color: "text-slate-400"   },
-  zelezo:  { label: "Železo",  icon: Hammer,   color: "text-blue-400"    },
-  stribro: { label: "Stříbro", icon: Coins,    color: "text-slate-300"   },
-  zlato:   { label: "Zlato",   icon: Crown,    color: "text-roman-gold"  },
-  vliv:    { label: "Vliv",    icon: Flame,    color: "text-purple-400"  },
+const RESOURCE_META: Record<ResourceKey, { label: string; icon: IconComponent }> = {
+  jidlo:   { label: "Jídlo",   icon: FoodIcon      },
+  drevo:   { label: "Dřevo",   icon: WoodIcon      },
+  kamen:   { label: "Kámen",   icon: StoneIcon     },
+  zelezo:  { label: "Železo",  icon: IronIcon      },
+  stribro: { label: "Stříbro", icon: SilverIcon    },
+  zlato:   { label: "Zlato",   icon: GoldIcon      },
+  vliv:    { label: "Vliv",    icon: InfluenceIcon },
 };
 
 export function InlineResourceBar({ resources, settlements, gameSpeed }: { resources: Resources; settlements: Settlement[]; gameSpeed: number }) {
@@ -49,7 +50,7 @@ export function InlineResourceBar({ resources, settlements, gameSpeed }: { resou
               title={meta.label}
               className="flex items-center px-2.5 py-1 rounded min-w-13 gap-2"
             >
-              <Icon size={18} strokeWidth={1.75} className={meta.color} />
+              <Icon size={22} />
               <div className="flex flex-col items-center">
                 <span className="text-roman-gold font-bold text-sm leading-none">{Math.floor(resources[key])}</span>
                 {rate !== null && (

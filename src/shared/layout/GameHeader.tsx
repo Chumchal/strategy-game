@@ -47,7 +47,7 @@ function InlineClock() {
           <button
             key={speed}
             onClick={() => updateSettings({ gameSpeed: speed })}
-            className={`px-1.5 py-0.5 text-xs font-semibold border transition-colors ${
+            className={`border px-1.5 py-0.5 text-xs font-semibold transition-colors ${
               settings.gameSpeed === speed
                 ? "border-roman-gold bg-roman-gold/20 text-roman-gold"
                 : "border-roman-stone-dark/50 text-roman-stone/50 hover:border-roman-stone-dark hover:text-roman-stone/80"
@@ -61,17 +61,16 @@ function InlineClock() {
   );
 }
 
-
 export function GameHeader({ playerName, age }: GameHeaderProps) {
   const router = useRouter();
   const { gameState } = useGame();
   const { settings } = useSettings();
 
   return (
-    <div className="flex items-center justify-between px-6 py-2 bg-roman-dark-lighter border-b-2 border-roman-stone-dark gap-4">
+    <div className="bg-roman-dark-lighter border-roman-stone-dark flex h-16 shrink-0 items-center justify-between gap-4 border-b-2 px-6 py-2">
       {/* Levá sekce */}
-      <div className="flex items-center gap-4 shrink-0">
-        <h1 className="text-2xl font-bold text-roman-gold tracking-widest uppercase">
+      <div className="flex shrink-0 items-center gap-4">
+        <h1 className="text-roman-gold text-2xl font-bold tracking-widest uppercase">
           Roma Aeterna
         </h1>
         <span className="text-roman-stone-dark">|</span>
@@ -79,7 +78,7 @@ export function GameHeader({ playerName, age }: GameHeaderProps) {
       </div>
 
       {/* Střed: suroviny + obchodní ikony */}
-      <div className="flex-1 flex items-center justify-center gap-3 overflow-x-auto">
+      <div className="flex flex-1 items-center justify-center gap-3 overflow-x-auto">
         {gameState && (
           <InlineResourceBar
             resources={gameState.resources}
@@ -91,16 +90,26 @@ export function GameHeader({ playerName, age }: GameHeaderProps) {
       </div>
 
       {/* Pravá sekce */}
-      <div className="flex items-center gap-4 shrink-0">
+      <div className="flex shrink-0 items-center gap-4">
         <InlineClock />
-        <span className="text-roman-gold/70 text-sm uppercase tracking-wider">{age}</span>
+        <span className="text-roman-gold/70 text-sm tracking-wider uppercase">{age}</span>
         <button
           onClick={() => router.push("/tech-tree")}
           title="Strom budov"
-          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-roman-stone-dark/50 text-roman-stone/60 hover:border-roman-gold/60 hover:text-roman-gold transition-colors"
+          className="border-roman-stone-dark/50 text-roman-stone/60 hover:border-roman-gold/60 hover:text-roman-gold flex items-center gap-1.5 border px-2.5 py-1.5 text-xs font-medium transition-colors"
         >
-          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+          <svg
+            className="h-3.5 w-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"
+            />
           </svg>
           Budovy
         </button>

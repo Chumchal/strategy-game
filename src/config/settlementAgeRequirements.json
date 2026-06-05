@@ -1,20 +1,20 @@
 {
   "Vesnice": {
-    "resources": { "jidlo": 3000, "drevo": 2000, "vliv": 500 },
+    "resources": { "jidlo": 3000, "drevo": 1000, "vliv": 500 },
     "population": { "otroci": 50, "plebejci": 25 },
     "buildings": {
       "farma": { "count": 3, "minLevel": 2 },
       "vesnickydum": { "count": 3, "minLevel": 2 },
-      "dum": { "count": 2, "minLevel": 2 },
+      "dum": { "count": 1, "minLevel": 2 },
       "studna": { "count": 1, "minLevel": 2 },
-      "rybnik": { "count": 2, "minLevel": 2 },
+      "rybnik": { "count": 1, "minLevel": 2 },
       "drevorubec": { "count": 2, "minLevel": 2 },
       "lovec": { "count": 2, "minLevel": 2 }
     },
     "message": {
       "title": "Sídlo povýšeno na Vesnici!",
       "text": "Tvá osada se rozrostla ve skutečnou vesnici. Přichystej se na nové výzvy a větší možnosti rozvoje.",
-      "video": "levelUp1.mp4"
+      "video": "settlementLevelUp01.mp4"
     }
   },
   "Město": {
@@ -29,7 +29,7 @@
     "message": {
       "title": "Vzestup na Město!",
       "text": "Sídlo dosáhlo velikosti skutečného města. Patricijové si budují vily a obchod vzkvétá na novém tržišti.",
-      "video": "levelUp1.mp4"
+      "video": "settlementLevelUp02.mp4"
     }
   },
   "Provincie": {
@@ -42,7 +42,7 @@
     "message": {
       "title": "Sídlo se stalo Provincií!",
       "text": "Senát Říma uznal tvé sídlo jako provincii. Správní budovy a patricijské vily zdobí hradby tohoto mocného centra moci.",
-      "video": "levelUp1.mp4"
+      "video": "settlementLevelUp02.mp4"
     }
   },
   "Říše": {
@@ -55,7 +55,7 @@
     "message": {
       "title": "Sídlo dosáhlo úrovně Říší!",
       "text": "Toto sídlo se stalo pilířem celé Říše. Jeho moc a bohatství nemá v celém impériu sobě rovného.",
-      "video": "levelUp1.mp4"
+      "video": "settlementLevelUp02.mp4"
     }
   }
 }

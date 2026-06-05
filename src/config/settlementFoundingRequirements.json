@@ -5,7 +5,7 @@
     "buildings": {
       "farma": { "count": 2, "minLevel": 3 },
       "dum": { "count": 3, "minLevel": 2 },
-      "vila": { "count": 1, "minLevel": 2 }
+      "vila": { "count": 1, "minLevel": 1 }
     }
   },
   "Vesnice": {

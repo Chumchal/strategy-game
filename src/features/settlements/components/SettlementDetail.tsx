@@ -22,7 +22,7 @@ export function SettlementDetail() {
 
   const hasCityCenter =
     selectedSettlement !== null &&
-    AGE_ORDER.indexOf(selectedSettlement.age) >= CITY_CENTER_MIN_AGE_IDX;
+    selectedSettlement.buildings.some((b) => b.buildingKey === "cityCenter");
 
   // Reset na hlavní mřížku pokud sídlo nemá centrum
   useEffect(() => {
@@ -33,16 +33,16 @@ export function SettlementDetail() {
 
   if (!gameState || !selectedSettlement) {
     return (
-      <div className="flex-1 flex items-center justify-center text-roman-stone/40 text-sm">
+      <div className="text-roman-stone/40 flex flex-1 items-center justify-center text-sm">
         Vyberte sídlo
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
+    <div className="flex flex-1 flex-col overflow-hidden">
       {/* Záhlaví – název sídla a chipy */}
-      <div className="px-6 pt-2 pb-2 shrink-0 flex gap-6 items-center border-b border-roman-stone-dark/40">
+      <div className="border-roman-stone-dark/40 flex shrink-0 items-center gap-6 border-b px-6 pt-2 pb-2">
         <div>
           <SettlementNameEditor
             key={selectedSettlement.id}
@@ -50,22 +50,29 @@ export function SettlementDetail() {
             name={selectedSettlement.name}
             age={selectedSettlement.age}
           />
-          <div className="flex items-center gap-2 mt-0.5">
-            {/* Přepínač zobrazení */}
+          <div className="mt-0.5 flex items-center gap-2">
+            {/* Přepínač zobrazení Karty/Mřížka */}
             <BuildingsViewToggle value={viewMode} onChange={setViewMode} />
-            {/* Přepínač mřížky – pouze v grid módu a od věku Město */}
-            {viewMode === "grid" && hasCityCenter && (
-              <GridToggle value={gridView} onChange={setGridView} />
-            )}
           </div>
         </div>
+        {/* Přepínač mřížky – pouze v grid módu a od věku Město */}
+        {viewMode === "grid" && hasCityCenter && (
+          <GridToggle value={gridView} onChange={setGridView} />
+        )}
         <SettlementPanel />
       </div>
       {/* Budovy – scrollovatelná oblast */}
-      <div className="flex-1 overflow-y-auto px-0 pt-0 pb-0 [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: "none" }}>
+      <div
+        className="flex-1 overflow-y-auto px-0 pt-0 pb-0 [&::-webkit-scrollbar]:hidden"
+        style={{ scrollbarWidth: "none" }}
+      >
         {viewMode === "cards" && <BuildingsCardPanel settlementId={selectedSettlement.id} />}
-        {viewMode === "grid" && gridView === "main" && <BuildingsGridPanel settlementId={selectedSettlement.id} />}
-        {viewMode === "grid" && gridView === "city" && hasCityCenter && <CityGridPanel settlementId={selectedSettlement.id} />}
+        {viewMode === "grid" && gridView === "main" && (
+          <BuildingsGridPanel settlementId={selectedSettlement.id} />
+        )}
+        {viewMode === "grid" && gridView === "city" && hasCityCenter && (
+          <CityGridPanel settlementId={selectedSettlement.id} />
+        )}
       </div>
     </div>
   );

@@ -585,10 +585,35 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           (updatedResources as Record<string, number>)[key] =
             ((updatedResources as Record<string, number>)[key] ?? 0) + (amount ?? 0);
         }
+        const config = getBuildingConfig(instance.buildingKey);
+        const totalPopBonus = config
+          ? config.levels
+              .filter((l) => l.level <= instance.level)
+              .reduce(
+                (acc, l) => ({
+                  otroci: acc.otroci + (l.populationBonus?.otroci ?? 0),
+                  plebejci: acc.plebejci + (l.populationBonus?.plebejci ?? 0),
+                  patricijove: acc.patricijove + (l.populationBonus?.patricijove ?? 0),
+                }),
+                { otroci: 0, plebejci: 0, patricijove: 0 }
+              )
+          : { otroci: 0, plebejci: 0, patricijove: 0 };
+        const hasPopBonus =
+          totalPopBonus.otroci > 0 || totalPopBonus.plebejci > 0 || totalPopBonus.patricijove > 0;
         const updatedSettlements = prev.settlements.map((s) =>
           s.id !== settlementId
             ? s
-            : { ...s, buildings: s.buildings.filter((b) => b.id !== buildingInstanceId) }
+            : {
+                ...s,
+                population: hasPopBonus
+                  ? {
+                      otroci: Math.max(0, s.population.otroci - totalPopBonus.otroci),
+                      plebejci: Math.max(0, s.population.plebejci - totalPopBonus.plebejci),
+                      patricijove: Math.max(0, s.population.patricijove - totalPopBonus.patricijove),
+                    }
+                  : s.population,
+                buildings: s.buildings.filter((b) => b.id !== buildingInstanceId),
+              }
         );
         return { ...prev, resources: updatedResources, settlements: updatedSettlements, lastSavedAt: new Date().toISOString() };
       });

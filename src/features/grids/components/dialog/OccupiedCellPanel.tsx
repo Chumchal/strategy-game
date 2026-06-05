@@ -39,6 +39,7 @@ import type {
 } from "@/core/types/game";
 import { PLAYER_AGE_ORDER } from "@/core/types/game";
 
+// Barevné třídy pro odznaky surovin ovlivněných budovou
 const RESOURCE_COLORS: Record<ResourceKey, string> = {
   jidlo: "bg-green-800/50 text-green-300",
   drevo: "bg-amber-800/50 text-amber-300",
@@ -49,6 +50,7 @@ const RESOURCE_COLORS: Record<ResourceKey, string> = {
   vliv: "bg-purple-800/50 text-purple-300",
 };
 
+// Props panelu obsazené buňky gridu
 interface OccupiedCellPanelProps {
   occupying: SettlementBuilding;
   settlement: Settlement;
@@ -68,6 +70,12 @@ interface OccupiedCellPanelProps {
   onTogglePaused: () => void;
 }
 
+/**
+ * Panel pro obsazenou buňku gridu — zobrazuje detail budovy (obrázek, úroveň, pracovníci, ovlivněné suroviny),
+ * akční tlačítka (pozastavit, přesunout, odebrat, přesunout mezi gridy, zbourat) a sekci pro upgrade.
+ * @param {OccupiedCellPanelProps} props - Data budovy, sídla, zdrojů a handlery pro všechny akce.
+ * @returns {JSX.Element | null} - Panel s detailem a akcemi, nebo null pokud konfig budovy neexistuje.
+ */
 export function OccupiedCellPanel({
   occupying,
   settlement,
@@ -131,6 +139,23 @@ export function OccupiedCellPanel({
     .filter(([, v]) => v > 0)
     .map(([k, v]) => `${RESOURCE_LABELS[k]}: ${v}`)
     .join(", ");
+  const totalPopBonus = config.levels
+    .filter((l) => l.level <= occupying.level)
+    .reduce(
+      (acc, l) => ({
+        otroci: acc.otroci + (l.populationBonus?.otroci ?? 0),
+        plebejci: acc.plebejci + (l.populationBonus?.plebejci ?? 0),
+        patricijove: acc.patricijove + (l.populationBonus?.patricijove ?? 0),
+      }),
+      { otroci: 0, plebejci: 0, patricijove: 0 }
+    );
+  const popLossEntries = (
+    [
+      [totalPopBonus.otroci, "otroků"],
+      [totalPopBonus.plebejci, "plebejců"],
+      [totalPopBonus.patricijove, "patricijů"],
+    ] as [number, string][]
+  ).filter(([v]) => v > 0);
 
   const iconBtn =
     "flex h-10 w-10 shrink-0 items-center justify-center rounded border transition-colors";
@@ -200,6 +225,11 @@ export function OccupiedCellPanel({
             {confirmDemolish && (
               <div className="bg-roman-dark absolute -top-8 left-full z-20 ml-2 flex flex-col items-center gap-1.5 rounded border border-red-800/60 px-3 py-1.5 whitespace-nowrap shadow-lg">
                 <span className="text-lg text-red-300/80">Zbourat ?</span>
+                {popLossEntries.length > 0 && (
+                  <span className="text-xs text-red-400/70">
+                    −{popLossEntries.map(([v, label]) => `${v} ${label}`).join(", ")}
+                  </span>
+                )}
                 <div className="flex gap-2">
                   <button
                     onClick={() => {
@@ -300,13 +330,25 @@ export function OccupiedCellPanel({
                 label={`→ Úr. ${occupying.level + 1}`}
               />
             ) : isMaxAbsolute ? (
-              <span className="text-roman-stone/40 text-sm">Maximální úroveň budovy.</span>
+              <span className="text-roman-stone/40 text-base">Maximální úroveň budovy.</span>
             ) : isMaxForAge ? (
-              <span className="text-sm text-amber-500/70">
-                Maximální úroveň budovy pro tento věk
+              <span className="text-base text-amber-500/70">
+                Maximální úroveň budovy pro tento věk sídla.
               </span>
             ) : (
               <>
+                {/* Upgrade Blocked Reasons */}
+                <UpgradeBlockedReasons
+                  className="text-sm"
+                  requires={nextLevelConfig?.requires}
+                  settlementRequires={nextLevelConfig?.settlementRequires}
+                  levelRequiresMet={levelRequiresMet}
+                  levelSettlementRequiresMet={levelSettlementRequiresMet}
+                  minPlayerAge={nextLevelConfig?.minPlayerAge}
+                  levelPlayerAgeMet={levelPlayerAgeMet}
+                  settlementBuildings={settlement.buildings}
+                />
+                {/* Upgrade Button */}
                 <button
                   onClick={() => onUpgrade(occupying.id)}
                   disabled={!canUpgrade}
@@ -321,31 +363,63 @@ export function OccupiedCellPanel({
                             .join(", ")
                   }
                 >
-                  <span className="inline-flex gap-2 px-2">
-                    <ChevronsUp size={36} />
+                  <span className="inline-flex items-center gap-2 px-2">
+                    <ChevronsUp size={36} className="-ml-1 shrink-0" />
                     <div className="flex flex-col items-start justify-start">
                       <span>Upgradovat na úroveň {occupying.level + 1}</span>
+                      {/* Worker Requirements */}
+                      {(() => {
+                        const workerEntries = (
+                          [
+                            ["otroci", "Otroci"],
+                            ["plebejci", "Plebejci"],
+                            ["patricijove", "Patricijové"],
+                          ] as const
+                        ).filter(([cls]) => nextWorkers[cls] - currentWorkers[cls] > 0);
+                        if (workerEntries.length === 0) return null;
+                        return (
+                          <span className="flex flex-wrap gap-x-1.5 text-xs">
+                            {workerEntries.map(([cls, label], i, arr) => {
+                              const needed = nextWorkers[cls] - currentWorkers[cls];
+                              const insufficient = available[cls] < needed;
+                              return (
+                                <span
+                                  key={cls}
+                                  className={
+                                    insufficient ? "text-red-400/70" : "text-roman-stone/50"
+                                  }
+                                >
+                                  {/* {i === 0 ? "+" : ""} */}
+                                  {label}: {needed}
+                                  {i < arr.length - 1 ? "," : ""}
+                                </span>
+                              );
+                            })}
+                          </span>
+                        );
+                      })()}
+                      {/* Resource Costs */}
                       {Object.keys(upgradeCost).length > 0 && (
                         <span className="text-roman-stone/50 text-xs">
                           (
-                          {Object.entries(upgradeCost)
-                            .map(([k, v]) => `${RESOURCE_LABELS[k as ResourceKey]}: ${v}`)
-                            .join(", ")}
+                          {Object.entries(upgradeCost).map(([k, v], i, arr) => {
+                            const insufficient = (resources[k as ResourceKey] ?? 0) < v;
+                            return (
+                              <span
+                                key={k}
+                                className={insufficient ? "text-red-400/70" : undefined}
+                              >
+                                {RESOURCE_LABELS[k as ResourceKey]}: {v}
+                                {i < arr.length - 1 ? ", " : ""}
+                              </span>
+                            );
+                          })}
                           )
                         </span>
                       )}
                     </div>
                   </span>
                 </button>
-                <UpgradeBlockedReasons
-                  requires={nextLevelConfig?.requires}
-                  settlementRequires={nextLevelConfig?.settlementRequires}
-                  levelRequiresMet={levelRequiresMet}
-                  levelSettlementRequiresMet={levelSettlementRequiresMet}
-                  minPlayerAge={nextLevelConfig?.minPlayerAge}
-                  levelPlayerAgeMet={levelPlayerAgeMet}
-                  settlementBuildings={settlement.buildings}
-                />
               </>
             )}
           </div>

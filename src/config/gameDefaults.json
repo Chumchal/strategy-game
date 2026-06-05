@@ -1,7 +1,7 @@
 {
   "startingResources": {
     "jidlo": 1000,
-    "drevo": 500,
+    "drevo": 600,
     "kamen": 200,
     "zelezo": 100,
     "stribro": 20,
@@ -37,7 +37,7 @@
   },
   "maxSubSettlements": 5,
   "startingSettlementName": "Roma",
-  "newSettlementPopulation": { "otroci": 10, "plebejci": 5, "patricijove": 1 },
+  "newSettlementPopulation": { "otroci": 10, "plebejci": 5, "patricijove": 0 },
   "startMessage": {
     "title": "Vítej v Římě!",
     "text": "Tvé impérium čeká na vybudování, Tribune. Začni stavět farmy a zajisti obživu svým obyvatelům. Sláva Říma závisí na tobě.",

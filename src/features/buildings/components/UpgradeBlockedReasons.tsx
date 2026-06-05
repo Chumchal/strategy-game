@@ -10,6 +10,7 @@ interface UpgradeBlockedReasonsProps {
   minPlayerAge?: PlayerAge;
   levelPlayerAgeMet?: boolean;
   settlementBuildings?: SettlementBuilding[];
+  className?: string;
 }
 
 export function UpgradeBlockedReasons({
@@ -20,6 +21,7 @@ export function UpgradeBlockedReasons({
   minPlayerAge,
   levelPlayerAgeMet = true,
   settlementBuildings,
+  className = "text-[10px]",
 }: UpgradeBlockedReasonsProps) {
   if (levelRequiresMet && levelSettlementRequiresMet && levelPlayerAgeMet) return null;
 
@@ -34,7 +36,7 @@ export function UpgradeBlockedReasons({
         if (builtKeys && keys.some((k) => builtKeys.has(k))) return null;
         const label = keys.map((k) => getBuildingConfig(k)?.name ?? k).join(" nebo ");
         return (
-          <span key={i} className="text-[10px] text-red-400/70 leading-tight">
+          <span key={i} className={`${className} text-red-400/70 leading-tight`}>
             Chybí: {label}
           </span>
         );
@@ -48,13 +50,13 @@ export function UpgradeBlockedReasons({
         const name = getBuildingConfig(buildingKey)?.name ?? buildingKey;
         const label = `${name}${missing > 1 ? ` ×${missing}` : ""}${minLevel > 1 ? ` (úr. ${minLevel}+)` : ""}`;
         return (
-          <span key={buildingKey} className="text-[10px] text-red-400/70 leading-tight">
+          <span key={buildingKey} className={`${className} text-red-400/70 leading-tight`}>
             Chybí: {label}
           </span>
         );
       })}
       {minPlayerAge && !levelPlayerAgeMet && (
-        <span className="text-[10px] text-red-400/70 leading-tight">
+        <span className={`${className} text-red-400/70 leading-tight`}>
           Vyžaduje věk hráče: {minPlayerAge}
         </span>
       )}

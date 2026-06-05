@@ -32,11 +32,14 @@ export const QUESTS: QuestConfig[] = [
     age: "Osada",
     title: "Kamenná stezka",
     description: "Propoj osadu kamennou cestou.",
-    unlockCondition: [{ type: "build", buildingKey: "drevorubec", minLevel: 1, count: 1 }],
+    unlockCondition: [
+      { type: "build", buildingKey: "drevorubec", minLevel: 1, count: 1 },
+      { type: "build", buildingKey: "lovec", minLevel: 1, count: 1 },
+    ],
     objectives: [{ type: "build", buildingKey: "cesta", minLevel: 1, count: 1 }],
-    reward: { drevo: 400, kamen: 200 },
+    reward: { drevo: 500, kamen: 300 },
     message: {
-      autoOpen: false,
+      // autoOpen: false,
       title: "Nový úkol: Kamenná stezka",
       text: "Propoj osadu kamennou cestou a zlepši komunikaci ze světem.",
     },
@@ -48,7 +51,7 @@ export const QUESTS: QuestConfig[] = [
     description: "Zajisti osadě čistou vodu.",
     unlockCondition: [{ type: "build", buildingKey: "vesnickydum", minLevel: 1, count: 1 }],
     objectives: [{ type: "build", buildingKey: "studna", minLevel: 2, count: 1 }],
-    reward: { jidlo: 200, drevo: 300, kamen: 100 },
+    reward: { jidlo: 500, drevo: 400, kamen: 200, zelezo: 150 },
     message: {
       image: "well.png",
       title: "Nový úkol: Zdroj vody",
@@ -58,11 +61,28 @@ export const QUESTS: QuestConfig[] = [
   {
     id: "osada_3",
     age: "Osada",
+    title: "Bydlení pro všechny",
+    description: "Zajisti osadě čisté bydlení pro všechny obyvatele.",
+    unlockCondition: [
+      { type: "build", buildingKey: "rybnik", minLevel: 1, count: 1 },
+      { type: "build", buildingKey: "studna", minLevel: 1, count: 1 },
+    ],
+    objectives: [{ type: "build", buildingKey: "dum", minLevel: 1, count: 2 }],
+    reward: { jidlo: 200, drevo: 600, kamen: 100 },
+    message: {
+      // image: "well.png",
+      title: "Nový úkol: Bydlení pro všechny",
+      text: "Osada potřebuje čisté bydlení. Postav tři domy a zajisti svým lidem přístup k pohodlnému bydlení.",
+    },
+  },
+  {
+    id: "osada_4",
+    age: "Osada",
     unlockCondition: [{ type: "build", buildingKey: "studna", minLevel: 1, count: 1 }],
     title: "Orná půda",
     description: "Založ základy zemědělství - postav první farmy.",
     objectives: [{ type: "build", buildingKey: "farma", minLevel: 2, count: 2 }],
-    reward: { jidlo: 300, drevo: 200, kamen: 100 },
+    reward: { jidlo: 300, drevo: 500, kamen: 300, zelezo: 100, vliv: 50 },
     message: {
       image: "farm.png",
       title: "Nový úkol: Zajisti úrodu",
@@ -70,7 +90,7 @@ export const QUESTS: QuestConfig[] = [
     },
   },
   {
-    id: "osada_4",
+    id: "osada_5",
     age: "Osada",
     title: "Naléhavá pomoc",
     description:
@@ -78,9 +98,9 @@ export const QUESTS: QuestConfig[] = [
     unlockCondition: [{ type: "build", buildingKey: "farma", minLevel: 2, count: 1 }],
     objectives: [
       { type: "pay_resource", resource: "jidlo", amount: 500 },
-      { type: "pay_resource", resource: "drevo", amount: 200 },
+      { type: "pay_resource", resource: "drevo", amount: 100 },
     ],
-    reward: { vliv: 50 },
+    reward: { vliv: 150 },
     message: {
       video: "badNews_01.mp4",
       title: "Nový úkol: Naléhavá pomoc",
@@ -88,26 +108,54 @@ export const QUESTS: QuestConfig[] = [
     },
   },
   {
-    id: "osada_5",
+    id: "osada_6",
     age: "Osada",
     title: "První oběť bohům",
-    description: "Daruj bohům jídlo a dřevo jako poděkování za ochranu.",
+    description: "Daruj bohům jídlo jako poděkování za ochranu.",
     unlockCondition: [{ type: "build", buildingKey: "farma", minLevel: 1, count: 1 }],
     objectives: [
       { type: "build", buildingKey: "oltar", minLevel: 1, count: 1 },
-      { type: "pay_resource", resource: "jidlo", amount: 500 },
-      { type: "pay_resource", resource: "drevo", amount: 150 },
+      { type: "pay_resource", resource: "jidlo", amount: 700 },
     ],
-    reward: { kamen: 500, vliv: 30 },
+    reward: { drevo: 800, kamen: 700, vliv: 50 },
     message: {
       title: "Nový úkol: První oběť bohům",
-      text: "Bohové se dívají na tvou osadu. Postav oltář a daruj jim jídlo a dřevo jako projev úcty — jejich přízeň ti přinese kámen a vliv.",
+      text: "Bohové se dívají na tvou osadu. Postav oltář a daruj jim jídlo jako projev úcty — jejich přízeň ti přinese dřevo, kámen a vliv.",
+    },
+  },
+  {
+    id: "osada_7",
+    age: "Osada",
+    title: "Dřevo je základ",
+    description: "Mněj minimálně dva dřevorubce pro plynulou dodávku dřeva.",
+    unlockCondition: [{ type: "build", buildingKey: "drevorubec", minLevel: 1, count: 1 }],
+    objectives: [{ type: "build", buildingKey: "drevorubec", minLevel: 1, count: 2 }],
+    reward: { drevo: 1500, kamen: 400 },
+    message: {
+      title: "Nový úkol: Dřevo je základ",
+      text: "Dřevo je základ pro výstavbu a zemědělství. Postav dva dřevorubce a zajisti dostatek dřeva pro tvou osadu.",
     },
   },
 
   // Vesnice
   {
     id: "vesnice_1",
+    age: "Vesnice",
+    title: "Zvelebuj svou osadu",
+    description: "Tvá osada musí být příkladem pro ostatní.",
+    unlockCondition: [{ type: "build", buildingKey: "dum", minLevel: 2, count: 1 }],
+    objectives: [
+      { type: "build", buildingKey: "dum", minLevel: 2, count: 2 },
+      { type: "build", buildingKey: "vesnickydum", minLevel: 2, count: 3 },
+    ],
+    reward: { drevo: 1500, kamen: 600, zelezo: 200 },
+    message: {
+      title: "Nový úkol: Zvelebuj svou osadu",
+      text: "Tvá osada musí být příkladem pro ostatní. Vylepši svou osadu a ukáž, že jsi schopen vést své lidi k prosperity.",
+    },
+  },
+  {
+    id: "vesnice_2",
     age: "Vesnice",
     title: "Rozšíření polí",
     unlockCondition: [{ type: "build", buildingKey: "dum", minLevel: 2, count: 2 }],
@@ -116,16 +164,16 @@ export const QUESTS: QuestConfig[] = [
     reward: { jidlo: 500, kamen: 200, zelezo: 100 },
   },
   {
-    id: "vesnice_2",
+    id: "vesnice_3",
     age: "Vesnice",
-    title: "Tesaři",
-    unlockCondition: [{ type: "build", buildingKey: "dum", minLevel: 2, count: 3 }],
+    title: "Pila pro dřevo",
+    unlockCondition: [{ type: "build", buildingKey: "dum", minLevel: 2, count: 2 }],
     description: "Zajisti dostatek dřeva pro rozvoj vesnice.",
     objectives: [{ type: "build", buildingKey: "pila", minLevel: 1, count: 2 }],
     reward: { drevo: 300, kamen: 100, zelezo: 50 },
   },
   {
-    id: "vesnice_3",
+    id: "vesnice_4",
     age: "Vesnice",
     title: "Lom na kámen",
     description: "Postav lom a začni těžit stavební kámen.",
@@ -134,7 +182,7 @@ export const QUESTS: QuestConfig[] = [
     reward: { kamen: 200 },
   },
   {
-    id: "vesnice_4",
+    id: "vesnice_5",
     age: "Vesnice",
     title: "Patricijský příbytek",
     description: "Postav vilu pro patricijskou vrstvu.",
@@ -143,14 +191,14 @@ export const QUESTS: QuestConfig[] = [
       { type: "build", buildingKey: "mlyn", minLevel: 1, count: 1 },
     ],
     objectives: [{ type: "build", buildingKey: "vila", minLevel: 1, count: 1 }],
-    reward: { vliv: 5, stribro: 30 },
+    reward: { vliv: 200, stribro: 100 },
     message: {
       title: "Nový úkol: Patricijský příbytek",
       text: "Patricijové vesnice požadují důstojný příbytek hodný jejich stavu. Postav vilu a získej vliv i stříbro od mocných rodin.",
     },
   },
   {
-    id: "vesnice_5",
+    id: "vesnice_6",
     age: "Vesnice",
     title: "Tribut prefektovi",
     description: "Pošli tribut prefektovi provincie.",
@@ -159,14 +207,14 @@ export const QUESTS: QuestConfig[] = [
       { type: "pay_resource", resource: "jidlo", amount: 500 },
       { type: "pay_resource", resource: "kamen", amount: 100 },
     ],
-    reward: { zlato: 10, vliv: 10 },
+    reward: { zlato: 10, vliv: 200 },
   },
   {
-    id: "vesnice_6",
+    id: "vesnice_7",
     age: "Vesnice",
     title: "Začni obchodovat",
     description: "Založ rtžiště a začni obchodovat s okolními vesnicemi.",
-    unlockCondition: [{ type: "build", buildingKey: "sklad", minLevel: 1, count: 1 }],
+    unlockCondition: [{ type: "build", buildingKey: "dum", minLevel: 2, count: 1 }],
     objectives: [{ type: "build", buildingKey: "trznice", minLevel: 1, count: 1 }],
     reward: { stribro: 100, vliv: 50 },
     message: {
@@ -174,6 +222,19 @@ export const QUESTS: QuestConfig[] = [
       text: "Obchod z okolními sídly urychlí tvůj rozvoj. Založ tržiště a začni obchodovat.",
     },
   },
+  // {
+  //   id: "vesnice_8",
+  //   age: "Vesnice",
+  //   title: "Oslava povýšení",
+  //   description: "Uspořádej oslavu svého povýšení.",
+  //   unlockCondition: [{ type: "have_resource", resource: "jidlo", amount: 2500 }],
+  //   objectives: [{ type: "pay_resource", resource: "jidlo", amount: 1000 }],
+  //   reward: { drevo: 500, kamen: 400, zelezo: 200, vliv: 100 },
+  //   message: {
+  //     title: "Nový úkol: Oslava povýšení",
+  //     text: "Byl jsi povýšen je vhodné to oslavit se vými spoluobčany. Uspořádej malou hostinu.",
+  //   },
+  // },
 
   // Město
   {
@@ -233,8 +294,8 @@ export const QUESTS: QuestConfig[] = [
     age: "Provincie",
     title: "Impérium roste",
     description: "Založ dostatek vesnic pro rozrůstající se provincii.",
-    objectives: [{ type: "settlements", age: "Vesnice", count: 3 }],
-    reward: { vliv: 100 },
+    objectives: [{ type: "settlements", age: "Město", count: 3 }],
+    reward: { vliv: 1000 },
   },
   {
     id: "provincie_2",
@@ -242,7 +303,7 @@ export const QUESTS: QuestConfig[] = [
     title: "Kamenné základy",
     description: "Nashromáždi zásoby kamene pro velké stavby.",
     objectives: [{ type: "have_resource", resource: "kamen", amount: 5000 }],
-    reward: { vliv: 80 },
+    reward: { vliv: 800 },
   },
   {
     id: "provincie_3",
@@ -251,7 +312,7 @@ export const QUESTS: QuestConfig[] = [
     description: "Nagromaždi stříbro z dolů v provincii.",
     unlockCondition: [{ type: "build", buildingKey: "lom", minLevel: 2, count: 1 }],
     objectives: [{ type: "have_resource", resource: "stribro", amount: 500 }],
-    reward: { zlato: 50 },
+    reward: { zlato: 500 },
   },
   {
     id: "provincie_4",
@@ -273,10 +334,11 @@ export const QUESTS: QuestConfig[] = [
     description: "Odveď tribut císaři z produkce provincie.",
     unlockCondition: [{ type: "build", buildingKey: "radnice", minLevel: 2, count: 1 }],
     objectives: [
-      { type: "pay_resource", resource: "jidlo", amount: 2000 },
-      { type: "pay_resource", resource: "stribro", amount: 500 },
+      { type: "pay_resource", resource: "jidlo", amount: 50000 },
+      { type: "pay_resource", resource: "stribro", amount: 5000 },
+      { type: "pay_resource", resource: "zlato", amount: 1000 },
     ],
-    reward: { zlato: 100, vliv: 200 },
+    reward: { vliv: 20000 },
   },
 
   // Říše

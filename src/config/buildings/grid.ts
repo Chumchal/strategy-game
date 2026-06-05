@@ -41,8 +41,8 @@ export function getGridSize(age: Age): GridSizeConfig {
 //   1: { allowedCategories: ["public"] },
 //   113: { allowedBuildings: ["radnice"] },
 const gridConfig: Record<number, GridCellRule> = {
+  12: { allowedBuildings: ["cityCenter"] },
   55: { allowedBuildings: ["vila"] },
-  74: { allowedBuildings: ["cityCenter"] },
 };
 
 export default gridConfig;

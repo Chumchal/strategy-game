@@ -1,22 +1,22 @@
 {
   "Prétor": {
-    "resources": { "jidlo": 2800, "drevo": 600, "vliv": 400 },
+    "resources": { "jidlo": 2500, "drevo": 500, "vliv": 350 },
     "totalPopulation": { "otroci": 40, "plebejci": 15 },
     "buildings": {
-      "farma": { "count": 2, "minLevel": 1 },
-      "studna": { "count": 1, "minLevel": 1 },
-      "cesta": { "count": 1, "minLevel": 1 },
-      "dum": { "count": 1, "minLevel": 1 }
+      "farma": { "count": 2, "minLevel": 2 },
+      "drevorubec": { "count": 2, "minLevel": 2 },
+      "lovec": { "count": 2, "minLevel": 2 },
+      "dum": { "count": 2, "minLevel": 1 }
     },
     "message": {
       "title": "Povýšen na Prétora!",
       "text": "Senát tě jmenoval Prétorem. Tvá moc roste a sláva Říma se šíří dál. Prokáže tvůj lid důvěru v tebe tím, že rozrosteš osadu do skutečné vesnice.",
-      "video": "levelUp1.mp4"
+      "video": "promotion_lv1.mp4"
     }
   },
   "Konzul": {
-    "resources": { "jidlo": 20000, "drevo": 8000, "kamen": 2000, "zelezo": 1500, "vliv": 3000 },
-    "totalPopulation": { "otroci": 120, "plebejci": 60, "patricijove": 6 },
+    "resources": { "jidlo": 12000, "drevo": 6000, "kamen": 3000, "zelezo": 1500, "vliv": 3000 },
+    "totalPopulation": { "otroci": 220, "plebejci": 100, "patricijove": 4 },
     "buildings": {
       "sklad": { "count": 1, "minLevel": 1 },
       "studna": { "count": 4, "minLevel": 2 },
@@ -29,7 +29,7 @@
     "message": {
       "title": "Jmenován Konzulem!",
       "text": "Tvá moudrost a schopnosti tě vynesly do konzulského úřadu. Řím očekává, že povedete provincii do nové éry prosperity a moci.",
-      "video": "levelUp1.mp4"
+      "video": "promotion_lv1.mp4"
     }
   },
   "Prokonzul": {
@@ -50,20 +50,20 @@
     "message": {
       "title": "Prokonzul Říma!",
       "text": "Senát ti svěřil správu celé provincie jako Prokonzulovi. Tvé impérium se rozpíná a vliv Říma sahá stále dál za obzor.",
-      "video": "levelUp1.mp4"
+      "video": "promotion_lv1.mp4"
     }
   },
   "Imperátor": {
     "resources": {
-      "jidlo": 15000,
-      "drevo": 25000,
-      "kamen": 14000,
-      "zelezo": 8000,
-      "stribro": 5000,
-      "zlato": 2000,
-      "vliv": 3000
+      "jidlo": 150000,
+      "drevo": 50000,
+      "kamen": 40000,
+      "zelezo": 20000,
+      "stribro": 50000,
+      "zlato": 10000,
+      "vliv": 100000
     },
-    "totalPopulation": { "otroci": 500, "plebejci": 200, "patricijove": 50 },
+    "totalPopulation": { "otroci": 1000, "plebejci": 400, "patricijove": 50 },
     "buildings": {
       "radnice": { "count": 1, "minLevel": 1 },
       "vila": { "count": 3, "minLevel": 1 }
@@ -72,7 +72,7 @@
     "message": {
       "title": "Imperátor! Věčná sláva Říma!",
       "text": "Řím se sklání před svým Imperátorem. Vybudoval jsi jednu z největších říší, jakou svět kdy spatřil. Nechť sláva Říma trvá věčně!",
-      "video": "levelUp1.mp4"
+      "video": "promotion_lv1.mp4"
     }
   }
 }
