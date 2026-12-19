@@ -27,7 +27,7 @@ export const GRID_SIZE_CONFIG: {
 } = {
   small: { cols: 11, rows: 5 },
   medium: { cols: 15, rows: 7 },
-  large: { cols: 15, rows: 10 },
+  large: { cols: 15, rows: 7 },
 };
 
 export function getGridSize(age: Age): GridSizeConfig {

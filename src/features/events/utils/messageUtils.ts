@@ -1,5 +1,4 @@
-import type { MessageConfig } from "@/config/messages";
-import type { GameMessage } from "@/core/types/game";
+import type { MessageConfig, GameMessage } from "@/core/types/game";
 
 export function createMessage(config: MessageConfig): GameMessage {
   return {

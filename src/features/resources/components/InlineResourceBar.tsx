@@ -1,5 +1,7 @@
 import resourceProduction from "@/config/resourceProduction.json";
 import { getEffectiveMultipliers, getSettlementFoodConsumption } from "@/features/buildings/utils/buildingUtils";
+import { getDebtInfluenceDrain } from "@/features/trading";
+import { TRADING_CONFIG, BASIC_TRADE_KEYS } from "@/features/trading/config/tradingConfig";
 import type { ResourceKey, Settlement, Resources } from "@/core/types/game";
 import {
   FoodIcon, WoodIcon, StoneIcon, IronIcon, SilverIcon, GoldIcon, InfluenceIcon,
@@ -19,7 +21,7 @@ const RESOURCE_META: Record<ResourceKey, { label: string; icon: IconComponent }>
   vliv:    { label: "Vliv",    icon: InfluenceIcon },
 };
 
-export function InlineResourceBar({ resources, settlements, gameSpeed }: { resources: Resources; settlements: Settlement[]; gameSpeed: number }) {
+export function InlineResourceBar({ resources, settlements, gameSpeed, debt = 0, tradeAgreements }: { resources: Resources; settlements: Settlement[]; gameSpeed: number; debt?: number; tradeAgreements?: Partial<Record<ResourceKey, number>> }) {
   return (
     <div className="flex items-center gap-1">
       {RESOURCE_KEYS.map((key, i) => {
@@ -39,6 +41,32 @@ export function InlineResourceBar({ resources, settlements, gameSpeed }: { resou
               0
             ) * gameSpeed;
             rate -= totalConsumption;
+          }
+          if (key === "vliv") {
+            rate -= getDebtInfluenceDrain(debt) * gameSpeed;
+          }
+        }
+
+        // Auto-trade vliv na zobrazení sazby
+        if (tradeAgreements) {
+          if ((BASIC_TRADE_KEYS as readonly string[]).includes(key)) {
+            const agreement = tradeAgreements[key];
+            if (agreement) {
+              rate = (rate ?? 0) + agreement * gameSpeed;
+            }
+          } else if (key === "stribro") {
+            let silverAutoRate = 0;
+            for (const [res, resRate] of Object.entries(tradeAgreements)) {
+              if (!resRate) continue;
+              const tradeConf = TRADING_CONFIG.basicTrades[res as keyof typeof TRADING_CONFIG.basicTrades];
+              if (!tradeConf) continue;
+              if (resRate < 0) {
+                silverAutoRate += Math.abs(resRate) / tradeConf.sell;
+              } else {
+                silverAutoRate -= resRate / tradeConf.buy;
+              }
+            }
+            if (silverAutoRate !== 0) rate = (rate ?? 0) + silverAutoRate * gameSpeed;
           }
         }
         const rateColor = rate !== null && rate < 0 ? "text-red-400" : "text-green-400";

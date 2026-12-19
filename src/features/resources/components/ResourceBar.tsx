@@ -3,6 +3,7 @@
 import type { Resources, ResourceKey, Settlement } from "@/core/types/game";
 import resourceProduction from "@/config/resourceProduction.json";
 import { getEffectiveMultipliers, getSettlementFoodConsumption } from "@/features/buildings/utils/buildingUtils";
+import { getDebtInfluenceDrain } from "@/features/trading";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 
 const RESOURCE_KEYS: ResourceKey[] = ["jidlo", "drevo", "kamen", "zelezo", "stribro", "zlato", "vliv"];
@@ -11,9 +12,10 @@ interface ResourceBarProps {
   resources: Resources;
   settlements: Settlement[];
   gameSpeed: number;
+  debt?: number;
 }
 
-export function ResourceBar({ resources, settlements, gameSpeed }: ResourceBarProps) {
+export function ResourceBar({ resources, settlements, gameSpeed, debt = 0 }: ResourceBarProps) {
   return (
     <div className="flex flex-wrap gap-4 px-6 py-3 bg-roman-dark-lighter border-b border-roman-stone-dark/40">
       {RESOURCE_KEYS.map((key) => {
@@ -30,6 +32,9 @@ export function ResourceBar({ resources, settlements, gameSpeed }: ResourceBarPr
               0
             ) * gameSpeed;
             rate -= totalConsumption;
+          }
+          if (key === "vliv") {
+            rate -= getDebtInfluenceDrain(debt) * gameSpeed;
           }
         }
 

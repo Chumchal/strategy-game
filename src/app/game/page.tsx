@@ -11,8 +11,6 @@ import { useDebtDrain } from "@/features/trading";
 import { GameHeader } from "@/shared/layout/GameHeader";
 import { PlayerSidebar } from "@/shared/layout/PlayerSidebar";
 import { SettlementDetail } from "@/features/settlements/components/SettlementDetail";
-import { EventLogPanel } from "@/features/events/components/EventLogPanel";
-import { QuestPanel } from "@/features/quests/components/QuestPanel";
 import { BuildPlacementProvider } from "@/features/buildings/contexts/BuildPlacementContext";
 
 export default function GamePage() {
@@ -47,8 +45,6 @@ export default function GamePage() {
           </div>
         </div>
       </div>
-      <EventLogPanel />
-      <QuestPanel />
     </BuildPlacementProvider>
   );
 }

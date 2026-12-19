@@ -19,6 +19,7 @@
   --color-roman-bronze: #8B6914;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-script: var(--font-dancing-script);
 }
 
 html.light {
@@ -55,4 +56,61 @@ body {
 @keyframes building-card-enter {
   from { clip-path: inset(0 100% 0 0); }
   to   { clip-path: inset(0 0% 0 0); }
+}
+
+/* Bidirectional trade slider */
+.trade-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  outline: none;
+  background: var(--track-bg, #374151);
+}
+
+.trade-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--thumb-color, #6b7280);
+  cursor: pointer;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  transition: transform 0.1s;
+}
+
+.trade-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.trade-slider::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.trade-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--thumb-color, #6b7280);
+  cursor: pointer;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  box-sizing: border-box;
+}
+
+.trade-slider::-moz-range-track {
+  background: var(--track-bg, #374151);
+  height: 6px;
+  border-radius: 3px;
+}
+
+.trade-slider:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.trade-slider:disabled::-webkit-slider-thumb {
+  cursor: not-allowed;
 }

@@ -1,11 +1,12 @@
-import { QUESTS, type QuestConfig, type QuestObjective, type UnlockCondition } from "@/config/quests";
-import type { Age, GameState, Population, QuestProgress } from "@/core/types/game";
+import { QUESTS } from "../config";
+import type { QuestConfig, QuestObjective, UnlockCondition } from "../types";
+import type { Age, PlayerAge, GameState, Population, QuestProgress } from "@/core/types/game";
 
 export function getQuestConfig(id: string): QuestConfig | null {
   return QUESTS.find((q) => q.id === id) ?? null;
 }
 
-export function getQuestsForAge(age: Age): QuestConfig[] {
+export function getQuestsForAge(age: PlayerAge): QuestConfig[] {
   return QUESTS.filter((q) => q.age === age);
 }
 
@@ -61,7 +62,7 @@ export function hasPayObjectives(config: QuestConfig): boolean {
   return config.objectives.some((o) => o.type === "pay_resource");
 }
 
-export function initQuestsForAge(age: Age): QuestProgress[] {
+export function initQuestsForAge(age: PlayerAge): QuestProgress[] {
   return getQuestsForAge(age).map((q) => ({
     questId: q.id,
     status: q.unlockCondition ? "locked" : "active",

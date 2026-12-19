@@ -80,6 +80,14 @@ export interface QuestProgress {
   status: "locked" | "active" | "completed";
 }
 
+export interface MessageConfig {
+  title: string;
+  text: string;
+  image?: string;
+  video?: string;
+  autoOpen?: boolean; // výchozí: true — dialog se otevře automaticky při přidání zprávy
+}
+
 export interface GameMessage {
   id: string;
   title: string;
@@ -100,6 +108,7 @@ export interface GameState {
   quests: QuestProgress[];
   messages?: GameMessage[];
   debt?: number;
+  tradeAgreements?: Partial<Record<ResourceKey, number>>;
   selectedSettlementId: string | null;
   createdAt: string;
   lastSavedAt: string;

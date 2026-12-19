@@ -2,14 +2,15 @@
 
 import { createContext, useContext, useCallback, useMemo } from "react";
 import { useLocalStorage } from "@/core/hooks/useLocalStorage";
-import type { GameState, Resources, Settlement, Construction, GridId } from "@/core/types/game";
+import type { GameState, Resources, ResourceKey, Settlement, Construction, GridId, MessageConfig } from "@/core/types/game";
 import { lowerAge, nextAge, playerNextAge, AGE_ORDER, PLAYER_AGE_TO_AGE } from "@/core/types/game";
 import { getQuestConfig, getQuestsForAge, initQuestsForAge } from "@/features/quests/utils/questUtils";
+import { buildSaveSlot, writeSaveSlot, getSaveSlot, deleteSaveSlot, migrateSlot } from "@/features/saves";
+import type { SaveSlotId } from "@/features/saves";
 import { checkPlayerAgeRequirements, checkSettlementAgeRequirements } from "@/features/age";
 import { getBuildingConfig, getBuildCost, canAfford, getMaxBuildingLevel, getMaxPerSettlement, checkBuildingRequires, checkSettlementBuildingRequires, getEffectiveBuildingWorkers, getAvailableWorkers, hasEnoughWorkers, getDemolishRefund } from "@/features/buildings/utils/buildingUtils";
 import { getConstructionDuration, getMaxConcurrentSlots } from "@/features/construction/utils/constructionUtils";
 import { createMessage } from "@/features/events/utils/messageUtils";
-import type { MessageConfig } from "@/config/messages";
 import gameDefaults from "@/config/gameDefaults.json";
 import playerAgeReq from "@/config/playerAgeRequirements.json";
 import settlementAgeReq from "@/config/settlementAgeRequirements.json";
@@ -43,8 +44,12 @@ interface GameContextValue {
   markMessageRead: (id: string) => void;
   demolishBuilding: (settlementId: string, buildingInstanceId: string) => void;
   toggleBuildingPaused: (settlementId: string, buildingInstanceId: string) => void;
+  setTradeAgreement: (resource: ResourceKey, ratePerSecond: number) => void;
   addDebt: (amount: number) => void;
   repayDebt: (goldAmount: number) => void;
+  saveGame: (slotId: SaveSlotId) => void;
+  loadSave: (slotId: SaveSlotId) => void;
+  deleteSave: (slotId: SaveSlotId) => void;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -63,9 +68,10 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return {
       ...gameState,
       constructions: gameState.constructions ?? [],
-      quests: gameState.quests ?? initQuestsForAge("Osada"),
+      quests: gameState.quests ?? initQuestsForAge("Tribun"),
       messages: gameState.messages ?? [],
       debt: gameState.debt ?? 0,
+      tradeAgreements: gameState.tradeAgreements ?? {},
     };
   }, [gameState]);
 
@@ -90,7 +96,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         resources: { ...gameDefaults.startingResources } as GameState["resources"],
         settlements: [capital],
         constructions: [],
-        quests: initQuestsForAge("Osada"),
+        quests: initQuestsForAge("Tribun"),
         messages: startMsgConfig ? [createMessage(startMsgConfig)] : [],
         debt: 0,
         selectedSettlementId: capitalId,
@@ -243,7 +249,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const allQuestsDone = useMemo(() => {
     if (!safeGameState) return false;
-    return getQuestsForAge(PLAYER_AGE_TO_AGE[safeGameState.age]).every((q) => {
+    return getQuestsForAge(safeGameState.age).every((q) => {
       const progress = safeGameState.quests.find((p) => p.questId === q.id);
       return progress?.status !== "active";
     });
@@ -263,7 +269,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       if (!target) return prev;
       if (!checkPlayerAgeRequirements(target, prev).met) return prev;
       const prevQuests = prev.quests ?? [];
-      const newAgeQuests = initQuestsForAge(PLAYER_AGE_TO_AGE[target]);
+      const newAgeQuests = initQuestsForAge(target);
       const mergedQuests = [...prevQuests];
       for (const nq of newAgeQuests) {
         if (!mergedQuests.find((q) => q.questId === nq.questId)) {
@@ -638,6 +644,20 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     [setGameState]
   );
 
+  const setTradeAgreement = useCallback(
+    (resource: ResourceKey, ratePerSecond: number) => {
+      setGameState((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          tradeAgreements: { ...(prev.tradeAgreements ?? {}), [resource]: ratePerSecond },
+          lastSavedAt: new Date().toISOString(),
+        };
+      });
+    },
+    [setGameState]
+  );
+
   const addDebt = useCallback(
     (amount: number) => {
       if (amount <= 0) return;
@@ -666,6 +686,31 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       });
     },
     [setGameState]
+  );
+
+  const saveGame = useCallback(
+    (slotId: SaveSlotId) => {
+      if (!safeGameState) return;
+      writeSaveSlot(slotId, buildSaveSlot(safeGameState));
+    },
+    [safeGameState]
+  );
+
+  const loadSave = useCallback(
+    (slotId: SaveSlotId) => {
+      const raw = getSaveSlot(slotId);
+      if (!raw) return;
+      const migrated = migrateSlot(raw);
+      setGameState(migrated.state);
+    },
+    [setGameState]
+  );
+
+  const deleteSave = useCallback(
+    (slotId: SaveSlotId) => {
+      deleteSaveSlot(slotId);
+    },
+    []
   );
 
   const moveBuildingToGrid = useCallback(
@@ -697,7 +742,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       renameSettlement, activateQuest, completeQuest,
       addMessage, deleteMessage, markMessageRead,
       demolishBuilding, toggleBuildingPaused,
-      addDebt, repayDebt,
+      setTradeAgreement, addDebt, repayDebt,
+      saveGame, loadSave, deleteSave,
     }}>
       {children}
     </GameContext>

@@ -31,7 +31,7 @@ export const TRADING_CONFIG = {
   },
 
   // Lv3a: Úplatky (zlato -> vliv)
-  bribeRate: 5, // 1 zlato -> 5 vlivu
+  bribeRate: 50, // 1 zlato -> 500 vlivu
 
   // Lv3b: Půjčky (vliv -> zlato, generuje dluh)
   loanRate: 10, // 10 vlivu = 1 dluh jednotka = 1 zlato
@@ -41,4 +41,9 @@ export const TRADING_CONFIG = {
 
   // Hranice dluhu pro zobrazení varování
   debtWarningThreshold: 500,
+
+  // Obchodní dohody (automatické obchodování)
+  autoTradeBuildingKey: "pristav",
+  autoTradeMinLevel: 1,
+  autoTradeMaxSilverPerSecond: 2,
 };

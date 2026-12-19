@@ -148,8 +148,9 @@ export function GridCellDialog({
   }
 
   const occupyingAllowedGrids = occupying ? getAllowedGrids(occupying.buildingKey) : [];
+  const hasCityCenter = settlement.buildings.some((b) => b.buildingKey === "cityCenter");
   const canMoveToCity =
-    occupying !== null && gridId === "main" && occupyingAllowedGrids.includes("city");
+    occupying !== null && gridId === "main" && occupyingAllowedGrids.includes("city") && hasCityCenter;
   const canMoveToMain = occupying !== null && gridId === "city";
 
   const content = (

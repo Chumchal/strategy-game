@@ -15,7 +15,7 @@
     }
   },
   "Konzul": {
-    "resources": { "jidlo": 12000, "drevo": 6000, "kamen": 3000, "zelezo": 1500, "vliv": 3000 },
+    "resources": { "jidlo": 120000, "drevo": 6000, "kamen": 3000, "zelezo": 1500, "vliv": 3000 },
     "totalPopulation": { "otroci": 220, "plebejci": 100, "patricijove": 4 },
     "buildings": {
       "sklad": { "count": 1, "minLevel": 1 },
@@ -34,17 +34,16 @@
   },
   "Prokonzul": {
     "resources": {
-      "jidlo": 5000,
-      "drevo": 2000,
-      "kamen": 1500,
-      "zelezo": 600,
-      "stribro": 1000,
-      "vliv": 600
+      "jidlo": 50000,
+      "stribro": 10000,
+      "zlato": 3000,
+      "vliv": 30000
     },
-    "totalPopulation": { "otroci": 250, "plebejci": 120, "patricijove": 25 },
+    "totalPopulation": { "otroci": 500, "plebejci": 200, "patricijove": 24 },
     "buildings": {
       "radnice": { "count": 1, "minLevel": 1 },
-      "vila": { "count": 2, "minLevel": 1 }
+      "vila": { "count": 5, "minLevel": 2 },
+      "malychram": { "count": 1, "minLevel": 2 }
     },
     "settlements": { "Vesnice": 3 },
     "message": {

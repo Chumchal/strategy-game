@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useGame } from "@/core/contexts/GameContext";
-import { canAfford } from "@/features/buildings/utils/buildingUtils";
 import { TRADING_CONFIG } from "../config/tradingConfig";
 import { getDebtInfluenceDrain } from "../utils/tradingUtils";
 
@@ -11,169 +10,240 @@ interface LoanDialogProps {
   onClose: () => void;
 }
 
+function oneWaySlider(value: number, max: number) {
+  const fillPercent = max > 0 ? (value / max) * 100 : 0;
+  return {
+    trackBg: `linear-gradient(to right, #78350f 0% ${fillPercent.toFixed(2)}%, #2a2520 ${fillPercent.toFixed(2)}% 100%)`,
+    thumbColor: value > 0 ? "#d97706" : "#6b7280",
+  };
+}
+
 export function LoanDialog({ onClose }: LoanDialogProps) {
   const { gameState, updateResources, addDebt, repayDebt } = useGame();
-  const [vlivAmount, setVlivAmount] = useState(0);
+  const [goldAmount, setGoldAmount] = useState(0);
   const [repayAmount, setRepayAmount] = useState(0);
 
   if (!gameState) return null;
   const resources = gameState.resources;
   const debt = gameState.debt ?? 0;
+  const { loanRate } = TRADING_CONFIG;
 
-  // Půjčka: X vliv -> floor(X / loanRate) zlato + debt
-  const goldFromLoan = vlivAmount > 0 ? Math.floor(vlivAmount / TRADING_CONFIG.loanRate) : 0;
-  const actualVlivCost = goldFromLoan * TRADING_CONFIG.loanRate;
-  const canLoan =
-    goldFromLoan > 0 &&
-    canAfford(resources, { vliv: actualVlivCost });
+  // Půjčka
+  const maxGold = Math.floor(resources.vliv / loanRate);
+  const clampedGold = Math.min(goldAmount, maxGold);
+  const vlivCost = clampedGold * loanRate;
+  const canLoan = clampedGold > 0 && resources.vliv >= vlivCost;
 
   function executeLoan() {
     if (!canLoan) return;
-    updateResources({ vliv: -actualVlivCost, zlato: goldFromLoan });
-    addDebt(goldFromLoan);
-    setVlivAmount(0);
+    updateResources({ vliv: -vlivCost, zlato: clampedGold });
+    addDebt(clampedGold);
+    setGoldAmount(0);
   }
 
   // Splátka
-  const canRepay = repayAmount > 0 && debt > 0 && canAfford(resources, { zlato: repayAmount });
-  const actualRepayment = Math.min(repayAmount, debt, Math.floor(resources.zlato));
+  const maxRepay = Math.min(Math.floor(resources.zlato), debt);
+  const clampedRepay = Math.min(repayAmount, maxRepay);
+  const canRepay = clampedRepay > 0;
 
   function executeRepay() {
     if (!canRepay) return;
-    repayDebt(actualRepayment);
+    repayDebt(clampedRepay);
     setRepayAmount(0);
   }
 
   const drainPerSecond = getDebtInfluenceDrain(debt);
 
+  // Slider styles
+  const loanSlider = oneWaySlider(clampedGold, maxGold);
+  const repaySlider = oneWaySlider(clampedRepay, maxRepay);
+
   const content = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
+      onClick={onClose}
+    >
       <div
-        className="bg-roman-dark-lighter border-2 border-roman-stone-dark w-full max-w-md mx-4"
+        className="bg-roman-dark-lighter border-roman-stone-dark mx-4 w-full max-w-md border-2"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Hlavička */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-roman-stone-dark/60">
+        <div className="border-roman-stone-dark/60 flex items-center justify-between border-b px-4 py-3">
           <div>
-            <h2 className="text-roman-gold font-semibold tracking-wider uppercase text-sm">
+            <h2 className="text-roman-gold text-sm font-semibold tracking-wider uppercase">
               Půjčky
             </h2>
-            <p className="text-roman-stone/50 text-xs mt-0.5">Směňte vliv za zlato – splácejte zlatem</p>
+            <p className="text-roman-stone/50 mt-0.5 text-xs">
+              Směňte vliv za zlato – splácejte zlatem
+            </p>
           </div>
           <button
             onClick={onClose}
-            className="text-roman-stone/50 hover:text-roman-stone transition-colors text-lg leading-none"
+            className="text-roman-stone/50 hover:text-roman-stone text-lg leading-none transition-colors"
           >
             ✕
           </button>
         </div>
 
-        <div className="p-5 space-y-5">
+        <div className="space-y-5 p-5">
           {/* Stav dluhu */}
           {debt > 0 && (
-            <div className={`px-3 py-2 border text-xs ${debt >= TRADING_CONFIG.debtWarningThreshold ? "border-red-800/60 bg-red-900/20 text-red-400" : "border-roman-stone-dark/30 text-roman-stone/50"}`}>
-              <div className="flex justify-between items-center">
+            <div
+              className={`border px-3 py-2 text-xs ${
+                debt >= TRADING_CONFIG.debtWarningThreshold
+                  ? "border-red-800/60 bg-red-900/20 text-red-400"
+                  : "border-roman-stone-dark/30 text-roman-stone/50"
+              }`}
+            >
+              <div className="flex items-center justify-between">
                 <span className="font-medium">Aktuální dluh</span>
                 <span className="text-base font-semibold">{debt}</span>
               </div>
-              <div className="flex justify-between items-center mt-1 text-roman-stone/40">
+              <div className="text-roman-stone/40 mt-1 flex items-center justify-between">
                 <span>Drain vlivu</span>
                 <span>−{drainPerSecond.toFixed(3)} / s</span>
               </div>
               {debt >= TRADING_CONFIG.debtWarningThreshold && (
-                <div className="mt-1 text-red-400/80">
-                  Vysoký dluh výrazně snižuje váš vliv.
-                </div>
+                <div className="mt-1 text-red-400/80">Vysoký dluh výrazně snižuje váš vliv.</div>
               )}
             </div>
           )}
 
           {/* Nová půjčka */}
           <div className="space-y-3">
-            <div className="text-xs text-roman-stone/50 uppercase tracking-wider">
-              Nová půjčka
+            {/* Header */}
+            <div className="flex items-center justify-between">
+              <span className="text-roman-stone/50 text-xs tracking-wider uppercase">
+                Nová půjčka
+              </span>
+              <span className="text-roman-stone/30 text-xs">
+                Vliv: {Math.floor(resources.vliv).toLocaleString("cs-CZ")} · kurz {loanRate}:1
+              </span>
             </div>
-            <div className="flex items-center justify-between text-xs text-roman-stone/40 bg-roman-dark/40 px-3 py-2 border border-roman-stone-dark/30">
-              <span>Kurz</span>
-              <span>{TRADING_CONFIG.loanRate} vlivu = 1 zlato (+1 dluh)</span>
-            </div>
-            <div>
-              <label className="text-xs text-roman-stone/50 block mb-1">
-                Vložit vliv (máte {resources.vliv.toFixed(0)})
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={0}
-                  max={Math.floor(resources.vliv)}
-                  value={vlivAmount || ""}
-                  onChange={(e) => {
-                    const v = Math.min(
-                      Math.max(0, parseInt(e.target.value) || 0),
-                      Math.floor(resources.vliv)
-                    );
-                    setVlivAmount(v);
-                  }}
-                  className="flex-1 bg-roman-dark border border-roman-stone-dark/60 text-roman-stone text-right px-3 py-2 text-sm focus:outline-none focus:border-roman-gold/50"
-                />
+
+            {/* Slider */}
+            <div className="space-y-0.5">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-roman-stone/40 text-xs">0</span>
+                <button
+                  onClick={() => setGoldAmount(0)}
+                  disabled={clampedGold === 0}
+                  className="text-roman-stone/30 hover:text-roman-stone/60 text-xs transition-colors disabled:opacity-0"
+                >
+                  ↺ reset
+                </button>
+                <span className="text-roman-stone/40 text-xs">max {maxGold}</span>
               </div>
+              <input
+                type="range"
+                min={0}
+                max={maxGold || 1}
+                value={clampedGold}
+                step={1}
+                disabled={maxGold === 0}
+                onChange={(e) => setGoldAmount(Number(e.target.value))}
+                className="trade-slider w-full"
+                style={
+                  {
+                    "--track-bg": loanSlider.trackBg,
+                    "--thumb-color": loanSlider.thumbColor,
+                  } as React.CSSProperties
+                }
+              />
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="flex justify-between px-3 py-2 border border-roman-stone-dark/30">
-                <span className="text-roman-stone/40">Vliv (skutečná cena)</span>
-                <span className="text-roman-stone">{actualVlivCost > 0 ? `-${actualVlivCost}` : "–"}</span>
-              </div>
-              <div className="flex justify-between px-3 py-2 border border-roman-stone-dark/30">
-                <span className="text-roman-stone/40">Zlato</span>
-                <span className={goldFromLoan > 0 ? "text-roman-gold" : "text-roman-stone/30"}>
-                  {goldFromLoan > 0 ? `+${goldFromLoan}` : "–"}
-                </span>
-              </div>
-            </div>
+
+            {/* Preview — kliknutím provede půjčku */}
             <button
               onClick={executeLoan}
               disabled={!canLoan}
-              className="w-full py-2 text-sm font-medium uppercase tracking-wider border border-roman-gold/50 text-roman-gold hover:bg-roman-gold/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className={`flex min-h-10 w-full items-center justify-center rounded-sm px-3 py-2 text-center text-sm transition-colors ${
+                canLoan
+                  ? "border border-amber-800/30 bg-amber-950/30 hover:border-amber-600/50 hover:bg-amber-900/40"
+                  : "border-roman-stone-dark/20 bg-roman-dark/30 cursor-default border"
+              } disabled:cursor-not-allowed`}
             >
-              Půjčit
+              {clampedGold > 0 ? (
+                <span className="text-roman-stone/80">
+                  Půjčíte si <span className="text-roman-gold font-semibold">{clampedGold}</span>{" "}
+                  zlata → zaplatíte <span className="font-semibold text-amber-400">{vlivCost}</span>{" "}
+                  vlivu
+                  <span className="text-roman-stone/40 ml-2 text-xs">
+                    (dluh +{clampedGold} → celkem {debt + clampedGold})
+                  </span>
+                </span>
+              ) : (
+                <span className="text-roman-stone/30 text-xs">
+                  Posuňte posuvník pro nastavení půjčky
+                </span>
+              )}
             </button>
           </div>
 
           {/* Splátka */}
           {debt > 0 && (
-            <div className="space-y-3 pt-3 border-t border-roman-stone-dark/30">
-              <div className="text-xs text-roman-stone/50 uppercase tracking-wider">
-                Splátka dluhu
+            <div className="border-roman-stone-dark/30 space-y-3 border-t pt-4">
+              {/* Header */}
+              <div className="flex items-center justify-between">
+                <span className="text-roman-stone/50 text-xs tracking-wider uppercase">
+                  Splátka dluhu
+                </span>
+                <span className="text-roman-stone/30 text-xs">
+                  Dluh: {debt} · Zlato: {Math.floor(resources.zlato).toLocaleString("cs-CZ")}
+                </span>
               </div>
-              <div className="flex items-center justify-between text-xs text-roman-stone/40 bg-roman-dark/40 px-3 py-2 border border-roman-stone-dark/30">
-                <span>Kurz splátky</span>
-                <span>1 zlato = 1 dluhová jednotka</span>
-              </div>
-              <div>
-                <label className="text-xs text-roman-stone/50 block mb-1">
-                  Zlatých na splátku (máte {resources.zlato.toFixed(0)}, dluh: {debt})
-                </label>
+
+              {/* Slider */}
+              <div className="space-y-0.5">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="text-roman-stone/40 text-xs">0</span>
+                  <button
+                    onClick={() => setRepayAmount(0)}
+                    disabled={clampedRepay === 0}
+                    className="text-roman-stone/30 hover:text-roman-stone/60 text-xs transition-colors disabled:opacity-0"
+                  >
+                    ↺ reset
+                  </button>
+                  <span className="text-roman-stone/40 text-xs">max {maxRepay}</span>
+                </div>
                 <input
-                  type="number"
+                  type="range"
                   min={0}
-                  max={Math.min(Math.floor(resources.zlato), debt)}
-                  value={repayAmount || ""}
-                  onChange={(e) => {
-                    const v = Math.min(
-                      Math.max(0, parseInt(e.target.value) || 0),
-                      Math.min(Math.floor(resources.zlato), debt)
-                    );
-                    setRepayAmount(v);
-                  }}
-                  className="w-full bg-roman-dark border border-roman-stone-dark/60 text-roman-stone text-right px-3 py-2 text-sm focus:outline-none focus:border-roman-gold/50"
+                  max={maxRepay || 1}
+                  value={clampedRepay}
+                  step={1}
+                  disabled={maxRepay === 0}
+                  onChange={(e) => setRepayAmount(Number(e.target.value))}
+                  className="trade-slider w-full"
+                  style={
+                    {
+                      "--track-bg": repaySlider.trackBg,
+                      "--thumb-color": repaySlider.thumbColor,
+                    } as React.CSSProperties
+                  }
                 />
               </div>
+
+              {/* Preview — kliknutím provede splátku */}
               <button
                 onClick={executeRepay}
                 disabled={!canRepay}
-                className="w-full py-2 text-sm font-medium uppercase tracking-wider border border-roman-stone-dark/60 text-roman-stone hover:bg-roman-stone-dark/20 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                className={`flex min-h-10 w-full items-center justify-center rounded-sm px-3 py-2 text-center text-sm transition-colors ${
+                  canRepay
+                    ? "border-roman-stone-dark/50 bg-roman-dark/50 hover:border-roman-stone-dark hover:bg-roman-dark/80 border"
+                    : "border-roman-stone-dark/20 bg-roman-dark/30 cursor-default border"
+                } disabled:cursor-not-allowed`}
               >
-                Splatit {actualRepayment > 0 ? actualRepayment : ""}
+                {clampedRepay > 0 ? (
+                  <span className="text-roman-stone/80">
+                    Splatíte <span className="text-roman-stone font-semibold">{clampedRepay}</span>{" "}
+                    zlata → dluh <span className="font-semibold text-red-400">{debt}</span> →{" "}
+                    <span className="text-roman-gold font-semibold">{debt - clampedRepay}</span>
+                  </span>
+                ) : (
+                  <span className="text-roman-stone/30 text-xs">
+                    Posuňte posuvník pro nastavení splátky
+                  </span>
+                )}
               </button>
             </div>
           )}

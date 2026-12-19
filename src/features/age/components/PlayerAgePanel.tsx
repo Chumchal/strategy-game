@@ -1,7 +1,7 @@
 "use client";
 
 import { useGame } from "@/core/contexts/GameContext";
-import { playerNextAge, PLAYER_AGE_TO_AGE } from "@/core/types/game";
+import { playerNextAge } from "@/core/types/game";
 import { checkPlayerAgeRequirements } from "../utils/playerAgeUtils";
 import type { PlayerConditionDetail } from "../types";
 import { getQuestsForAge } from "@/features/quests/utils/questUtils";
@@ -40,7 +40,7 @@ export function PlayerAgePanel() {
 
   const { details } = checkPlayerAgeRequirements(nextPlayerAge, gameState);
 
-  const ageQuests = getQuestsForAge(PLAYER_AGE_TO_AGE[gameState.age]);
+  const ageQuests = getQuestsForAge(gameState.age);
   const completedQuestCount = ageQuests.filter((q) => {
     const progress = gameState.quests?.find((p) => p.questId === q.id);
     return progress?.status === "completed";

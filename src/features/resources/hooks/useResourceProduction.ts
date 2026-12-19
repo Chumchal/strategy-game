@@ -4,8 +4,9 @@ import { useEffect, useRef } from "react";
 import { useGame } from "@/core/contexts/GameContext";
 import { useSettings } from "@/core/contexts/SettingsContext";
 import resourceProduction from "@/config/resourceProduction.json";
-import type { ResourceKey, Settlement } from "@/core/types/game";
+import type { ResourceKey, Resources, Settlement } from "@/core/types/game";
 import { getEffectiveMultipliers, getSettlementFoodConsumption } from "@/features/buildings/utils/buildingUtils";
+import { TRADING_CONFIG, BASIC_TRADE_KEYS } from "@/features/trading/config/tradingConfig";
 
 const AUTO_GROW_KEYS = (Object.entries(resourceProduction) as [ResourceKey, { baseRate: number | null; autoGrow: boolean }][])
   .filter(([, cfg]) => cfg.autoGrow && cfg.baseRate !== null)
@@ -19,10 +20,14 @@ export function useResourceProduction() {
   const gameSpeedRef = useRef(settings.gameSpeed);
   const hasActiveGameRef = useRef(hasActiveGame);
   const accRef = useRef<Partial<Record<ResourceKey, number>>>({});
+  const resourcesRef = useRef<Resources | null>(gameState?.resources ?? null);
+  const tradeAgreementsRef = useRef<Partial<Record<ResourceKey, number>>>(gameState?.tradeAgreements ?? {});
 
   useEffect(() => { settlementsRef.current = gameState?.settlements ?? []; }, [gameState?.settlements]);
   useEffect(() => { gameSpeedRef.current = settings.gameSpeed; }, [settings.gameSpeed]);
   useEffect(() => { hasActiveGameRef.current = hasActiveGame; }, [hasActiveGame]);
+  useEffect(() => { resourcesRef.current = gameState?.resources ?? null; }, [gameState?.resources]);
+  useEffect(() => { tradeAgreementsRef.current = gameState?.tradeAgreements ?? {}; }, [gameState?.tradeAgreements]);
 
   useEffect(() => {
     if (!hasActiveGame) return;
@@ -55,6 +60,39 @@ export function useResourceProduction() {
 
         if (whole !== 0) {
           delta[key] = whole;
+        }
+      }
+
+      // Auto-trade dohody
+      const resources = resourcesRef.current;
+      if (resources) {
+        for (const [resource, rate] of Object.entries(tradeAgreementsRef.current)) {
+          if (!rate) continue;
+          const key = resource as ResourceKey;
+          if (!(BASIC_TRADE_KEYS as readonly string[]).includes(key)) continue;
+          const tradeRate = TRADING_CONFIG.basicTrades[key as keyof typeof TRADING_CONFIG.basicTrades];
+          if (!tradeRate) continue;
+          const scaledRate = rate * gameSpeedRef.current;
+
+          if (scaledRate < 0) {
+            // Prodej: odebrat surovinu, přidat stříbro
+            const available = Math.max(0, (resources[key] ?? 0) + (delta[key] ?? 0));
+            const toSell = Math.min(Math.abs(scaledRate), available);
+            if (toSell > 0) {
+              delta[key] = (delta[key] ?? 0) - toSell;
+              delta.stribro = (delta.stribro ?? 0) + toSell / tradeRate.sell;
+            }
+          } else if (scaledRate > 0) {
+            // Nákup: odebrat stříbro, přidat surovinu
+            const silverCost = scaledRate / tradeRate.buy;
+            const silverAvail = Math.max(0, (resources.stribro ?? 0) + (delta.stribro ?? 0));
+            const actualSilver = Math.min(silverCost, silverAvail);
+            const actualResource = actualSilver * tradeRate.buy;
+            if (actualResource > 0) {
+              delta[key] = (delta[key] ?? 0) + actualResource;
+              delta.stribro = (delta.stribro ?? 0) - actualSilver;
+            }
+          }
         }
       }
 

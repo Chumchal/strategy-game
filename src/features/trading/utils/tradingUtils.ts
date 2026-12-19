@@ -30,3 +30,14 @@ export function canAccessLoans(settlement: Settlement): boolean {
 export function getDebtInfluenceDrain(debt: number): number {
   return debt * TRADING_CONFIG.debtDrainPerUnit;
 }
+
+export function getPristavLevel(settlement: Settlement): number {
+  const b = settlement.buildings.find(
+    (b) => b.buildingKey === TRADING_CONFIG.autoTradeBuildingKey
+  );
+  return b?.level ?? 0;
+}
+
+export function canAccessAutoTrade(settlement: Settlement): boolean {
+  return getPristavLevel(settlement) >= TRADING_CONFIG.autoTradeMinLevel;
+}

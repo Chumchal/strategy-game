@@ -8,13 +8,16 @@ import { Button } from "@/shared/ui/Button";
 import { TextInput } from "@/shared/ui/TextInput";
 import { SettingsPanel } from "@/shared/menu/SettingsPanel";
 import { ConfirmModal } from "@/shared/menu/ConfirmModal";
+import { SavesDialog } from "@/features/saves";
+import type { SaveSlotId } from "@/features/saves";
 
 export function MainMenu() {
   const { player, updatePlayer } = useSettings();
-  const { hasActiveGame, startNewGame, resetGame } = useGame();
+  const { hasActiveGame, startNewGame, resetGame, saveGame, loadSave, deleteSave } = useGame();
   const router = useRouter();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [savesOpen, setSavesOpen] = useState(false);
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
 
   const handleNewGame = () => {
@@ -33,6 +36,12 @@ export function MainMenu() {
   };
 
   const handleContinue = () => {
+    router.push("/game");
+  };
+
+  const handleLoadSave = (slotId: SaveSlotId) => {
+    loadSave(slotId);
+    setSavesOpen(false);
     router.push("/game");
   };
 
@@ -70,12 +79,29 @@ export function MainMenu() {
 
           <Button
             variant="primary"
+            onClick={() => setSavesOpen(true)}
+          >
+            {"Uložené hry"}
+          </Button>
+
+          <Button
+            variant="primary"
             onClick={() => setSettingsOpen(true)}
           >
             {"Nastavení"}
           </Button>
         </div>
       </div>
+
+      {savesOpen && (
+        <SavesDialog
+          hasActiveGame={hasActiveGame}
+          onClose={() => setSavesOpen(false)}
+          onSave={(id) => { saveGame(id); }}
+          onLoad={handleLoadSave}
+          onDelete={(id) => { deleteSave(id); }}
+        />
+      )}
 
       {settingsOpen && (
         <SettingsPanel onClose={() => setSettingsOpen(false)} />

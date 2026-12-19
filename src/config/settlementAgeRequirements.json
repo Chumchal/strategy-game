@@ -9,7 +9,7 @@
       "studna": { "count": 1, "minLevel": 2 },
       "rybnik": { "count": 1, "minLevel": 2 },
       "drevorubec": { "count": 2, "minLevel": 2 },
-      "lovec": { "count": 2, "minLevel": 2 }
+      "lovec": { "count": 1, "minLevel": 2 }
     },
     "message": {
       "title": "Sídlo povýšeno na Vesnici!",
