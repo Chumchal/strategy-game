@@ -1,194 +1,168 @@
 "use client";
 
-import type { TechTreeNode } from "../types";
+import { ADJACENCY_RULES } from "@/config/buildings/adjacency";
+import { POPULATION_CLASSES } from "@/core/utils/population";
+import { getBuildingName } from "@/features/buildings/utils/buildingUtils";
+import type { WorkerRequirement } from "@/features/buildings/utils/buildingUtils";
+import { ProvidedNeeds } from "@/features/buildings/components/ProvidedNeeds";
 import {
+  CATEGORY_ACCENT,
   CATEGORY_LABELS,
   CATEGORY_TEXT,
-  CATEGORY_ACCENT,
-  RESOURCE_LABELS,
   RESOURCE_BADGE,
+  RESOURCE_LABELS,
 } from "../constants";
-import {
-  resolveRequiresLabel,
-  formatLevelBonusWithLabels,
-  formatCost,
-} from "../utils/techTreeUtils";
-import { AGE_ORDER } from "@/core/types/game";
-import type { Age, ResourceKey, PlayerAge } from "@/core/types/game";
+import type { TechTreeNode } from "../types";
+import { resolveRequiresLabel } from "../utils/techTreeUtils";
+import { AvailabilityTable } from "./AvailabilityTable";
+import { LevelsTable } from "./LevelsTable";
 
 interface BuildingDetailPanelProps {
   node: TechTreeNode;
-  nameMap: Record<string, string>;
   onClose: () => void;
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div className="text-[10px] uppercase tracking-widest text-roman-stone-dark font-semibold mb-1.5">
+    <div className="text-roman-stone-dark mb-1.5 text-[10px] font-semibold tracking-widest uppercase">
       {children}
     </div>
   );
 }
 
-function WorkerLine({ workers }: { workers: { otroci: number; plebejci: number; patricijove: number } }) {
-  const parts: { label: string; count: number; color: string }[] = [
-    { label: "Otroci", count: workers.otroci, color: "text-stone-400" },
-    { label: "Plebejci", count: workers.plebejci, color: "text-blue-400" },
-    { label: "Patricijové", count: workers.patricijove, color: "text-roman-gold" },
-  ];
-  const active = parts.filter((p) => p.count > 0);
-  if (active.length === 0) return <span className="text-roman-stone/40 text-xs">Nevyžaduje pracovníky</span>;
+const WORKER_CLASSES = {
+  otroci: { label: "Otroci", color: "text-stone-400" },
+  plebejci: { label: "Plebejci", color: "text-blue-400" },
+  patricijove: { label: "Patricijové", color: "text-roman-gold" },
+};
+
+function WorkerLine({ workers }: { workers: WorkerRequirement }) {
+  const classes = POPULATION_CLASSES.filter((cls) => workers[cls] > 0);
+  if (classes.length === 0) {
+    return <span className="text-roman-stone/40 text-xs">Nevyžaduje pracovníky</span>;
+  }
   return (
     <div className="flex flex-wrap gap-2">
-      {active.map(({ label, count, color }) => (
-        <span key={label} className={`text-xs font-medium ${color}`}>
-          {count}× {label}
+      {classes.map((cls) => (
+        <span key={cls} className={`text-xs font-medium ${WORKER_CLASSES[cls].color}`}>
+          {workers[cls]}× {WORKER_CLASSES[cls].label}
         </span>
       ))}
     </div>
   );
 }
 
-function AvailabilityTable({ config }: { config: TechTreeNode["config"] }) {
-  const ages = AGE_ORDER.filter((age) => {
-    const ageIdx = AGE_ORDER.indexOf(age);
-    const minIdx = AGE_ORDER.indexOf(config.minAge);
-    return ageIdx >= minIdx;
-  });
-
+function RequirementItem({ children }: { children: React.ReactNode }) {
   return (
-    <table className="w-full text-xs border-collapse">
-      <thead>
-        <tr className="border-b border-roman-stone-dark/30">
-          <th className="text-left py-1 text-roman-stone-dark font-normal">Věk</th>
-          <th className="text-center py-1 text-roman-stone-dark font-normal">Max. počet</th>
-          <th className="text-center py-1 text-roman-stone-dark font-normal">Max. úroveň</th>
-        </tr>
-      </thead>
-      <tbody>
-        {ages.map((age) => {
-          const maxCount = getMaxForAge(config.maxPerSettlementByAge, age);
-          const maxLevel = getMaxForAge(config.maxLevelByAge, age);
-          if (maxCount === null && maxLevel === null) return null;
-          return (
-            <tr key={age} className="border-b border-roman-stone-dark/20">
-              <td className="py-1 text-roman-stone/80">{age}</td>
-              <td className="py-1 text-center text-roman-stone/70">{maxCount ?? "—"}</td>
-              <td className="py-1 text-center text-roman-stone/70">{maxLevel ?? "—"}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
-}
-
-// Vrátí hodnotu pro daný věk nebo nejbližší nižší
-function getMaxForAge(map: Partial<Record<Age, number>>, age: Age): number | null {
-  const ageIdx = AGE_ORDER.indexOf(age);
-  let best: number | null = null;
-  let bestIdx = -1;
-  for (const [a, v] of Object.entries(map) as [Age, number][]) {
-    const idx = AGE_ORDER.indexOf(a);
-    if (idx <= ageIdx && idx > bestIdx) {
-      bestIdx = idx;
-      best = v;
-    }
-  }
-  return best;
-}
-
-function LevelsTable({ node }: { node: TechTreeNode }) {
-  const { config } = node;
-  const hasPopBonus = config.levels.some((l) => l.populationBonus);
-  const hasPlayerAge = config.levels.some((l) => (l as { minPlayerAge?: PlayerAge }).minPlayerAge);
-
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs border-collapse">
-        <thead>
-          <tr className="border-b border-roman-stone-dark/30">
-            <th className="text-left py-1 text-roman-stone-dark font-normal w-8">Úr.</th>
-            <th className="text-left py-1 text-roman-stone-dark font-normal">Bonus produkce</th>
-            <th className="text-left py-1 text-roman-stone-dark font-normal">Cena stavby</th>
-            {hasPopBonus && (
-              <th className="text-left py-1 text-roman-stone-dark font-normal">Populace</th>
-            )}
-            {hasPlayerAge && (
-              <th className="text-left py-1 text-roman-stone-dark font-normal">Min. věk hráče</th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {config.levels.map((level) => (
-            <tr key={level.level} className="border-b border-roman-stone-dark/20 align-top">
-              <td className="py-1.5 text-roman-gold font-semibold">{level.level}</td>
-              <td className="py-1.5 text-roman-stone/80 pr-2">
-                {formatLevelBonusWithLabels(level.multiplierBonus, config.affects, RESOURCE_LABELS)}
-              </td>
-              <td className="py-1.5 text-roman-stone/60 pr-2">
-                {formatCost(level.cost, RESOURCE_LABELS)}
-              </td>
-              {hasPopBonus && (
-                <td className="py-1.5 text-roman-stone/60">
-                  {level.populationBonus
-                    ? formatPopBonus(level.populationBonus)
-                    : "—"}
-                </td>
-              )}
-              {hasPlayerAge && (
-                <td className="py-1.5 text-roman-stone/60">
-                  {(level as { minPlayerAge?: PlayerAge }).minPlayerAge ?? "—"}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="text-roman-stone/70 flex items-center gap-1.5 text-xs">
+      <span className="text-roman-gold/60">•</span>
+      {children}
     </div>
   );
 }
 
-function formatPopBonus(bonus: { otroci: number; plebejci: number; patricijove: number }): string {
-  const parts: string[] = [];
-  if (bonus.otroci > 0) parts.push(`+${bonus.otroci} otr.`);
-  if (bonus.plebejci > 0) parts.push(`+${bonus.plebejci} pleb.`);
-  if (bonus.patricijove > 0) parts.push(`+${bonus.patricijove} pat.`);
-  return parts.join(", ") || "—";
-}
-
-export function BuildingDetailPanel({ node, nameMap, onClose }: BuildingDetailPanelProps) {
-  const { config } = node;
-  const requiresLabels = resolveRequiresLabel(config.requires, nameMap);
+// Předpoklady a podmínky sídla vedle sebe; bez jakékoli podmínky se sekce nezobrazí
+function RequirementsSection({ config }: { config: TechTreeNode["config"] }) {
+  const requiresLabels = resolveRequiresLabel(config.requires);
+  const settlementRequires = config.settlementRequires ?? [];
+  if (requiresLabels.length === 0 && settlementRequires.length === 0) return null;
 
   return (
-    <div className="fixed right-0 top-0 h-full w-96 z-50 flex flex-col bg-roman-dark-lighter border-l-2 border-roman-stone-dark shadow-2xl">
+    <div className="flex gap-0">
+      <div className="min-w-0 flex-1">
+        <SectionTitle>Předpoklady</SectionTitle>
+        {requiresLabels.length > 0 ? (
+          <div className="flex flex-col gap-1">
+            {requiresLabels.map((label, i) => (
+              <RequirementItem key={i}>{label}</RequirementItem>
+            ))}
+          </div>
+        ) : (
+          <span className="text-roman-stone/30 text-xs">Žádné</span>
+        )}
+      </div>
+
+      {settlementRequires.length > 0 && (
+        <>
+          <div className="bg-roman-stone-dark/40 mx-3 w-px self-stretch" />
+          <div className="min-w-0 flex-1">
+            <SectionTitle>Podmínky sídla</SectionTitle>
+            <div className="flex flex-col gap-1">
+              {settlementRequires.map(({ buildingKey, minCount = 1, minLevel = 1 }, i) => (
+                <RequirementItem key={i}>
+                  {minCount}x {getBuildingName(buildingKey)}
+                  {minLevel > 1 && <span className="text-roman-stone/40">(úr. {minLevel}+)</span>}
+                </RequirementItem>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Budovy, vedle kterých je dobré nebo špatné stavět
+function NeighborsSection({ buildingKey }: { buildingKey: string }) {
+  const rule = ADJACENCY_RULES[buildingKey];
+  if (!rule) return null;
+
+  return (
+    <div>
+      <SectionTitle>Sousedství v mřížce</SectionTitle>
+      <p className="text-xs text-green-400/80">
+        Prospívá: {rule.good.map(getBuildingName).join(", ")}
+      </p>
+      {rule.bad && (
+        <p className="mt-0.5 text-xs text-red-400/80">
+          Škodí: {rule.bad.map(getBuildingName).join(", ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function BuildingDetailPanel({ node, onClose }: BuildingDetailPanelProps) {
+  const { config } = node;
+
+  return (
+    <div className="bg-roman-dark-lighter border-roman-stone-dark fixed top-0 right-0 z-50 flex h-full w-96 flex-col border-l-2 shadow-2xl">
       {/* Záhlaví panelu */}
-      <div className="flex items-start justify-between px-4 pt-4 pb-3 border-b border-roman-stone-dark/40 shrink-0">
-        <div className="flex items-start gap-2 min-w-0">
-          <div className={`w-1 h-full min-h-10 rounded shrink-0 ${CATEGORY_ACCENT[config.category]}`} />
+      <div className="border-roman-stone-dark/40 flex shrink-0 items-start justify-between border-b px-4 pt-4 pb-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <div
+            className={`h-full min-h-10 w-1 shrink-0 rounded ${CATEGORY_ACCENT[config.category]}`}
+          />
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-roman-stone leading-tight">{config.name}</h2>
-            <span className={`text-[10px] uppercase tracking-wider ${CATEGORY_TEXT[config.category]}`}>
+            <h2 className="text-roman-stone text-base leading-tight font-bold">{config.name}</h2>
+            <span
+              className={`text-[10px] tracking-wider uppercase ${CATEGORY_TEXT[config.category]}`}
+            >
               {CATEGORY_LABELS[config.category]}
             </span>
           </div>
         </div>
         <button
           onClick={onClose}
-          className="text-roman-stone-dark hover:text-roman-stone transition-colors shrink-0 ml-2 mt-0.5"
+          className="text-roman-stone-dark hover:text-roman-stone mt-0.5 ml-2 shrink-0 transition-colors"
           aria-label="Zavřít detail"
         >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg
+            className="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
 
       {/* Obsah – scrollovatelný */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-4">
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-3">
         {/* Popis */}
-        <p className="text-sm text-roman-stone/70 leading-relaxed">{config.description}</p>
+        <p className="text-roman-stone/70 text-sm leading-relaxed">{config.description}</p>
 
         {/* Suroviny */}
         <div>
@@ -197,13 +171,16 @@ export function BuildingDetailPanel({ node, nameMap, onClose }: BuildingDetailPa
             {config.affects.map((resource) => (
               <span
                 key={resource}
-                className={`text-xs px-2 py-1 border rounded-sm ${RESOURCE_BADGE[resource as ResourceKey]}`}
+                className={`rounded-sm border px-2 py-1 text-xs ${RESOURCE_BADGE[resource]}`}
               >
-                {RESOURCE_LABELS[resource as ResourceKey]}
+                {RESOURCE_LABELS[resource]}
               </span>
             ))}
           </div>
+          <ProvidedNeeds buildingKey={node.key} level={1} className="mt-1.5 text-xs" />
         </div>
+
+        <NeighborsSection buildingKey={node.key} />
 
         {/* Pracovníci */}
         <div>
@@ -216,61 +193,18 @@ export function BuildingDetailPanel({ node, nameMap, onClose }: BuildingDetailPa
           <SectionTitle>Dostupnost</SectionTitle>
           <AvailabilityTable config={config} />
           {config.minPlayerAge && (
-            <p className="text-xs text-roman-stone/60 mt-1.5">
+            <p className="text-roman-stone/60 mt-1.5 text-xs">
               Min. věk hráče: <span className="text-roman-stone/80">{config.minPlayerAge}</span>
             </p>
           )}
         </div>
 
-        {/* Předpoklady + Podmínky sídla – dvousloupcový layout */}
-        {(requiresLabels.length > 0 || (config.settlementRequires && config.settlementRequires.length > 0)) && (
-          <div className="flex gap-0">
-            {/* Levý sloupec: Předpoklady */}
-            <div className="flex-1 min-w-0">
-              <SectionTitle>Předpoklady</SectionTitle>
-              {requiresLabels.length > 0 ? (
-                <div className="flex flex-col gap-1">
-                  {requiresLabels.map((req, i) => (
-                    <div key={i} className="flex items-center gap-1.5 text-xs text-roman-stone/70">
-                      <span className="text-roman-gold/60">•</span>
-                      {req}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <span className="text-xs text-roman-stone/30">Žádné</span>
-              )}
-            </div>
-
-            {/* Vertikální oddělovač – jen pokud existují podmínky sídla */}
-            {config.settlementRequires && config.settlementRequires.length > 0 && (
-              <div className="w-px bg-roman-stone-dark/40 mx-3 self-stretch" />
-            )}
-
-            {/* Pravý sloupec: Podmínky sídla */}
-            {config.settlementRequires && config.settlementRequires.length > 0 && (
-              <div className="flex-1 min-w-0">
-                <SectionTitle>Podmínky sídla</SectionTitle>
-                <div className="flex flex-col gap-1">
-                  {config.settlementRequires.map((req, i) => (
-                    <div key={i} className="text-xs text-roman-stone/70 flex items-center gap-1.5">
-                      <span className="text-roman-gold/60">•</span>
-                      {req.minCount ?? 1}x {nameMap[req.buildingKey] ?? req.buildingKey}
-                      {req.minLevel && req.minLevel > 1 && (
-                        <span className="text-roman-stone/40">(úr. {req.minLevel}+)</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        <RequirementsSection config={config} />
 
         {/* Tabulka úrovní */}
         <div>
           <SectionTitle>Úrovně a ceny</SectionTitle>
-          <LevelsTable node={node} />
+          <LevelsTable config={config} />
         </div>
       </div>
     </div>

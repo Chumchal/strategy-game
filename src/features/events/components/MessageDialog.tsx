@@ -1,29 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useGame } from "@/core/contexts/GameContext";
 import { getMediaSrc } from "@/features/events/utils/messageUtils";
 
 interface MessageDialogProps {
-  initialMessageId: string;
+  messageId: string;
+  onSelect: (id: string) => void;
   onClose: () => void;
 }
 
-export function MessageDialog({ initialMessageId, onClose }: MessageDialogProps) {
+// Detail zprávy s přechodem na sousední zprávy; zobrazenou zprávu určuje rodič přes messageId
+export function MessageDialog({ messageId, onSelect, onClose }: MessageDialogProps) {
   const { gameState, markMessageRead, deleteMessage } = useGame();
-  const messages = useMemo(() => gameState?.messages ?? [], [gameState?.messages]);
+  // Adresa obrázku, který se nepodařilo načíst
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  const [currentIndex, setCurrentIndex] = useState(() =>
-    Math.max(
-      0,
-      messages.findIndex((m) => m.id === initialMessageId)
-    )
-  );
-  const [imgError, setImgError] = useState(false);
-
-  // Bezpečný index — vždy v rozsahu, žádný fallback na náhodnou zprávu
-  const safeIndex = Math.min(Math.max(0, currentIndex), Math.max(0, messages.length - 1));
-  const currentMessage = messages.length > 0 ? messages[safeIndex] : null;
+  const messages = gameState?.messages ?? [];
+  const currentIndex = messages.findIndex((m) => m.id === messageId);
+  const currentMessage = messages[currentIndex];
+  const prevMessage = messages[currentIndex - 1];
+  const nextMessage = messages[currentIndex + 1];
 
   useEffect(() => {
     if (currentMessage?.id && !currentMessage.read) {
@@ -31,29 +28,22 @@ export function MessageDialog({ initialMessageId, onClose }: MessageDialogProps)
     }
   }, [currentMessage?.id, markMessageRead, currentMessage?.read]);
 
-  useEffect(() => {
-    setImgError(false);
-  }, [currentMessage?.id]);
-
   if (!currentMessage) return null;
 
   const media = getMediaSrc(currentMessage);
-  const hasPrev = safeIndex > 0;
-  const hasNext = safeIndex < messages.length - 1;
+  const imgError = failedSrc === media.src;
 
   const isDefaultOverlay =
     media.type === "image" &&
     (!currentMessage.image || currentMessage.image === "message.png" || imgError);
 
-  const handleDelete = useCallback(() => {
-    const newLength = messages.length - 1;
-    deleteMessage(messages[safeIndex].id);
-    if (newLength === 0) {
-      onClose();
-    } else {
-      setCurrentIndex((i) => Math.min(i, newLength - 1));
-    }
-  }, [messages, safeIndex, deleteMessage, onClose]);
+  // Po smazání se zobrazí následující zpráva, u poslední předchozí
+  const handleDelete = () => {
+    const neighbor = nextMessage ?? prevMessage;
+    deleteMessage(currentMessage.id);
+    if (neighbor) onSelect(neighbor.id);
+    else onClose();
+  };
 
   return (
     <div
@@ -87,7 +77,7 @@ export function MessageDialog({ initialMessageId, onClose }: MessageDialogProps)
               className="bg-roman-dark h-full w-full object-cover"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = media.fallback;
-                setImgError(true);
+                setFailedSrc(media.src);
               }}
             />
             {isDefaultOverlay && (
@@ -117,18 +107,18 @@ export function MessageDialog({ initialMessageId, onClose }: MessageDialogProps)
 
         <div className="flex items-center gap-2 px-6 pb-5">
           <button
-            onClick={() => setCurrentIndex(safeIndex - 1)}
-            disabled={!hasPrev}
+            onClick={() => onSelect(prevMessage.id)}
+            disabled={!prevMessage}
             className="border-roman-stone-dark/40 text-roman-stone/60 hover:text-roman-stone border px-3 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-30"
           >
             ←
           </button>
           <span className="text-roman-stone/40 flex-1 text-center text-xs">
-            {safeIndex + 1} / {messages.length}
+            {currentIndex + 1} / {messages.length}
           </span>
           <button
-            onClick={() => setCurrentIndex(safeIndex + 1)}
-            disabled={!hasNext}
+            onClick={() => onSelect(nextMessage.id)}
+            disabled={!nextMessage}
             className="border-roman-stone-dark/40 text-roman-stone/60 hover:text-roman-stone border px-3 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-30"
           >
             →

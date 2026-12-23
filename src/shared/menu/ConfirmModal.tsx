@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useEscapeKey } from "@/core/hooks/useEscapeKey";
 import { Button } from "@/shared/ui/Button";
 
 interface ConfirmModalProps {
@@ -10,17 +10,7 @@ interface ConfirmModalProps {
 }
 
 export function ConfirmModal({ message, onConfirm, onCancel }: ConfirmModalProps) {
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
-    },
-    [onCancel]
-  );
-
-  useEffect(() => {
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
+  useEscapeKey(onCancel);
 
   return (
     <div
@@ -29,7 +19,7 @@ export function ConfirmModal({ message, onConfirm, onCancel }: ConfirmModalProps
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="w-full max-w-sm bg-roman-dark-lighter border-2 border-roman-stone-dark p-8 flex flex-col gap-6">
+      <div className="bg-roman-dark-lighter border-roman-stone-dark flex w-full max-w-sm flex-col gap-6 border-2 p-8">
         <p className="text-roman-stone text-center text-lg">{message}</p>
         <div className="flex flex-col gap-3">
           <Button variant="primary" onClick={onConfirm}>

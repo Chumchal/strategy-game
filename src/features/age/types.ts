@@ -1,39 +1,33 @@
-import type { ResourceKey, Population, Age } from "@/core/types/game";
+import type { Age, Population, ResourceAmounts } from "@/core/types/game";
 
-// --- Věk hráče ---
-
-export type PlayerConditionDetail = {
+// Vyhodnocení jedné podmínky postupu nebo založení sídla
+export type ConditionDetail = {
   label: string;
   current: number;
   required: number;
   met: boolean;
 };
 
+export type ConditionResult = { met: boolean; details: ConditionDetail[] };
+
+export type BuildingConditions = Record<string, { count: number; minLevel?: number }>;
+
+// Podmínky postupu hráče
 export type PlayerAgeRequirementConditions = {
-  resources?: Partial<Record<ResourceKey, number>>;
+  resources?: ResourceAmounts;
   totalPopulation?: Partial<Population>;
-  buildings?: Record<string, { count: number; minLevel?: number }>;
+  buildings?: BuildingConditions;
   settlements?: Partial<Record<Age, number>>;
 };
 
-// --- Věk sídla ---
-
-export type SettlementConditionDetail = {
-  label: string;
-  current: number;
-  required: number;
-  met: boolean;
-};
-
+// Podmínky postupu sídla
 export type SettlementAgeRequirementConditions = {
-  resources?: Partial<Record<ResourceKey, number>>;
+  resources?: ResourceAmounts;
   population?: Partial<Population>;
-  buildings?: Record<string, { count: number; minLevel?: number }>;
+  buildings?: BuildingConditions;
 };
 
-export type FoundingRequirements = {
-  resources?: Partial<Record<ResourceKey, number>>;
-  population?: Partial<Population>;
-  buildings?: Record<string, { count: number; minLevel?: number }>;
+// Podmínky založení nového sídla
+export type FoundingRequirements = SettlementAgeRequirementConditions & {
   subSettlements?: Partial<Record<Age, number>>;
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { createPortal } from "react-dom";
+import { Modal } from "@/shared/ui/Modal";
 import { useSaves } from "../hooks/useSaves";
 import { SaveSlotCard } from "./SaveSlotCard";
 import type { SaveSlotId } from "../types";
@@ -14,7 +14,13 @@ interface SavesDialogProps {
   onDelete: (slotId: SaveSlotId) => void;
 }
 
-export function SavesDialog({ hasActiveGame, onClose, onSave, onLoad, onDelete }: SavesDialogProps) {
+export function SavesDialog({
+  hasActiveGame,
+  onClose,
+  onSave,
+  onLoad,
+  onDelete,
+}: SavesDialogProps) {
   const { slots, refresh } = useSaves();
 
   function handleSave(id: SaveSlotId) {
@@ -27,45 +33,21 @@ export function SavesDialog({ hasActiveGame, onClose, onSave, onLoad, onDelete }
     refresh();
   }
 
-  const content = (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70"
-      onClick={onClose}
-    >
-      <div
-        className="bg-roman-dark-lighter border-roman-stone-dark mx-4 w-full max-w-md border-2"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Hlavička */}
-        <div className="border-roman-stone-dark/60 flex items-center justify-between border-b px-4 py-3">
-          <h2 className="text-roman-gold text-sm font-semibold tracking-wider uppercase">
-            Uložené hry
-          </h2>
-          <button
-            onClick={onClose}
-            className="text-roman-stone/50 hover:text-roman-stone text-lg leading-none transition-colors"
-          >
-            ✕
-          </button>
-        </div>
-
-        {/* Sloty */}
-        <div className="p-4 space-y-3">
-          {SAVE_SLOT_IDS.map((id) => (
-            <SaveSlotCard
-              key={id}
-              slotId={id}
-              slot={slots[id - 1] ?? null}
-              hasActiveGame={hasActiveGame}
-              onSave={handleSave}
-              onLoad={onLoad}
-              onDelete={handleDelete}
-            />
-          ))}
-        </div>
+  return (
+    <Modal title="Uložené hry" maxWidthClass="max-w-md" onClose={onClose}>
+      <div className="space-y-3 p-4">
+        {SAVE_SLOT_IDS.map((id) => (
+          <SaveSlotCard
+            key={id}
+            slotId={id}
+            slot={slots[id - 1] ?? null}
+            hasActiveGame={hasActiveGame}
+            onSave={handleSave}
+            onLoad={onLoad}
+            onDelete={handleDelete}
+          />
+        ))}
       </div>
-    </div>
+    </Modal>
   );
-
-  return createPortal(content, document.body);
 }

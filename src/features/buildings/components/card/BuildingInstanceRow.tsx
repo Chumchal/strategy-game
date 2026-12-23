@@ -1,0 +1,85 @@
+import { CirclePause, CirclePlay } from "lucide-react";
+import type { Construction, SettlementBuilding } from "@/core/types/game";
+import { UpgradeBlockedReasons } from "@/features/buildings/components/UpgradeBlockedReasons";
+import { getUpgradeTitle } from "@/features/buildings/utils/buildingLabels";
+import type { UpgradeStatus } from "@/features/buildings/utils/buildingUtils";
+import { ConstructionProgress } from "@/features/construction/components/ConstructionProgress";
+import { BuildingDemolishIconBtn } from "./BuildingDemolishIconBtn";
+
+interface BuildingInstanceRowProps {
+  building: SettlementBuilding;
+  status: UpgradeStatus;
+  upgradeConstruction: Construction | undefined;
+  settlementBuildings: SettlementBuilding[];
+  slotsUsed: number;
+  maxSlots: number;
+  onUpgrade: () => void;
+  onDemolish: () => void;
+  onTogglePaused: () => void;
+}
+
+// Postavená budova na kartě: pozastavení, demolice a vylepšení
+export function BuildingInstanceRow({
+  building,
+  status,
+  upgradeConstruction,
+  settlementBuildings,
+  slotsUsed,
+  maxSlots,
+  onUpgrade,
+  onDemolish,
+  onTogglePaused,
+}: BuildingInstanceRowProps) {
+  const { nextLevel, isMaxAbsolute, isMaxForAge, requiresMet, settlementRequiresMet } = status;
+  const isUpgradeOffered = !isMaxAbsolute && !isMaxForAge && !upgradeConstruction;
+
+  function getTitle(): string {
+    const levelConditionsMet = requiresMet && settlementRequiresMet;
+    if (slotsUsed < maxSlots && status.workersOk && !levelConditionsMet) {
+      return "Nesplněné podmínky pro tento level";
+    }
+    return getUpgradeTitle(status, slotsUsed, maxSlots);
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-1">
+        <div className="flex items-center gap-1.5">
+          <span className="text-roman-stone/80 text-xs">Úr. {building.level}</span>
+          <button
+            onClick={onTogglePaused}
+            className={`transition-colors ${building.paused ? "text-amber-400/80 hover:text-amber-300" : "text-roman-stone/35 hover:text-amber-400/70"}`}
+            title={building.paused ? "Obnovit provoz" : "Pozastavit provoz"}
+          >
+            {building.paused ? <CirclePlay size={16} /> : <CirclePause size={16} />}
+          </button>
+          <BuildingDemolishIconBtn
+            buildingKey={building.buildingKey}
+            level={building.level}
+            onConfirm={onDemolish}
+          />
+        </div>
+        {isMaxAbsolute && <span className="text-roman-stone/40 text-xs">Max</span>}
+        {!isMaxAbsolute && isMaxForAge && (
+          <span className="text-xs text-amber-500/70">Max věk</span>
+        )}
+        {isUpgradeOffered && (
+          <button
+            onClick={onUpgrade}
+            disabled={!status.canUpgrade}
+            className="bg-roman-gold/10 border-roman-gold/30 text-roman-gold hover:bg-roman-gold/20 border px-2 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+            title={getTitle()}
+          >
+            ↑ Lv.{nextLevel}
+          </button>
+        )}
+      </div>
+      {isUpgradeOffered && (
+        <UpgradeBlockedReasons status={status} settlementBuildings={settlementBuildings} />
+      )}
+      {upgradeConstruction && (
+        <ConstructionProgress construction={upgradeConstruction} label={`→ Lv.${nextLevel}`} />
+      )}
+    </div>
+  );
+}

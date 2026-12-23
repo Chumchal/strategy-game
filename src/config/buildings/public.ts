@@ -176,7 +176,7 @@ export default {
   },
   malychram: {
     name: "Malý chrám",
-    requires: ["dum", "trznice", "lazne"],
+    requires: ["dum", "trznice", "vila"],
     allowedGrids: ["main", "city"],
     description: "Posvátné místo zvyšující vliv sídla.",
     maxPerSettlementByAge: { Vesnice: 1, Město: 2, Provincie: 3 },

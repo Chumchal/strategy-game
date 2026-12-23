@@ -19,7 +19,7 @@
     "totalPopulation": { "otroci": 220, "plebejci": 100, "patricijove": 4 },
     "buildings": {
       "sklad": { "count": 1, "minLevel": 1 },
-      "studna": { "count": 4, "minLevel": 2 },
+      "studna": { "count": 2, "minLevel": 2 },
       "dum": { "count": 7, "minLevel": 2 },
       "drevorubec": { "count": 7, "minLevel": 2 },
       "vila": { "count": 1, "minLevel": 2 },

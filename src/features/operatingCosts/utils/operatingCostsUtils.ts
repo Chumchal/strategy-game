@@ -1,19 +1,17 @@
 import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
-import type { ResourceKey, Settlement } from "@/core/types/game";
+import type { ResourceAmounts, Settlement } from "@/core/types/game";
+import { getResourceEntries } from "@/core/utils/resources";
 
 /**
  * Vrátí provozní náklady budovy na daném levelu.
  * Prochází levely 1..currentLevel a poslední nalezený operatingCost přepíše předchozí.
  * Pokud žádný level nemá cost, vrátí root-level operatingCost budovy.
  */
-export function getOperatingCostForBuilding(
-  buildingKey: string,
-  level: number
-): Partial<Record<ResourceKey, number>> {
+export function getOperatingCostForBuilding(buildingKey: string, level: number): ResourceAmounts {
   const config = getBuildingConfig(buildingKey);
   if (!config) return {};
 
-  let result: Partial<Record<ResourceKey, number>> | undefined = config.operatingCost;
+  let result: ResourceAmounts | undefined = config.operatingCost;
 
   for (let l = 1; l <= level; l++) {
     const levelCfg = config.levels.find((lc) => lc.level === l);
@@ -25,17 +23,13 @@ export function getOperatingCostForBuilding(
   return result ?? {};
 }
 
-/**
- * Sečte provozní náklady všech budov v sídlu (za minutu).
- */
-export function getSettlementOperatingCosts(
-  settlement: Settlement
-): Partial<Record<ResourceKey, number>> {
-  const totals: Partial<Record<ResourceKey, number>> = {};
-  for (const building of settlement.buildings) {
+// Sečte provozní náklady nepozastavených budov ve všech sídlech (za minutu)
+export function getTotalOperatingCosts(settlements: Settlement[]): ResourceAmounts {
+  const totals: ResourceAmounts = {};
+  for (const building of settlements.flatMap((s) => s.buildings)) {
     if (building.paused) continue;
     const cost = getOperatingCostForBuilding(building.buildingKey, building.level);
-    for (const [key, value] of Object.entries(cost) as [ResourceKey, number][]) {
+    for (const [key, value] of getResourceEntries(cost)) {
       totals[key] = (totals[key] ?? 0) + value;
     }
   }

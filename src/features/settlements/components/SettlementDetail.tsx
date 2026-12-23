@@ -11,9 +11,6 @@ import { GridToggle } from "@/features/settlements/components/GridToggle";
 import type { GridView } from "@/features/settlements/components/GridToggle";
 import { SettlementPanel } from "@/features/settlements/components/SettlementPanel";
 import { SettlementNameEditor } from "@/features/settlements/components/SettlementNameEditor";
-import { AGE_ORDER } from "@/core/types/game";
-
-const CITY_CENTER_MIN_AGE_IDX = AGE_ORDER.indexOf("Město");
 
 export function SettlementDetail() {
   const { gameState, selectedSettlement } = useGame();

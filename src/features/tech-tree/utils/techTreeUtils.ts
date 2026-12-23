@@ -1,15 +1,23 @@
 import buildingsConfig from "@/config/buildings/index";
-import type { Age, ResourceKey } from "@/core/types/game";
-import type { BuildingCategory, BuildingConfigEntry } from "@/features/buildings/utils/buildingUtils";
-import type { TechTreeNode, ActiveCategoryFilter } from "../types";
-
-const config = buildingsConfig as Record<string, BuildingConfigEntry>;
+import type { Age, ResourceAmounts, ResourceKey } from "@/core/types/game";
+import { getResourceEntries } from "@/core/utils/resources";
+import { getBuildingConfig, getBuildingName } from "@/features/buildings/utils/buildingUtils";
+import type {
+  BuildingConfigEntry,
+  BuildingRequires,
+} from "@/features/buildings/utils/buildingUtils";
+import { RESOURCE_LABELS } from "@/shared/constants/labels";
+import type { ActiveCategoryFilter, TechTreeNode } from "../types";
 
 export function getAllNodes(): TechTreeNode[] {
-  return Object.entries(config).map(([key, cfg]) => ({ key, config: cfg }));
+  return Object.entries(buildingsConfig as Record<string, BuildingConfigEntry>).map(
+    ([key, config]) => ({ key, config })
+  );
 }
 
-export function getBuildingsByAge(filter: ActiveCategoryFilter = "all"): Record<Age, TechTreeNode[]> {
+export function getBuildingsByAge(
+  filter: ActiveCategoryFilter = "all"
+): Record<Age, TechTreeNode[]> {
   const result: Record<Age, TechTreeNode[]> = {
     Osada: [],
     Vesnice: [],
@@ -24,32 +32,16 @@ export function getBuildingsByAge(filter: ActiveCategoryFilter = "all"): Record<
   return result;
 }
 
-export function getBuildingNameMap(): Record<string, string> {
-  const map: Record<string, string> = {};
-  for (const [key, cfg] of Object.entries(config)) {
-    map[key] = cfg.name;
-  }
-  return map;
-}
-
 // Převede requires pole na čitelné popisky; OR skupiny spojené " / "
-export function resolveRequiresLabel(
-  requires: (string | string[])[] | undefined,
-  nameMap: Record<string, string>
-): string[] {
-  if (!requires || requires.length === 0) return [];
+export function resolveRequiresLabel(requires: BuildingRequires = []): string[] {
   return requires.map((item) =>
-    Array.isArray(item)
-      ? item.map((k) => nameMap[k] ?? k).join(" / ")
-      : (nameMap[item] ?? item)
+    Array.isArray(item) ? item.map(getBuildingName).join(" / ") : getBuildingName(item)
   );
 }
 
 // Vrátí maximální bonus pro každou surovinu přes všechny úrovně
-export function getMaxBonusByResource(
-  node: TechTreeNode
-): Partial<Record<ResourceKey, number>> {
-  const result: Partial<Record<ResourceKey, number>> = {};
+export function getMaxBonusByResource(node: TechTreeNode): ResourceAmounts {
+  const result: ResourceAmounts = {};
   for (const level of node.config.levels) {
     for (const resource of node.config.affects) {
       const bonus = level.multiplierBonus;
@@ -60,73 +52,33 @@ export function getMaxBonusByResource(
   return result;
 }
 
-// Naformátuje bonus jedné úrovně do čitelného řetězce
-export function formatLevelBonus(
-  bonus: number | Partial<Record<ResourceKey, number>>,
-  affects: ResourceKey[]
-): string {
-  if (typeof bonus === "number") {
-    if (bonus === 0) return "—";
-    return affects.map(() => `+${bonus}`).join(", ");
-  }
-  const parts = affects
-    .map((r) => {
-      const v = bonus[r] ?? 0;
-      return v > 0 ? `+${v}` : null;
-    })
-    .filter(Boolean);
-  return parts.length > 0 ? parts.join(", ") : "—";
-}
-
 // Naformátuje bonus jedné úrovně s názvy surovin
-export function formatLevelBonusWithLabels(
-  bonus: number | Partial<Record<ResourceKey, number>>,
-  affects: ResourceKey[],
-  labels: Record<ResourceKey, string>
-): string {
-  if (typeof bonus === "number") {
-    if (bonus === 0) return "—";
-    return affects.map((r) => `${labels[r]} +${bonus}`).join(", ");
-  }
+export function formatLevelBonus(bonus: number | ResourceAmounts, affects: ResourceKey[]): string {
   const parts = affects
-    .map((r) => {
-      const v = bonus[r] ?? 0;
-      return v > 0 ? `${labels[r]} +${v}` : null;
-    })
-    .filter(Boolean);
+    .map((key) => ({ key, value: typeof bonus === "number" ? bonus : (bonus[key] ?? 0) }))
+    .filter(({ value }) => value > 0)
+    .map(({ key, value }) => `${RESOURCE_LABELS[key]} +${value}`);
   return parts.length > 0 ? parts.join(", ") : "—";
 }
 
 // Naformátuje cenu budovy jako čitelný řetězec
-export function formatCost(
-  cost: Partial<Record<ResourceKey, number>>,
-  labels: Record<ResourceKey, string>
-): string {
-  const parts = Object.entries(cost)
-    .filter(([, v]) => (v ?? 0) > 0)
-    .map(([k, v]) => `${v} ${labels[k as ResourceKey]}`);
+export function formatCost(cost: ResourceAmounts): string {
+  const parts = getResourceEntries(cost)
+    .filter(([, amount]) => amount > 0)
+    .map(([key, amount]) => `${amount} ${RESOURCE_LABELS[key]}`);
   return parts.length > 0 ? parts.join(", ") : "—";
-}
-
-// Vrátí seznam kategorií, které jsou v daném filtru zastoupeny
-export function getCategoriesInFilter(filter: ActiveCategoryFilter): BuildingCategory[] {
-  if (filter !== "all") return [filter];
-  return ["food", "production", "housing", "public"];
 }
 
 // Vrátí množinu klíčů budov, na nichž vybraná budova přímo nebo tranzitivně závisí (včetně sebe)
 export function getRequiredKeys(key: string): Set<string> {
   const result = new Set<string>();
-  function collect(k: string) {
-    if (result.has(k)) return;
-    result.add(k);
-    const cfg = config[k];
-    if (!cfg) return;
-    for (const item of (cfg.requires ?? [])) {
-      if (Array.isArray(item)) { for (const opt of item) collect(opt); }
-      else collect(item);
-    }
-    for (const req of (cfg.settlementRequires ?? [])) collect(req.buildingKey);
+  function collect(current: string) {
+    if (result.has(current)) return;
+    result.add(current);
+    const config = getBuildingConfig(current);
+    if (!config) return;
+    (config.requires ?? []).flat().forEach(collect);
+    (config.settlementRequires ?? []).forEach((req) => collect(req.buildingKey));
   }
   collect(key);
   return result;

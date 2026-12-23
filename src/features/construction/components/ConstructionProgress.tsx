@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getConstructionProgress, getConstructionRemaining } from "@/features/construction/utils/constructionUtils";
+import { useRerenderInterval } from "@/core/hooks/useRerenderInterval";
+import {
+  getConstructionProgress,
+  getConstructionRemaining,
+} from "@/features/construction/utils/constructionUtils";
 import type { Construction } from "@/core/types/game";
 
 interface ConstructionProgressProps {
@@ -9,26 +12,24 @@ interface ConstructionProgressProps {
   label?: string;
 }
 
-export function ConstructionProgress({ construction, label = "Staví se" }: ConstructionProgressProps) {
-  const [, setTick] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => setTick((t) => t + 1), 500);
-    return () => clearInterval(interval);
-  }, []);
+export function ConstructionProgress({
+  construction,
+  label = "Staví se",
+}: ConstructionProgressProps) {
+  useRerenderInterval(500);
 
   const progress = getConstructionProgress(construction);
   const remaining = getConstructionRemaining(construction);
 
   return (
-    <div className="flex flex-col gap-1 w-full">
+    <div className="flex w-full flex-col gap-1">
       <div className="flex items-center justify-between gap-1">
-        <span className="text-amber-400/80 text-xs">{label}</span>
-        <span className="text-roman-stone/60 text-xs shrink-0">{remaining} s</span>
+        <span className="text-xs text-amber-400/80">{label}</span>
+        <span className="text-roman-stone/60 shrink-0 text-xs">{remaining} s</span>
       </div>
-      <div className="h-1.5 w-full bg-roman-stone-dark/30 rounded-full overflow-hidden">
+      <div className="bg-roman-stone-dark/30 h-1.5 w-full overflow-hidden rounded-full">
         <div
-          className="h-full bg-amber-500/70 rounded-full transition-all duration-500"
+          className="h-full rounded-full bg-amber-500/70 transition-all duration-500"
           style={{ width: `${Math.round(progress * 100)}%` }}
         />
       </div>

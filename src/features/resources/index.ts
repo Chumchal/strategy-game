@@ -1,2 +1,2 @@
 export * from "./hooks/useResourceProduction";
-export * from "./components/ResourceBar";
+export * from "./components/InlineResourceBar";

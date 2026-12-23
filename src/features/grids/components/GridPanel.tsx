@@ -1,15 +1,27 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useGame } from "@/core/contexts/GameContext";
-import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
-import { getMaxConcurrentSlots } from "@/features/construction/utils/constructionUtils";
+import { useRerenderInterval } from "@/core/hooks/useRerenderInterval";
+import { useBuildPlacement } from "@/features/buildings/contexts/BuildPlacementContext";
+import { getBuildingName } from "@/features/buildings/utils/buildingUtils";
+import {
+  getMaxConcurrentSlots,
+  getSettlementConstructions,
+} from "@/features/construction/utils/constructionUtils";
+import type { IGridConfig } from "@/features/grids/types";
+import { getPlacementPreview } from "@/features/grids/utils/adjacencyUtils";
+import {
+  canPlaceBuildingOnCell,
+  getVisibleCells,
+  mapByGridPosition,
+} from "@/features/grids/utils/gridCellUtils";
 import { GridCellDialog } from "./dialog/GridCellDialog";
 import { GridCell } from "./GridCell";
-import { useBuildPlacement } from "@/features/buildings/contexts/BuildPlacementContext";
-import { isBuildingAllowedInGrid } from "@/features/grids/utils/gridCellUtils";
-import type { SettlementBuilding, Construction } from "@/core/types/game";
-import type { IGridConfig } from "@/features/grids/types";
+import { GridModeBanner } from "./GridModeBanner";
+
+// Jak často se překresluje průběh staveb
+const PROGRESS_REFRESH_MS = 500;
 
 interface GridPanelProps {
   settlementId: string;
@@ -21,90 +33,57 @@ export function GridPanel({ settlementId, gridConfig }: GridPanelProps) {
   const { pendingBuildKey, setPendingBuildKey } = useBuildPlacement();
   const [selectedCell, setSelectedCell] = useState<number | null>(null);
   const [movingBuildingId, setMovingBuildingId] = useState<string | null>(null);
-  const [, setTick] = useState(0);
+  useRerenderInterval(PROGRESS_REFRESH_MS);
 
-  useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), 500);
-    return () => clearInterval(id);
-  }, []);
-
-  if (!gameState) return null;
-  const settlement = gameState.settlements.find((s) => s.id === settlementId);
-  if (!settlement) return null;
+  const settlement = gameState?.settlements.find((s) => s.id === settlementId);
+  if (!gameState || !settlement) return null;
 
   const { gridId } = gridConfig;
-  const absorbedCells = gridConfig.getAbsorbedCells();
-  const maxCols = gridConfig.getGridMaxCols();
-
   const { cols, rows } = gridConfig.getGridSize(settlement.age);
+  const absorbedCells = gridConfig.getAbsorbedCells();
   const merges = gridConfig.getGridMerges();
-  const visibleCells: number[] = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      visibleCells.push(r * maxCols + c + 1);
-    }
-  }
+  const visibleCells = getVisibleCells(cols, rows, gridConfig.getGridMaxCols()).filter(
+    (cell) => !absorbedCells.has(cell)
+  );
 
-  // Mapa: pozice → budova (filtrováno dle gridId)
-  const buildingByPos = new Map<number, SettlementBuilding>();
-  for (const b of settlement.buildings) {
-    if ((b.gridId ?? "main") === gridId && b.gridPosition !== undefined) {
-      buildingByPos.set(b.gridPosition, b);
-    }
-  }
-
-  // Mapa: pozice → probíhající stavba (filtrováno dle gridId)
-  const constructionByPos = new Map<number, Construction>();
-  for (const c of gameState.constructions ?? []) {
-    if (
-      c.settlementId === settlementId &&
-      (c.gridId ?? "main") === gridId &&
-      c.gridPosition !== undefined
-    ) {
-      constructionByPos.set(c.gridPosition, c);
-    }
-  }
-
-  // Mapa: buildingInstanceId → probíhající upgrade
-  const upgradeByBuildingId = new Map<string, Construction>();
-  for (const c of gameState.constructions ?? []) {
-    if (c.settlementId === settlementId && c.type === "upgrade" && c.buildingInstanceId) {
-      upgradeByBuildingId.set(c.buildingInstanceId, c);
-    }
-  }
-
-  const slotsUsed = (gameState.constructions ?? []).filter((c) => c.settlementId === settlementId).length;
+  const constructions = getSettlementConstructions(gameState.constructions ?? [], settlementId);
+  const slotsUsed = constructions.length;
   const maxSlots = getMaxConcurrentSlots(settlement.age);
 
-  function handleCellClick(cell: number) {
-    if (pendingBuildKey !== null && movingBuildingId === null) {
-      const config = getBuildingConfig(pendingBuildKey);
-      const occupied = buildingByPos.has(cell) || constructionByPos.has(cell);
-      if (
-        !occupied &&
-        config &&
-        gridConfig.isBuildingAllowedOnCell(pendingBuildKey, config.category, cell) &&
-        isBuildingAllowedInGrid(pendingBuildKey, gridId)
-      ) {
-        buildBuilding(settlementId, pendingBuildKey, cell, gridId);
-        setPendingBuildKey(null);
-      }
-      return;
-    }
-    if (movingBuildingId !== null) {
-      const occupied = buildingByPos.has(cell) || constructionByPos.has(cell);
-      if (!occupied) {
-        setGridPosition(settlementId, movingBuildingId, cell, gridId);
-        setMovingBuildingId(null);
-      }
-      return;
-    }
-    setSelectedCell(cell);
+  const buildingByPos = mapByGridPosition(settlement.buildings, gridId);
+  const constructionByPos = mapByGridPosition(constructions, gridId);
+  const findUpgrade = (buildingId: string) =>
+    constructions.find((c) => c.type === "upgrade" && c.buildingInstanceId === buildingId);
+
+  // Přesun budovy má přednost před umisťováním nové stavby
+  const isMoving = movingBuildingId !== null;
+  const isPlacing = pendingBuildKey !== null && !isMoving;
+
+  const movingBuilding = settlement.buildings.find((b) => b.id === movingBuildingId);
+  const placedKey = movingBuilding?.buildingKey ?? (isPlacing ? pendingBuildKey : null);
+
+  // Vliv sousedů na volných buňkách, kam umisťovaná budova smí
+  function getCellPreview(cell: number) {
+    if (!placedKey || buildingByPos.has(cell) || constructionByPos.has(cell)) return null;
+    if (!canPlaceBuildingOnCell(placedKey, gridConfig, cell)) return null;
+    return getPlacementPreview(settlement!, placedKey, { gridId, cell }, movingBuilding?.id);
   }
 
-  const movingBuilding = movingBuildingId
-    ? settlement.buildings.find((b) => b.id === movingBuildingId)
-    : null;
+  function handleCellClick(cell: number) {
+    if (!isMoving && !isPlacing) {
+      setSelectedCell(cell);
+      return;
+    }
+    if (buildingByPos.has(cell) || constructionByPos.has(cell)) return;
+
+    if (isMoving) {
+      setGridPosition(settlementId, movingBuildingId, cell, gridId);
+      setMovingBuildingId(null);
+    } else if (isPlacing && canPlaceBuildingOnCell(pendingBuildKey, gridConfig, cell)) {
+      buildBuilding(settlementId, pendingBuildKey, cell, gridId);
+      setPendingBuildKey(null);
+    }
+  }
 
   return (
     <div className="relative flex flex-col">
@@ -117,15 +96,13 @@ export function GridPanel({ settlementId, gridConfig }: GridPanelProps) {
             gap: "1px",
             minWidth: `${cols * 36}px`,
           }}
-          className="bg-roman-stone-dark/15 rounded overflow-hidden"
+          className="bg-roman-stone-dark/15 overflow-hidden rounded"
         >
           {visibleCells.map((cell) => {
-            if (absorbedCells.has(cell)) return null;
-
             const merge = merges.find((m) => m.primaryCell === cell) ?? null;
             const building = buildingByPos.get(cell);
             const construction = constructionByPos.get(cell);
-            const upgradeConstruction = building ? upgradeByBuildingId.get(building.id) : undefined;
+            const upgradeConstruction = building && findUpgrade(building.id);
             const rule = gridConfig.getCellRule(cell);
 
             return (
@@ -137,8 +114,9 @@ export function GridPanel({ settlementId, gridConfig }: GridPanelProps) {
                 upgradeConstruction={upgradeConstruction}
                 merge={merge}
                 rule={rule}
-                isMoveModeActive={movingBuildingId !== null}
-                isPlacementModeActive={pendingBuildKey !== null && movingBuildingId === null}
+                isMoveModeActive={isMoving}
+                isPlacementModeActive={isPlacing}
+                placementPreview={getCellPreview(cell)}
                 isSelected={selectedCell === cell}
                 slotsUsed={slotsUsed}
                 maxSlots={maxSlots}
@@ -151,36 +129,20 @@ export function GridPanel({ settlementId, gridConfig }: GridPanelProps) {
         </div>
       </div>
 
-      {/* Banner placement mode */}
-      {pendingBuildKey && !movingBuildingId && (
-        <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between px-3 py-1.5 bg-roman-gold/5 border border-roman-gold/25 rounded text-xs text-roman-gold/80 backdrop-blur-sm">
-          <span>
-            Stavba: <strong>{getBuildingConfig(pendingBuildKey)?.name ?? pendingBuildKey}</strong> — klikněte na volnou buňku
-          </span>
-          <button
-            onClick={() => setPendingBuildKey(null)}
-            className="text-red-400/80 hover:text-red-400 transition-colors ml-3"
-          >
-            Zrušit
-          </button>
-        </div>
+      {isPlacing && (
+        <GridModeBanner onCancel={() => setPendingBuildKey(null)}>
+          Stavba: <strong>{getBuildingName(pendingBuildKey)}</strong> — klikněte na volnou buňku
+        </GridModeBanner>
       )}
 
-      {/* Banner přesunu */}
-      {movingBuildingId && (
-        <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between px-3 py-1.5 bg-roman-gold/5 border border-roman-gold/25 rounded text-xs text-roman-gold/80 backdrop-blur-sm">
-          <span>
-            Přesun: <span className="font-semibold">
-              {movingBuilding ? getBuildingConfig(movingBuilding.buildingKey)?.name ?? movingBuilding.buildingKey : ""}
-            </span> — klikněte na prázdnou buňku
-          </span>
-          <button
-            onClick={() => setMovingBuildingId(null)}
-            className="text-red-400/80 hover:text-red-400 transition-colors ml-3"
-          >
-            Zrušit
-          </button>
-        </div>
+      {isMoving && (
+        <GridModeBanner onCancel={() => setMovingBuildingId(null)}>
+          Přesun:{" "}
+          <span className="font-semibold">
+            {movingBuilding ? getBuildingName(movingBuilding.buildingKey) : ""}
+          </span>{" "}
+          — klikněte na prázdnou buňku
+        </GridModeBanner>
       )}
 
       {/* Dialog pro buňku */}
@@ -190,7 +152,6 @@ export function GridPanel({ settlementId, gridConfig }: GridPanelProps) {
           occupying={buildingByPos.get(selectedCell) ?? null}
           construction={constructionByPos.get(selectedCell) ?? null}
           settlementId={settlementId}
-          gridId={gridId}
           gridConfig={gridConfig}
           onClose={() => setSelectedCell(null)}
           onStartMove={(id) => {

@@ -1,6 +1,8 @@
 import { QUESTS } from "../config";
 import type { QuestConfig, QuestObjective, UnlockCondition } from "../types";
-import type { Age, PlayerAge, GameState, Population, QuestProgress } from "@/core/types/game";
+import type { PlayerAge, GameState, Population, QuestProgress } from "@/core/types/game";
+import { sumPopulations } from "@/core/utils/population";
+import { countMatchingBuildings } from "@/features/buildings/utils/buildingUtils";
 
 export function getQuestConfig(id: string): QuestConfig | null {
   return QUESTS.find((q) => q.id === id) ?? null;
@@ -10,21 +12,30 @@ export function getQuestsForAge(age: PlayerAge): QuestConfig[] {
   return QUESTS.filter((q) => q.age === age);
 }
 
-export function getTotalPopulation(gameState: GameState): Population {
-  return gameState.settlements.reduce(
-    (acc, s) => ({
-      otroci: acc.otroci + s.population.otroci,
-      plebejci: acc.plebejci + s.population.plebejci,
-      patricijove: acc.patricijove + s.population.patricijove,
-    }),
-    { otroci: 0, plebejci: 0, patricijove: 0 }
+// Úkoly dané epochy, které má hráč v požadovaném stavu
+export function getQuestsByStatus(
+  { age, quests }: GameState,
+  status: QuestProgress["status"]
+): QuestConfig[] {
+  return getQuestsForAge(age).filter(
+    (q) => quests.find((p) => p.questId === q.id)?.status === status
   );
 }
 
-export function countBuildings(gameState: GameState, buildingKey: string, minLevel: number): number {
-  return gameState.settlements.reduce((acc, s) => {
-    return acc + s.buildings.filter((b) => b.buildingKey === buildingKey && b.level >= minLevel).length;
-  }, 0);
+export function getTotalPopulation(gameState: GameState): Population {
+  return sumPopulations(gameState.settlements.map((s) => s.population));
+}
+
+export function countBuildings(
+  gameState: GameState,
+  buildingKey: string,
+  minLevel: number
+): number {
+  return countMatchingBuildings(
+    gameState.settlements.flatMap((s) => s.buildings),
+    buildingKey,
+    minLevel
+  );
 }
 
 export function checkObjectiveMet(obj: QuestObjective, gameState: GameState): boolean {
@@ -44,22 +55,10 @@ export function checkObjectiveMet(obj: QuestObjective, gameState: GameState): bo
   }
 }
 
-export function isQuestReadyToComplete(questId: string, gameState: GameState): boolean {
-  const config = getQuestConfig(questId);
-  if (!config) return false;
-  return config.objectives
-    .filter((o) => o.type !== "pay_resource")
-    .every((o) => checkObjectiveMet(o, gameState));
-}
-
 export function canCompleteQuest(questId: string, gameState: GameState): boolean {
   const config = getQuestConfig(questId);
   if (!config) return false;
   return config.objectives.every((o) => checkObjectiveMet(o, gameState));
-}
-
-export function hasPayObjectives(config: QuestConfig): boolean {
-  return config.objectives.some((o) => o.type === "pay_resource");
 }
 
 export function initQuestsForAge(age: PlayerAge): QuestProgress[] {
@@ -69,19 +68,12 @@ export function initQuestsForAge(age: PlayerAge): QuestProgress[] {
   }));
 }
 
+// Podmínka odemknutí je tvarem shodná s cílem úkolu, jen počet budov je nepovinný
 function isUnlockConditionItemMet(cond: UnlockCondition, gameState: GameState): boolean {
-  switch (cond.type) {
-    case "build":
-      return countBuildings(gameState, cond.buildingKey, cond.minLevel) >= (cond.count ?? 1);
-    case "have_resource":
-      return (gameState.resources[cond.resource] ?? 0) >= cond.amount;
-    case "population": {
-      const pop = getTotalPopulation(gameState);
-      return pop[cond.cls] >= cond.amount;
-    }
-    case "settlements":
-      return gameState.settlements.filter((s) => s.age === cond.age).length >= cond.count;
-  }
+  return checkObjectiveMet(
+    cond.type === "build" ? { ...cond, count: cond.count ?? 1 } : cond,
+    gameState
+  );
 }
 
 export function isUnlockConditionMet(config: QuestConfig, gameState: GameState): boolean {

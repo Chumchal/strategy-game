@@ -81,15 +81,7 @@ export function GameHeader({ playerName, age }: GameHeaderProps) {
 
       {/* Střed: suroviny */}
       <div className="flex flex-1 items-center justify-center gap-3 overflow-x-auto">
-        {gameState && (
-          <InlineResourceBar
-            resources={gameState.resources}
-            settlements={gameState.settlements}
-            gameSpeed={settings.gameSpeed}
-            debt={gameState.debt ?? 0}
-            tradeAgreements={gameState.tradeAgreements}
-          />
-        )}
+        {gameState && <InlineResourceBar gameState={gameState} gameSpeed={settings.gameSpeed} />}
       </div>
 
       {/* Pravá sekce */}

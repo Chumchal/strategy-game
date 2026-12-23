@@ -11,14 +11,14 @@ export function ConstructionInProgressPanel({ construction }: ConstructionInProg
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <div className="w-10 h-10 shrink-0 bg-roman-dark-lighter border border-roman-stone-dark/40 rounded overflow-hidden">
+        <div className="bg-roman-dark-lighter border-roman-stone-dark/40 h-10 w-10 shrink-0 overflow-hidden rounded border">
           <BuildingImage
             buildingKey={construction.buildingKey}
             level={1}
             alt={construction.buildingKey}
             width={40}
             height={40}
-            className="w-full h-full object-cover"
+            className="h-full w-full object-cover"
           />
         </div>
         <div>

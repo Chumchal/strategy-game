@@ -1,80 +1,58 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useGame } from "@/core/contexts/GameContext";
-import { PopulationPanel } from "@/features/population/components/PopulationPanel";
-import { ProductionPanel } from "@/features/production/components/ProductionPanel";
+import { nextAge } from "@/core/types/game";
+import type { Population, Settlement } from "@/core/types/game";
+import { countPeople, POPULATION_CLASSES, subtractPopulation } from "@/core/utils/population";
 import { SettlementAgePanel } from "@/features/age/components/SettlementAgePanel";
 import {
+  checkSettlementAgeRequirements,
+  isSettlementAdvanceAllowed,
+} from "@/features/age/utils/settlementAgeUtils";
+import {
   getEffectiveMultipliers,
-  getSettlementFoodConsumption,
   getSettlementEmployedWorkers,
+  getSettlementFoodConsumption,
 } from "@/features/buildings/utils/buildingUtils";
-import { checkSettlementAgeRequirements } from "@/features/age";
-import { nextAge, AGE_ORDER, PLAYER_AGE_TO_AGE } from "@/core/types/game";
-import resourceProduction from "@/config/resourceProduction.json";
+import { PopulationPanel } from "@/features/population/components/PopulationPanel";
+import { ProductionPanel } from "@/features/production/components/ProductionPanel";
+import { MinigamesChip } from "@/features/minigames";
+import { getSettlementProduction } from "@/features/resources/utils/resourceRateUtils";
+import { getSatisfactionColor } from "@/features/satisfaction/components/satisfactionColors";
+import { SatisfactionPanel } from "@/features/satisfaction/components/SatisfactionPanel";
+import { POPULATION_LABELS } from "@/shared/constants/labels";
+import { formatWholeNumber } from "@/shared/utils/format";
+import { AgeIcon, PopIcon, ProdIcon, SatisfactionIcon, SettlementChip } from "./SettlementChip";
 
-type PanelKey = "age" | "population" | "production";
+type PanelKey = "age" | "population" | "satisfaction" | "production";
 
-const AgeIcon = () => (
-  <svg viewBox="0 0 16 16" fill="currentColor" className="h-5 w-5 shrink-0">
-    <path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1ZM2 8a6 6 0 1 1 12 0A6 6 0 0 1 2 8Z" />
-    <path d="M8 4a.75.75 0 0 1 .75.75v3l1.75 1.75a.75.75 0 1 1-1.06 1.06l-2-2A.75.75 0 0 1 7.25 8V4.75A.75.75 0 0 1 8 4Z" />
-  </svg>
-);
+// Šířka panelu w-72 s rezervou, aby u pravého okraje nepřetékal
+const PANEL_SPACE = 304;
 
-const PopIcon = () => (
-  <svg viewBox="0 0 16 16" fill="currentColor" className="h-5 w-5 shrink-0">
-    <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.5 13.5a4.5 4.5 0 0 1 9 0 .75.75 0 0 1-.75.75h-7.5a.75.75 0 0 1-.75-.75Z" />
-  </svg>
-);
+// Počty nezaměstnaných obyvatel podle třídy
+function FreeWorkers({ free }: { free: Population }) {
+  return POPULATION_CLASSES.map((cls, i) => (
+    <Fragment key={cls}>
+      {i > 0 && <span className="text-roman-stone/25 mx-1">·</span>}
+      <span className="text-roman-stone/50">{POPULATION_LABELS[cls]}:</span>{" "}
+      <span className={free[cls] > 0 ? "text-green-400" : "text-red-400"}>{free[cls]}</span>
+    </Fragment>
+  ));
+}
 
-const ProdIcon = () => (
-  <svg viewBox="0 0 16 16" fill="currentColor" className="h-5 w-5 shrink-0">
-    <path d="M3 3.5A1.5 1.5 0 0 1 4.5 2h7A1.5 1.5 0 0 1 13 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 12.5v-9ZM4.5 3.5v9h7v-9h-7ZM6 6.25a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5A.75.75 0 0 1 6 6.25ZM6 8.75a.75.75 0 0 1 .75-.75h2.5a.75.75 0 0 1 0 1.5h-2.5A.75.75 0 0 1 6 8.75Z" />
-  </svg>
-);
-
-function Chip({
-  icon,
-  label,
-  badge,
-  subline,
-  isOpen,
-  onToggle,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  badge?: React.ReactNode;
-  subline?: React.ReactNode;
-  isOpen: boolean;
-  onToggle: (rect: DOMRect) => void;
-}) {
-  const ref = useRef<HTMLButtonElement>(null);
-  return (
-    <button
-      ref={ref}
-      onClick={() => ref.current && onToggle(ref.current.getBoundingClientRect())}
-      title={label}
-      className={`flex min-h-8 items-center gap-2 rounded-lg border px-3 py-1.5 transition-colors ${
-        isOpen
-          ? "bg-roman-dark-lighter border-roman-gold/40"
-          : "bg-roman-dark-lighter border-roman-stone-dark/40 hover:border-roman-gold/25"
-      }`}
-    >
-      <span className="text-roman-stone/60 flex items-center justify-center">{icon}</span>
-      <span className="flex flex-col gap-0.5">
-        <span className="flex items-center gap-2">
-          <span className="text-roman-stone/80 text-xs">{label}</span>
-          {badge && <span className="text-xs">{badge}</span>}
-        </span>
-        {subline && (
-          <span className="text-roman-stone/40 text-xs whitespace-nowrap">{subline}</span>
-        )}
+// Spokojenost tříd, které v sídle žijí
+function ClassSatisfaction({ settlement }: { settlement: Settlement }) {
+  return POPULATION_CLASSES.filter((cls) => settlement.population[cls] > 0).map((cls, i) => (
+    <Fragment key={cls}>
+      {i > 0 && <span className="text-roman-stone/25 mx-1">·</span>}
+      <span className="text-roman-stone/50">{POPULATION_LABELS[cls]}:</span>{" "}
+      <span className={getSatisfactionColor(settlement.satisfaction[cls])}>
+        {formatWholeNumber(settlement.satisfaction[cls])} %
       </span>
-    </button>
-  );
+    </Fragment>
+  ));
 }
 
 export function SettlementPanel() {
@@ -91,59 +69,38 @@ export function SettlementPanel() {
     setOpenPanel(null);
   }
 
-  const handleOutsideClick = useCallback((e: MouseEvent) => {
-    if (
-      chipsRef.current?.contains(e.target as Node) ||
-      portalRef.current?.contains(e.target as Node)
-    )
-      return;
-    setOpenPanel(null);
-  }, []);
-
   useEffect(() => {
     if (!openPanel) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (chipsRef.current?.contains(target) || portalRef.current?.contains(target)) return;
+      setOpenPanel(null);
+    };
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, [openPanel, handleOutsideClick]);
+  }, [openPanel]);
 
   if (!gameState || !selectedSettlement) return null;
 
-  const effectiveMultipliers = getEffectiveMultipliers(selectedSettlement);
-  const jidloCfg = resourceProduction["jidlo"];
-  const foodProduction = jidloCfg.baseRate! * (effectiveMultipliers["jidlo"] ?? 1);
-  const foodConsumption = getSettlementFoodConsumption(selectedSettlement.population);
+  const { population } = selectedSettlement;
   const employedWorkers = getSettlementEmployedWorkers(selectedSettlement);
 
-  const settlementNextAge = nextAge(selectedSettlement.age);
-  let parentAheadOfSettlement = false;
-  if (settlementNextAge) {
-    if (selectedSettlement.parentId === null) {
-      parentAheadOfSettlement =
-        AGE_ORDER.indexOf(PLAYER_AGE_TO_AGE[gameState.age]) >
-        AGE_ORDER.indexOf(selectedSettlement.age);
-    } else {
-      const parent = gameState.settlements.find((s) => s.id === selectedSettlement.parentId);
-      parentAheadOfSettlement =
-        !!parent && AGE_ORDER.indexOf(parent.age) >= AGE_ORDER.indexOf(selectedSettlement.age) + 2;
-    }
-  }
+  // Podmínky postupu zobrazujeme, jen pokud mu nebrání hodnost hráče nebo věk rodiče
+  const targetAge = nextAge(selectedSettlement.age);
   const ageDetails =
-    settlementNextAge && parentAheadOfSettlement
-      ? checkSettlementAgeRequirements(settlementNextAge, selectedSettlement, gameState.resources)
-          .details
+    targetAge &&
+    isSettlementAdvanceAllowed(selectedSettlement, gameState.age, gameState.settlements)
+      ? checkSettlementAgeRequirements(targetAge, selectedSettlement, gameState.resources).details
       : null;
-  const ageMet = ageDetails ? ageDetails.filter((d) => d.met).length : 0;
-  const ageTotal = ageDetails ? ageDetails.length : 0;
-
-  const totalPop =
-    selectedSettlement.population.otroci +
-    selectedSettlement.population.plebejci +
-    selectedSettlement.population.patricijove;
+  const metCount = ageDetails?.filter((d) => d.met).length ?? 0;
 
   function toggle(key: PanelKey, rect: DOMRect) {
     setOpenPanel((p) => {
       if (p === key) return null;
-      setPanelStyle({ top: rect.bottom + 8, left: rect.left });
+      setPanelStyle({
+        top: rect.bottom + 8,
+        left: Math.min(rect.left, window.innerWidth - PANEL_SPACE),
+      });
       return key;
     });
   }
@@ -153,43 +110,39 @@ export function SettlementPanel() {
       {/* Chipy v řádku */}
       <div ref={chipsRef} className="grid auto-cols-fr grid-flow-col gap-2">
         {ageDetails !== null && (
-          <Chip
+          <SettlementChip
             icon={<AgeIcon />}
             label="Věk sídla"
             badge={
-              <span className={ageMet === ageTotal ? "text-green-400" : "text-roman-stone/50"}>
-                {ageMet}/{ageTotal}
+              <span
+                className={
+                  metCount === ageDetails.length ? "text-green-400" : "text-roman-stone/50"
+                }
+              >
+                {metCount}/{ageDetails.length}
               </span>
             }
             isOpen={openPanel === "age"}
             onToggle={(rect) => toggle("age", rect)}
           />
         )}
-        <Chip
+        <SettlementChip
           icon={<PopIcon />}
           label="Populace"
-          badge={<span className="text-roman-gold/70">{totalPop}</span>}
-          subline={(() => {
-            const freeO = selectedSettlement.population.otroci - employedWorkers.otroci;
-            const freeP = selectedSettlement.population.plebejci - employedWorkers.plebejci;
-            const freePa = selectedSettlement.population.patricijove - employedWorkers.patricijove;
-            return (
-              <>
-                <span className="text-roman-stone/50">Otroci:</span>{" "}
-                <span className={freeO > 0 ? "text-green-400" : "text-red-400"}>{freeO}</span>
-                <span className="text-roman-stone/25 mx-1">·</span>
-                <span className="text-roman-stone/50">Plebejci:</span>{" "}
-                <span className={freeP > 0 ? "text-green-400" : "text-red-400"}>{freeP}</span>
-                <span className="text-roman-stone/25 mx-1">·</span>
-                <span className="text-roman-stone/50">Patricijové:</span>{" "}
-                <span className={freePa > 0 ? "text-green-400" : "text-red-400"}>{freePa}</span>
-              </>
-            );
-          })()}
+          badge={<span className="text-roman-gold/70">{countPeople(population)}</span>}
+          subline={<FreeWorkers free={subtractPopulation(population, employedWorkers)} />}
           isOpen={openPanel === "population"}
           onToggle={(rect) => toggle("population", rect)}
         />
-        <Chip
+        <SettlementChip
+          icon={<SatisfactionIcon />}
+          label="Spokojenost"
+          subline={<ClassSatisfaction settlement={selectedSettlement} />}
+          isOpen={openPanel === "satisfaction"}
+          onToggle={(rect) => toggle("satisfaction", rect)}
+        />
+        <MinigamesChip />
+        <SettlementChip
           icon={<ProdIcon />}
           label="Produkce"
           isOpen={openPanel === "production"}
@@ -209,13 +162,22 @@ export function SettlementPanel() {
             {openPanel === "age" && <SettlementAgePanel />}
             {openPanel === "population" && (
               <PopulationPanel
-                population={selectedSettlement.population}
-                settlementFoodRate={{ production: foodProduction, consumption: foodConsumption }}
+                population={population}
+                settlementFoodRate={{
+                  production: getSettlementProduction(selectedSettlement, "jidlo"),
+                  consumption: getSettlementFoodConsumption(population),
+                }}
                 employedWorkers={employedWorkers}
+                departed={selectedSettlement.departed}
               />
             )}
+            {openPanel === "satisfaction" && (
+              <SatisfactionPanel settlement={selectedSettlement} gameState={gameState} />
+            )}
             {openPanel === "production" && (
-              <ProductionPanel productionMultipliers={effectiveMultipliers} />
+              <ProductionPanel
+                productionMultipliers={getEffectiveMultipliers(selectedSettlement)}
+              />
             )}
           </div>,
           document.body

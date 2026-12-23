@@ -6,10 +6,9 @@ import { TechTreeHeader } from "./TechTreeHeader";
 import { CategoryFilter } from "./CategoryFilter";
 import { AgeColumn } from "./AgeColumn";
 import { BuildingDetailPanel } from "./BuildingDetailPanel";
-import { getBuildingsByAge, getBuildingNameMap, getAllNodes, getRequiredKeys } from "../utils/techTreeUtils";
+import { getBuildingsByAge, getAllNodes, getRequiredKeys } from "../utils/techTreeUtils";
 import type { ActiveCategoryFilter, TechTreeNode } from "../types";
 
-const NAME_MAP = getBuildingNameMap();
 const ALL_NODES = getAllNodes();
 
 export function TechTreeLayout() {
@@ -38,14 +37,14 @@ export function TechTreeLayout() {
   };
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-roman-dark">
+    <div className="bg-roman-dark flex h-screen flex-col overflow-hidden">
       <TechTreeHeader panelOpen={selectedNode !== null} />
       <CategoryFilter active={activeFilter} onChange={handleFilterChange} />
 
-      <div className="flex-1 overflow-hidden relative">
+      <div className="relative flex-1 overflow-hidden">
         {/* Vertikálně scrollovatelný obsah s horizontálně zalomenými kartami */}
         <div
-          className={`h-full overflow-y-auto overflow-x-hidden transition-all duration-200 ${
+          className={`h-full overflow-x-hidden overflow-y-auto transition-all duration-200 ${
             selectedNode ? "pr-100" : ""
           }`}
         >
@@ -57,7 +56,6 @@ export function TechTreeLayout() {
                 nodes={byAge[age]}
                 selectedKey={selectedKey}
                 onSelect={handleSelect}
-                nameMap={NAME_MAP}
                 highlightedKeys={highlightedKeys}
               />
             ))}
@@ -66,11 +64,7 @@ export function TechTreeLayout() {
 
         {/* Detail panel vybrané budovy */}
         {selectedNode && (
-          <BuildingDetailPanel
-            node={selectedNode}
-            nameMap={NAME_MAP}
-            onClose={() => setSelectedKey(null)}
-          />
+          <BuildingDetailPanel node={selectedNode} onClose={() => setSelectedKey(null)} />
         )}
       </div>
     </div>

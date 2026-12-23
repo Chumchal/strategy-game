@@ -3,7 +3,7 @@ export { useQuestProgress } from "./hooks/useQuestProgress";
 export {
   getQuestConfig,
   getQuestsForAge,
-  isQuestReadyToComplete,
+  getQuestsByStatus,
   canCompleteQuest,
   initQuestsForAge,
 } from "./utils/questUtils";

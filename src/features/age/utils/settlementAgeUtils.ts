@@ -1,54 +1,54 @@
-import type { Age, Settlement, Resources, Population, ResourceKey } from "@/core/types/game";
-import { AGE_ORDER } from "@/core/types/game";
+import type { Age, PlayerAge, PopulationClass, Resources, Settlement } from "@/core/types/game";
+import { AGE_ORDER, PLAYER_AGE_TO_AGE } from "@/core/types/game";
 import settlementAgeRequirements from "@/config/settlementAgeRequirements.json";
 import settlementFoundingRequirements from "@/config/settlementFoundingRequirements.json";
-import type { SettlementAgeRequirementConditions, SettlementConditionDetail, FoundingRequirements } from "../types";
-import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
+import type {
+  ConditionDetail,
+  ConditionResult,
+  FoundingRequirements,
+  SettlementAgeRequirementConditions,
+} from "../types";
+import {
+  getAgeCountConditions,
+  getBuildingConditions,
+  getPopulationConditions,
+  getResourceConditions,
+  toConditionResult,
+} from "./conditionUtils";
+
+const POPULATION_LABELS: Record<PopulationClass, string> = {
+  otroci: "Otroci",
+  plebejci: "Plebejci",
+  patricijove: "Patriciové",
+};
+
+// Suroviny jsou globální, populace a budovy se počítají jen v daném sídle
+function getSettlementConditions(
+  req: SettlementAgeRequirementConditions,
+  settlement: Settlement,
+  resources: Resources
+): ConditionDetail[] {
+  return [
+    ...getResourceConditions(req.resources, resources),
+    ...getPopulationConditions(req.population, settlement.population, POPULATION_LABELS),
+    ...getBuildingConditions(req.buildings, settlement.buildings),
+  ];
+}
 
 export function checkSettlementAgeRequirements(
   targetAge: Age,
   settlement: Settlement,
   globalResources: Resources
-): { met: boolean; details: SettlementConditionDetail[] } {
-  const req = (settlementAgeRequirements as Record<string, SettlementAgeRequirementConditions>)[targetAge] ?? null;
+): ConditionResult {
+  const req = (settlementAgeRequirements as Record<string, SettlementAgeRequirementConditions>)[
+    targetAge
+  ];
   if (!req) return { met: false, details: [] };
+  return toConditionResult(getSettlementConditions(req, settlement, globalResources));
+}
 
-  const details: SettlementConditionDetail[] = [];
-
-  // Global resources
-  if (req.resources) {
-    for (const [key, required] of Object.entries(req.resources) as [ResourceKey, number][]) {
-      const current = globalResources[key] ?? 0;
-      details.push({ label: `Surovina: ${key}`, current, required, met: current >= required });
-    }
-  }
-
-  // Local population
-  if (req.population) {
-    const popReq = req.population;
-    if (popReq.otroci !== undefined) {
-      details.push({ label: "Otroci", current: settlement.population.otroci, required: popReq.otroci, met: settlement.population.otroci >= popReq.otroci });
-    }
-    if (popReq.plebejci !== undefined) {
-      details.push({ label: "Plebejci", current: settlement.population.plebejci, required: popReq.plebejci, met: settlement.population.plebejci >= popReq.plebejci });
-    }
-    if (popReq.patricijove !== undefined) {
-      details.push({ label: "Patriciové", current: settlement.population.patricijove, required: popReq.patricijove, met: settlement.population.patricijove >= popReq.patricijove });
-    }
-  }
-
-  // Local buildings
-  if (req.buildings) {
-    for (const [key, { count, minLevel = 1 }] of Object.entries(req.buildings)) {
-      const name = getBuildingConfig(key)?.name ?? key;
-      const current = settlement.buildings.filter((b) => b.buildingKey === key && b.level >= minLevel).length;
-      const label = minLevel > 1 ? `${name} (úr. ${minLevel}+)` : name;
-      details.push({ label, current, required: count, met: current >= count });
-    }
-  }
-
-  const met = details.every((d) => d.met);
-  return { met, details };
+export function getFoundingRequirements(childAge: Age): FoundingRequirements | null {
+  return (settlementFoundingRequirements as Record<string, FoundingRequirements>)[childAge] ?? null;
 }
 
 export function checkSettlementFoundingRequirements(
@@ -56,52 +56,38 @@ export function checkSettlementFoundingRequirements(
   parentSettlement: Settlement,
   globalResources: Resources,
   allSettlements: Settlement[]
-): { met: boolean; details: SettlementConditionDetail[] } {
-  const req = (settlementFoundingRequirements as Record<string, FoundingRequirements>)[childAge] ?? null;
+): ConditionResult {
+  const req = getFoundingRequirements(childAge);
   if (!req) return { met: true, details: [] };
 
-  const details: SettlementConditionDetail[] = [];
+  const subSettlements = allSettlements.filter((s) => s.parentId === parentSettlement.id);
+  return toConditionResult([
+    ...getSettlementConditions(req, parentSettlement, globalResources),
+    ...getAgeCountConditions(
+      req.subSettlements,
+      (age) => `Podsídla věku ${age}+`,
+      (age) =>
+        subSettlements.filter((s) => AGE_ORDER.indexOf(s.age) >= AGE_ORDER.indexOf(age)).length
+    ),
+  ]);
+}
 
-  if (req.resources) {
-    for (const [key, required] of Object.entries(req.resources) as [ResourceKey, number][]) {
-      const current = globalResources[key] ?? 0;
-      details.push({ label: `Surovina: ${key}`, current, required, met: current >= required });
-    }
+/**
+ * Zjistí, zda nadřazená autorita umožňuje sídlu postoupit do dalšího věku.
+ * @param {Settlement} settlement - Posuzované sídlo.
+ * @param {PlayerAge} playerAge - Hodnost hráče; rozhoduje u hlavního sídla, které nemá rodiče.
+ * @param {Settlement[]} settlements - Všechna sídla; u podsídla musí být rodič alespoň o dva věky výš.
+ * @returns {boolean} - True, pokud postupu nebrání hodnost hráče ani věk rodiče.
+ */
+export function isSettlementAdvanceAllowed(
+  settlement: Settlement,
+  playerAge: PlayerAge,
+  settlements: Settlement[]
+): boolean {
+  const ageIdx = AGE_ORDER.indexOf(settlement.age);
+  if (settlement.parentId === null) {
+    return AGE_ORDER.indexOf(PLAYER_AGE_TO_AGE[playerAge]) > ageIdx;
   }
-
-  if (req.population) {
-    const popReq = req.population;
-    if (popReq.otroci !== undefined) {
-      details.push({ label: "Otroci", current: parentSettlement.population.otroci, required: popReq.otroci, met: parentSettlement.population.otroci >= popReq.otroci });
-    }
-    if (popReq.plebejci !== undefined) {
-      details.push({ label: "Plebejci", current: parentSettlement.population.plebejci, required: popReq.plebejci, met: parentSettlement.population.plebejci >= popReq.plebejci });
-    }
-    if (popReq.patricijove !== undefined) {
-      details.push({ label: "Patriciové", current: parentSettlement.population.patricijove, required: popReq.patricijove, met: parentSettlement.population.patricijove >= popReq.patricijove });
-    }
-  }
-
-  if (req.buildings) {
-    for (const [key, { count, minLevel = 1 }] of Object.entries(req.buildings)) {
-      const name = getBuildingConfig(key)?.name ?? key;
-      const qualifying = parentSettlement.buildings.filter((b) => b.buildingKey === key && b.level >= minLevel).length;
-      const label = minLevel > 1 ? `${name} (úr. ${minLevel}+)` : name;
-      details.push({ label, current: qualifying, required: count, met: qualifying >= count });
-    }
-  }
-
-  if (req.subSettlements) {
-    for (const [age, required] of Object.entries(req.subSettlements) as [Age, number][]) {
-      const current = allSettlements.filter(
-        (s) =>
-          s.parentId === parentSettlement.id &&
-          AGE_ORDER.indexOf(s.age) >= AGE_ORDER.indexOf(age)
-      ).length;
-      details.push({ label: `Podsídla věku ${age}+`, current, required, met: current >= required });
-    }
-  }
-
-  const met = details.every((d) => d.met);
-  return { met, details };
+  const parent = settlements.find((s) => s.id === settlement.parentId);
+  return parent !== undefined && AGE_ORDER.indexOf(parent.age) >= ageIdx + 2;
 }

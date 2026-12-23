@@ -4,28 +4,33 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Přehled projektu
 
-Starořímská real-time budovatelská strategie (city-builder), 2D izometrický pohled. Postavená na Next.js 16 (App Router), React 19, TypeScript a Tailwind CSS v4.
+**Roma Aeterna** – starořímská real-time budovatelská strategie (city-builder) bez bojového systému, singleplayer. Postavená na Next.js 16 (App Router), React 19, TypeScript a Tailwind CSS v4. Běží celá v prohlížeči, bez backendu.
 
-- **Mapa**: 60×60 izometrická mřížka; v UI dvě gridy: `main` (produkční oblast) a `city` (centrum města)
-- **Čas**: Plynulý s pauzou a změnou rychlosti (1x, 2x, 3x)
-- **Suroviny (7)**: `jidlo`, `drevo`, `kamen`, `zelezo`, `stribro`, `zlato`, `vliv`
-- **Věky (5)**: Osada → Vesnice → Město → Provincie → Říše
+- **Zobrazení**: sídlo jako karty budov nebo mřížka; mřížky jsou dvě: `main` (předměstí, produkce) a `city` (centrum města)
+- **Čas**: plynulý, rychlost 1x, 2x, 3x. Pauza celé hry neexistuje, pozastavit lze jen jednotlivé budovy
+- **Suroviny (7)**: `jidlo`, `drevo`, `kamen`, `zelezo`, `stribro`, `zlato`, `vliv` – globální, sdílené všemi sídly
+- **Věky sídla (5, typ `Age`)**: Osada → Vesnice → Město → Provincie → Říše
+- **Hodnosti hráče (5, typ `PlayerAge`)**: Tribun → Prétor → Konzul → Prokonzul → Imperátor
 - **Sociální třídy**: `otroci`, `plebejci`, `patricijove`
 
-Detailní game design: `docs/game-design.md`
+`docs/game-design.md` je původní návrh a místy neodpovídá kódu (počet surovin, obchod, izometrická mapa 60×60, pauza). Při rozporu platí kód.
 
 ## Příkazy
 
 Spouštějí se z kořenového adresáře repozitáře:
 
 - `npm run dev` – vývojový server (http://localhost:3000)
-- `npm run build` – produkční sestavení
+- `npm run build` – produkční sestavení včetně typové kontroly
 - `npm run lint` – ESLint (flat config, next/core-web-vitals + next/typescript)
+
+Testy v projektu nejsou. Lint je čistý (0 chyb, 0 varování); udržuj ho tak.
 
 ## Architektura
 
 - **Framework**: Next.js 16 App Router (`src/app/`)
-- **Stylování**: Tailwind CSS v4 přes `@tailwindcss/postcss`
+- **Stylování**: Tailwind CSS v4 přes `@tailwindcss/postcss`; barvy `roman-*` a světlý motiv (`html.light`) v `src/app/globals.css`
+- **Ikony**: `lucide-react` a vlastní ikony surovin v `src/shared/ui/resourceIcons/`
+- **Formátování**: Prettier (`.prettierrc`, šířka 100, řazení Tailwind tříd)
 - **Alias cest**: `@/*` → `./src/*`
 - **TypeScript**: strict mód
 
@@ -34,100 +39,189 @@ Spouštějí se z kořenového adresáře repozitáře:
 | Route | Soubor |
 |-------|--------|
 | `/` | `src/app/page.tsx` – hlavní menu |
-| `/game` | `src/app/game/page.tsx` – herní obrazovka |
-| `/tech-tree` | `src/app/tech-tree/page.tsx` – strom technologií |
+| `/game` | `src/app/game/page.tsx` – herní obrazovka, spouští všechny herní smyčky |
+| `/tech-tree` | `src/app/tech-tree/page.tsx` – strom budov |
+| `/minigames` | `src/app/minigames/page.tsx` – minihry (Ludi), běží na ní i herní smyčky |
 
 ### Struktura `src/`
 
 ```
 core/
-  types/        – game.ts (GameState, Settlement, Construction, GridId, ResourceKey, Age…)
-                  settings.ts
-  hooks/        – useLocalStorage.ts
-  contexts/     – GameContext.tsx (veškerá herní logika), SettingsContext.tsx, Providers.tsx
+  types/        – game.ts (GameState, Settlement, Construction, Age, PlayerAge, GridId…), settings.ts
+  state/        – čisté přechody herního stavu `(state, ...args) => GameState` podle oblastí
+  utils/        – population.ts, resources.ts (počítání s obyvateli a surovinami)
+  hooks/        – useLocalStorage.ts (synchronizuje všechny instance se stejným klíčem), useGameTick.ts
+                  (sekundová herní smyčka), useGameLoops.ts (spouští všechny smyčky), useRerenderInterval.ts,
+                  useWholeAmounts.ts, useEscapeKey.ts
+  contexts/     – GameContext.tsx (obaluje přechody z core/state), SettingsContext.tsx, Providers.tsx
 
 features/
-  buildings/    – utils/buildingUtils.ts, components/, contexts/BuildPlacementContext.tsx
-  construction/ – utils/constructionUtils.ts, hooks/useConstructionQueue.ts, components/
-  grids/        – types.ts (IGridConfig), utils/gridCellUtils.ts, components/GridPanel.tsx, GridCellDialog.tsx
-  cityCenter/   – components/CityGridPanel.tsx
-  settlements/  – components/ (SettlementDetail, SettlementPanel, FoundSettlementModal…)
-  resources/    – hooks/useResourceProduction.ts, components/
-  population/   – components/PopulationPanel.tsx
-  age/          – utils/ageUtils.ts, components/
-  production/   – components/ProductionPanel.tsx
-  events/       – components/EventLogPanel.tsx
-  tech-tree/    – types.ts, constants.ts, utils/techTreeUtils.ts, components/
+  age/            – postup hráče i sídel: utils/playerAgeUtils.ts, utils/settlementAgeUtils.ts,
+                    components/ConditionRow.tsx (řádek podmínky, sdílí ho i zakládání sídel)
+  buildings/      – contexts/BuildPlacementContext.tsx, components/ (card/, grid/, sidebar/),
+                    utils/: buildingUtils.ts (jen re-export) a tematické soubory configUtils,
+                    requirementUtils, workerUtils, productionUtils, availabilityUtils; buildingLabels
+  cityCenter/     – CityGridPanel.tsx (GridPanel s konfigurací city)
+  construction/   – fronta výstavby
+  events/         – zprávy hráči: EventLogPanel, MessageDialog, utils/messageUtils.ts
+  minigames/      – minihry: config/minigamesConfig.ts (odměny, sázky, cooldowny, věk), registry.ts,
+                    games/<id>/ (engine.ts + deska), hooks/useMinigames.ts (jediný most na useGame)
+  grids/          – GridPanel, GridCell, components/dialog/ (dialog buňky), utils/gridCellUtils.ts,
+                    utils/createGridConfig.ts (továrna na IGridConfig), utils/adjacencyUtils.ts (bonusy sousedství)
+  operatingCosts/ – provozní náklady budov
+  population/, production/ – panely
+  quests/         – config/ (úkoly podle hodnosti hráče), utils/questUtils.ts, hooks/useQuestProgress.ts
+  resources/      – hooks/useResourceProduction.ts, utils/resourceRateUtils.ts, InlineResourceBar
+  satisfaction/   – spokojenost obyvatel: utils/satisfactionUtils.ts (potřeby a cíl), utils/satisfactionEffects.ts
+                    (vliv na produkci), hooks/useSatisfaction.ts, SatisfactionPanel
+  saves/          – 3 ukládací sloty
+  settlements/    – SettlementDetail (hlavní plocha hry), zakládání a přejmenování sídel
+  tech-tree/      – strom budov
+  trading/        – config/tradingConfig.ts, components/trade/ (řádky tržiště), obchod, úplatky, půjčky, obchodní dohody
 
 shared/
-  ui/           – Button, RadioGroup, Slider, TextInput, ToggleSwitch, CollapsiblePanel
-  layout/       – GameHeader.tsx, ClockPanel.tsx, PlayerSidebar.tsx
+  constants/    – labels.ts (RESOURCE_LABELS, CATEGORY_LABELS), layout.ts (rozměry postranního panelu)
+  utils/        – format.ts (výpis surovin, obyvatel a čísel)
+  ui/           – Modal, AccordionSection, NavButton, ResourceBadges, Button, Slider, resourceIcons/…
+  layout/       – GameHeader.tsx, PlayerSidebar.tsx, SidebarNav.tsx, SidebarFlyout.tsx
   menu/         – MainMenu.tsx, SettingsPanel.tsx, ConfirmModal.tsx
 
 config/
-  buildings/    – food.ts, production.ts, housing.ts, public.ts, grid.ts, cityGrid.ts
-                  index.ts (merger – přidává pole `category` ke každé budově)
-                  types.ts
-  resourceProduction.json, gameDefaults.json, playerAgeRequirements.json, settlementAgeRequirements.json
+  buildings/    – food.ts, production.ts, housing.ts, public.ts, grid.ts, cityGrid.ts, adjacency.ts, types.ts
+                  index.ts (sloučení – přidává pole `category` ke každé budově)
+  satisfaction.ts – potřeby obyvatel, kapacity budov, prahy a tempo spokojenosti
+  gameDefaults.json, resourceProduction.json, playerAgeRequirements.json,
+  settlementAgeRequirements.json, settlementFoundingRequirements.json
 ```
 
 ## Klíčové koncepty
 
 ### Stav hry
 
-Uložen v `localStorage` pod klíčem `"roma-game-state"`. Přistupuje se přes `useGame()` z `GameContext`. Veškerá mutace stavu jde výhradně přes `GameContext` (buildBuilding, upgradeBuilding, completeConstruction, foundSettlement atd.).
+Přistupuje se přes `useGame()` z `GameContext`, veškerá mutace stavu jde výhradně přes něj. Nová mutace = čistá funkce v `src/core/state/` a její zařazení do `createActions` v `GameContext`; když nejsou splněné podmínky, vrací beze změny tentýž objekt. `updateResources` přijímá **rozdíl** (ne novou hodnotu) a výsledek ořezává na minimum 0.
+
+Klíče v `localStorage`: `roma-game-state` (rozehraná hra), `roma-save-1` až `roma-save-3` (sloty), `roma-settings`, `roma-player`, `buildings-view-mode`, `grid-view-mode`.
+
+Při přidání pole do `GameState` doplň výchozí hodnotu pro staré hry do `normalizeGameState` (`src/core/state/stateHelpers.ts`); volá se při čtení stavu i před každou mutací. Formát slotů se migruje v `migrateSlot` (`savesUtils.ts`).
+
+**Část pravidel hlídá jen UI, ne mutace**: `buildBuilding` nekontroluje `requires`, `settlementRequires` ani `minPlayerAge`, `foundSettlement` nekontroluje podmínky založení a `upgradePlayerAge` nekontroluje úkoly. Při volání z nového místa je ověř.
+
+### Herní smyčky
+
+Hooky spouští `useGameLoops` (`src/core/hooks/useGameLoops.ts`), který volají stránky `/game` a `/minigames`; jinde neběží:
+
+| Hook | Interval | Účel |
+|------|----------|------|
+| `useResourceProduction` | 1 s | produkce, spotřeba jídla, obchodní dohody |
+| `useOperatingCosts` | 1 s | provozní náklady budov |
+| `useDebtDrain` | 1 s | úbytek vlivu podle dluhu |
+| `useQuestProgress` | 1 s | odemykání úkolů |
+| `useSatisfaction` | 1 s | spokojenost, odchod a návrat obyvatel |
+| `useConstructionQueue` | 500 ms | dokončování staveb |
+
+První tři a `useSatisfaction` násobí `gameSpeed`; první tři si zlomky střádají přes `useWholeAmounts`. Na stavby a odemykání úkolů rychlost hry vliv nemá.
 
 ### Produkce surovin
 
-- Logika v `useResourceProduction` (interval 1 s)
-- Produkce = `baseRate × effectiveMultiplier × gameSpeed`
-- `effectiveMultiplier` = `productionMultipliers` sídla + součet `multiplierBonus` z budov v `affects`
-- **Zlato a stříbro**: výchozí multiplier = 0 → produkují se **jen** pokud sídlo má vilu
+- Produkce = `baseRate × effectiveMultiplier × gameSpeed`, sčítá se přes všechna sídla
+- `effectiveMultiplier` = `productionMultipliers` sídla + součet `multiplierBonus` nepozastavených budov, každý vynásobený vlivem sousedství a spokojenosti (`getEffectiveMultipliers`)
+- **Zlato a stříbro**: výchozí multiplier = 0 → produkují se jen díky budovám, které je mají v `affects` (vila, dům, tržnice, přístav…)
 - Spotřeba jídla: otrok 0.1/s, plebejec 0.2/s, patricij 0.5/s
+- `operatingCost` budov je **za minutu**; platí hodnota z nejvyššího dosaženého levelu, který ji uvádí, jinak z kořene budovy
+
+### Populace a pracovníci
+
+- Populace roste přes `populationBonus` budov při dokončení stavby či vylepšení, demolicí se bonus odečte
+- Budovy zaměstnávají `workers`; rozestavěné stavby si pracovníky rezervují (`getAvailableWorkers`)
+- Pozastavená budova (`paused`) neprodukuje, nezaměstnává a nemá provozní náklady
+- Demolice vrací 50 % nákladů všech dosažených levelů
+
+### Spokojenost obyvatel
+
+- `settlement.satisfaction` (0–100 pro každou třídu) se plynule blíží k cíli, což je vážený průměr splnění potřeb; potřeby přibývají s věkem sídla
+- Splnění = kapacita nepozastavených budov (`capacityPerLevel` × level) / počet lidí, kteří potřebu mají. Jídlo se řídí zásobou a cíl nikdy nepřekročí jeho splnění
+- Bonus budovy mění spokojenost tříd, které v ní pracují; u obydlí bez pracovníků těch, které v ní bydlí
+- Pod 25 % odcházejí nezaměstnaní do `settlement.departed`, od 50 % se vracejí; demolice odečítá bonus populace nejdřív od nich
+- `satisfactionUtils` závisí na produkci a produkce na `satisfactionEffects`; nespojuj je, vznikl by cyklický import
+
+### Sousedství v mřížce
+
+- Pravidla jsou v `config/buildings/adjacency.ts`: ±10 % bonusu za souseda, součet nejvýš ±30 %
+- Sousedí jen plochy se společnou hranou ve stejné mřížce, včetně sloučených buněk; pozastavený soused se nepočítá
+- `getPlacementPreview` vrací vliv na umisťovanou budovu i na její sousedy; podle něj se při stavbě a přesunu barví buňky
 
 ### Stavba a fronta výstavby
 
-- `Construction` objekt v `gameState.constructions` drží `startedAt` (ISO string) a `duration` (sekundy)
-- `useConstructionQueue` (interval 500 ms) kontroluje dokončení a volá `completeConstruction`
-- Počet souběžných staveb závisí na věku (`getMaxConcurrentSlots` v `constructionUtils.ts`)
+- `Construction` v `gameState.constructions` drží `startedAt` (ISO string) a `duration` (sekundy reálného času)
+- Počet souběžných staveb na sídlo závisí na jeho věku (`maxConcurrentConstructions` v `gameDefaults.json`)
 - Výběr budovy k umístění probíhá přes `BuildPlacementContext` (`pendingBuildKey`)
 
-### Dvě gridy
+### Dvě mřížky
 
-`GridId = "main" | "city"`. Každá grid má svůj config implementující interface `IGridConfig`:
+`GridId = "main" | "city"`. Každá má config implementující `IGridConfig` (`src/features/grids/types.ts`):
 
-| Grid | Config | Soubor |
-|------|--------|--------|
-| `main` | `mainGridConfig` | `src/config/buildings/grid.ts` |
-| `city` | `cityGridConfig` | `src/config/buildings/cityGrid.ts` |
+| Mřížka | Config | Soubor | Velikost podle věku |
+|--------|--------|--------|---------------------|
+| `main` | `mainGridConfig` | `src/config/buildings/grid.ts` | Osada/Vesnice 11×5, jinak 15×7 |
+| `city` | `cityGridConfig` | `src/config/buildings/cityGrid.ts` | Město/Provincie 11×5, jinak 15×7 |
 
-`IGridConfig` (viz `src/features/grids/types.ts`) definuje: `getGridSize(age)`, `getGridMaxCols()`, `getGridMerges()`, `getAbsorbedCells()`, `getCellRule(cell)`, `isBuildingAllowedOnCell(key, category, cell)`.
-
-Velikosti gridů podle věku:
-- `main`: Osada/Vesnice → 11×5, Město/Provincie → 15×7, Říše → 15×10
-- `city`: Město/Provincie → 11×5, ostatní → 15×7
-
-Buňky mohou být sloučeny (`GridMerge`) – primární buňka je top-left, pohlcené buňky se renderují jako součást té primární. `SettlementBuilding` nese `gridPosition` (číslo buňky, 1-based) a `gridId`.
-
-Omezení buněk (`GridCellRule`): `allowedCategories` nebo `allowedBuildings` – buňky bez záznamu přijímají vše. Budovy mají volitelné pole `allowedGrids: ("main" | "city")[]`.
+- Mřížka `city` je dostupná, až když sídlo postaví budovu `cityCenter` (od věku Město)
+- Číslo buňky je 1-based a vždy počítané z 15 sloupců, i když je zobrazená mřížka užší
+- Sloučené buňky (`GridMerge`): primární je levá horní, ostatní jsou pohlcené
+- Omezení buněk (`GridCellRule`): `allowedBuildings` má přednost před `allowedCategories`; buňky bez záznamu přijímají vše
+- `SettlementBuilding` nese `gridPosition` a `gridId`; budova bez `gridPosition` není umístěná
 
 ### Konfigurace budov
 
-Definovány jako `.ts` (ne JSON) v `src/config/buildings/`. Typ `BuildingConfigEntry` (v `buildingUtils.ts`):
+Jako `.ts` v `src/config/buildings/`. Nové pole stačí přidat do typů v `config/buildings/types.ts`; `BuildingConfigEntry` (`features/buildings/types.ts`) se z nich odvozuje.
 
-- `maxPerSettlementByAge` – maximální počet na sídlo podle věku (bere nejvyšší dosažený věk)
-- `maxLevelByAge` – maximální level podle věku
-- `levels[].multiplierBonus` – číslo (stejný bonus pro všechny `affects`) nebo `Partial<Record<ResourceKey, number>>` (per surovina)
-- `levels[].requires` – `(string | string[])[]` – AND podmínky, položka pole jako array = OR
-- `levels[].settlementRequires` – `{ buildingKey, minCount?, minLevel? }[]`
+- `maxPerSettlementByAge`, `maxLevelByAge` – limity podle věku sídla (bere se nejvyšší dosažený záznam)
+- `minAge`, `minPlayerAge` – nejnižší věk sídla / hodnost hráče (`minPlayerAge` i na úrovni levelu)
+- `levels[].multiplierBonus` – číslo (pro všechny `affects`) nebo `Partial<Record<ResourceKey, number>>`
+- `levels[].cost`, `operatingCost`, `populationBonus`, `workers`
+- `requires` – `(string | string[])[]`: AND podmínky, vnořené pole = OR (i na úrovni levelu)
+- `settlementRequires` – `{ buildingKey, minCount?, minLevel? }[]` (i na úrovni levelu)
 - `buildTimeMultiplier` – násobič doby stavby
-- `allowedGrids` – omezení na konkrétní gridy
+- `allowedGrids` – povolené mřížky; **bez uvedení jen `main`**
 
-### Sídla
+Obrázky: `public/buildings/<kategorie>/<klíč>_lv<level>.png` (nebo `.svg`). Chybějící level `BuildingImage` nahradí nejbližším nižším.
 
-- Nové sídlo má věk o jedna nižší než rodič; nelze zakládat z věku Osada; max 5 podsídel
-- Produkce se sčítá přes všechna sídla
-- Věk sídla a věk hráče jsou oddělené (`settlement.age` vs `gameState.age`)
+### Sídla a postup
+
+- Nové sídlo má věk o jedna nižší než rodič; nelze zakládat z věku Osada; max 5 podsídel na rodiče
+- Podmínky založení jsou v `settlementFoundingRequirements.json`; jejich suroviny se odečtou
+- Věk sídla (`settlement.age`) a hodnost hráče (`gameState.age`) jsou oddělené, převod přes `PLAYER_AGE_TO_AGE`
+- Hlavní sídlo může povýšit, jen když hodnost hráče odpovídá vyššímu věku; podsídlo, jen když je rodič alespoň o dva věky výš
+- Postup hráče vyžaduje i dokončení aktivních úkolů (zamčené nevadí). Suroviny se při postupu hráče ani sídla jen kontrolují, neodečítají
+
+### Úkoly a zprávy
+
+- Úkoly jsou v `features/quests/config/<hodnost>.ts`, stavy `locked` → `active` → `completed`
+- Odemknou se `unlockDelay` sekund (výchozí 10) po splnění `unlockCondition`
+- Cíl `pay_resource` surovinu při dokončení odečte, `have_resource` ji jen kontroluje
+- Zprávy (`MessageConfig`) mohou mít `image` (`public/pictures/`) nebo `video` (`public/video/`); s `autoOpen` (výchozí true) se samy otevřou
+
+### Minihry
+
+- Stránka `/minigames`, vede na ni chip „Minihry" v panelu sídla; dostupnost podle věku vybraného sídla (`minAge`)
+- **Oddělení**: `games/<id>/` (pravidla, AI, deska) neimportuje nic z `core/` ani surovin, deska jen volá `onFinish("win" | "loss" | "draw")`. Se stavem hry pracují jen `hooks/useMinigames.ts` a přechody `startMinigame` / `finishMinigame` (`core/state/minigames.ts`)
+- Vše konfigurovatelné je v `config/minigamesConfig.ts`: `reward.win` / `reward.draw` (libovolné `ResourceAmounts`), sázka (`stake.resource`, `min`, `max`, `winMultiplier`), `cooldownSeconds`
+- Start odečte sázku a spustí cooldown (`gameState.minigames.lastPlayedAt`); odměnu lze vyzvednout jen s id partie, které drží stránka, takže opuštěná partie = prohra
+- Nová minihra: id do `MinigameId` (`types.ts`), složka `games/<id>/`, položka v `registry.ts` a v `MINIGAMES_CONFIG`
+
+### Obchod
+
+Veškeré kurzy a podmínky jsou v `features/trading/config/tradingConfig.ts`.
+
+- Obchod vyžaduje budovu `trznice` ve vybraném sídle; úplatky (zlato → vliv) a půjčky navíc vilu úrovně 2
+- Půjčky vytvářejí `gameState.debt`, který průběžně ubírá vliv
+- Obchodní dohody (`tradeAgreements`) vyžadují `pristav`; hodnota je množství za sekundu, kladná = nákup, záporná = prodej
+
+## Konvence
+
+- Komentáře v kódu česky, styl určuje `.claude/skills/documentation/SKILL.md`
+- Popisky surovin a kategorií ber z `@/shared/constants`, neduplikuj je
+- Dostupnost budov a vylepšení vyhodnocuj přes `getOfferedBuildingKeys`, `isBuildingUnlocked` a `getUpgradeStatus` (`availabilityUtils.ts`), ne vlastní podmínkou v komponentě. Nabídky staveb obsahují i budovy s nesplněnými předpoklady; chybějící vypisuje `getMissingRequirements` (`buildingLabels.ts`)
 
 ## Komunikace
 

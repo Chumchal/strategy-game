@@ -1,28 +1,12 @@
 "use client";
 
 import { useGame } from "@/core/contexts/GameContext";
-import { nextAge, AGE_ORDER, PLAYER_AGE_TO_AGE } from "@/core/types/game";
-import { checkSettlementAgeRequirements } from "../utils/settlementAgeUtils";
-import type { SettlementConditionDetail } from "../types";
-import { RESOURCE_LABELS } from "@/shared/constants/labels";
-import type { ResourceKey } from "@/core/types/game";
-
-function formatLabel(label: string): string {
-  if (label.startsWith("Surovina: ")) return RESOURCE_LABELS[label.replace("Surovina: ", "") as ResourceKey] ?? label.replace("Surovina: ", "");
-  return label;
-}
-
-function ConditionRow({ detail }: { detail: SettlementConditionDetail }) {
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      <span className={detail.met ? "text-green-400" : "text-roman-stone/50"}>{detail.met ? "✓" : "✗"}</span>
-      <span className="text-roman-stone/70 flex-1 truncate">{formatLabel(detail.label)}</span>
-      <span className={detail.met ? "text-green-400" : "text-roman-stone/60"}>
-        {Math.floor(detail.current)}/{detail.required}
-      </span>
-    </div>
-  );
-}
+import { nextAge } from "@/core/types/game";
+import {
+  checkSettlementAgeRequirements,
+  isSettlementAdvanceAllowed,
+} from "../utils/settlementAgeUtils";
+import { ConditionList } from "./ConditionRow";
 
 export function SettlementAgePanel() {
   const { gameState, selectedSettlement, canUpgradeSettlement, upgradeSettlementAge } = useGame();
@@ -32,32 +16,30 @@ export function SettlementAgePanel() {
   const settlementNextAge = nextAge(selectedSettlement.age);
   if (!settlementNextAge) return null;
 
-  // Pro hlavní sídlo kontrolujeme globální věk hráče, pro podsídla věk přímého rodiče.
-  let parentAheadOfSettlement: boolean;
-  if (selectedSettlement.parentId === null) {
-    parentAheadOfSettlement = AGE_ORDER.indexOf(PLAYER_AGE_TO_AGE[gameState.age]) > AGE_ORDER.indexOf(selectedSettlement.age);
-  } else {
-    const parent = gameState.settlements.find((s) => s.id === selectedSettlement.parentId);
-    parentAheadOfSettlement = !!parent && AGE_ORDER.indexOf(parent.age) >= AGE_ORDER.indexOf(selectedSettlement.age) + 2;
+  if (!isSettlementAdvanceAllowed(selectedSettlement, gameState.age, gameState.settlements)) {
+    return null;
   }
 
-  if (!parentAheadOfSettlement) return null;
-
-  const { details } = checkSettlementAgeRequirements(settlementNextAge, selectedSettlement, gameState.resources);
+  const { details } = checkSettlementAgeRequirements(
+    settlementNextAge,
+    selectedSettlement,
+    gameState.resources
+  );
   const canUpgrade = canUpgradeSettlement(selectedSettlement.id);
 
   return (
-    <div className="bg-roman-dark/40 border border-roman-gold/10 rounded-lg p-3 flex flex-col gap-2">
-      <p className="text-roman-stone text-xs uppercase tracking-wider">
-        Věk sídla: <span className="text-roman-gold">{selectedSettlement.age}</span> → <span className="text-roman-gold/70">{settlementNextAge}</span>
+    <div className="bg-roman-dark/40 border-roman-gold/10 flex flex-col gap-2 rounded-lg border p-3">
+      <p className="text-roman-stone text-xs tracking-wider uppercase">
+        Věk sídla: <span className="text-roman-gold">{selectedSettlement.age}</span> →{" "}
+        <span className="text-roman-gold/70">{settlementNextAge}</span>
       </p>
       <div className="flex flex-col gap-1">
-        {details.map((d, i) => <ConditionRow key={i} detail={d} />)}
+        <ConditionList details={details} />
       </div>
       <button
         onClick={() => upgradeSettlementAge(selectedSettlement.id)}
         disabled={!canUpgrade}
-        className={`w-full py-1.5 px-3 rounded text-xs font-semibold transition-colors mt-1 ${
+        className={`mt-1 w-full rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
           canUpgrade
             ? "bg-roman-stone/70 text-roman-dark hover:bg-roman-stone/50 cursor-pointer"
             : "bg-roman-stone/20 text-roman-stone/40 cursor-not-allowed"

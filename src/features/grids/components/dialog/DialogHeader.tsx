@@ -1,9 +1,9 @@
 "use client";
 
-import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
+import { getBuildingName } from "@/features/buildings/utils/buildingUtils";
 import { CATEGORY_LABELS } from "@/shared/constants/labels";
 import type { GridId } from "@/core/types/game";
-import type { GridCellRule } from "@/config/buildings/grid";
+import type { GridCellRule } from "@/features/grids/types";
 
 interface DialogHeaderProps {
   cell: number;
@@ -21,7 +21,7 @@ export function DialogHeader({ cell, gridId, rule, onClose }: DialogHeaderProps)
         {rule && (
           <span className="text-roman-stone/50 ml-2 text-xs">
             {rule.allowedBuildings?.length
-              ? rule.allowedBuildings.map((k) => getBuildingConfig(k)?.name ?? k).join(", ")
+              ? rule.allowedBuildings.map(getBuildingName).join(", ")
               : rule.allowedCategories?.map((c) => CATEGORY_LABELS[c] ?? c).join(", ")}
           </span>
         )}

@@ -1,38 +1,41 @@
-import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
+import { CATEGORY_ORDER, getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
 import { BuildingEntry } from "@/features/buildings/components/BuildingEntry";
+import type { PlacementPreview } from "@/features/grids/utils/adjacencyUtils";
 import { CATEGORY_LABELS } from "@/shared/constants/labels";
-import type { Resources } from "@/core/types/game";
+import type { Resources, SettlementBuilding } from "@/core/types/game";
 import type { WorkerRequirement } from "@/features/buildings/utils/buildingUtils";
-
-const CATEGORY_ORDER = ["food", "production", "housing", "public"] as const;
 
 // Props záložky pro stavbu nových budov
 interface BuildTabNewProps {
-  buildableKeys: string[];
+  offeredKeys: string[];
   resources: Resources;
+  settlementBuildings: SettlementBuilding[];
   available: WorkerRequirement;
   slotsUsed: number;
   maxSlots: number;
+  getPlacement: (key: string) => PlacementPreview;
   onBuild: (key: string) => void;
 }
 
 /**
  * Záložka pro výběr a stavbu nové budovy v buňce gridu. Budovy jsou seskupeny podle kategorie,
- * u každé jsou zobrazeny náklady a požadavky na pracovníky — červeně pokud hráč nemá dostatek.
- * @param {BuildTabNewProps} props - Dostupné budovy, zdroje, pracovníci, stavební sloty a callback pro zahájení stavby.
+ * u každé jsou zobrazeny náklady, požadavky na pracovníky a nesplněné předpoklady — červeně to, co hráči chybí.
+ * @param {BuildTabNewProps} props - Nabízené budovy, zdroje, pracovníci, stavební sloty a callback pro zahájení stavby.
  * @returns {JSX.Element} - Seznam budov rozdělený do kategorií, nebo zpráva o nedostupnosti.
  */
 export function BuildTabNew({
-  buildableKeys,
+  offeredKeys,
   resources,
+  settlementBuildings,
   available,
   slotsUsed,
   maxSlots,
+  getPlacement,
   onBuild,
 }: BuildTabNewProps) {
   const cols = CATEGORY_ORDER.map((cat) => ({
     cat,
-    keys: buildableKeys.filter((k) => getBuildingConfig(k)?.category === cat),
+    keys: offeredKeys.filter((k) => getBuildingConfig(k)?.category === cat),
   })).filter(({ keys }) => keys.length > 0);
 
   if (cols.length === 0) {
@@ -57,9 +60,11 @@ export function BuildTabNew({
               key={key}
               buildingKey={key}
               resources={resources}
+              settlementBuildings={settlementBuildings}
               available={available}
               slotsUsed={slotsUsed}
               maxSlots={maxSlots}
+              placement={getPlacement(key)}
               onBuild={onBuild}
             />
           ))}

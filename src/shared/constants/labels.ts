@@ -1,5 +1,5 @@
-import type { ResourceKey } from "@/core/types/game";
-import type { BuildingCategory } from "@/features/buildings/utils/buildingUtils";
+import type { PopulationClass, ResourceKey } from "@/core/types/game";
+import type { BuildingCategory } from "@/features/buildings/types";
 
 export const RESOURCE_LABELS: Record<ResourceKey, string> = {
   jidlo: "Jídlo",
@@ -9,6 +9,12 @@ export const RESOURCE_LABELS: Record<ResourceKey, string> = {
   stribro: "Stříbro",
   zlato: "Zlato",
   vliv: "Vliv",
+};
+
+export const POPULATION_LABELS: Record<PopulationClass, string> = {
+  otroci: "Otroci",
+  plebejci: "Plebejci",
+  patricijove: "Patricijové",
 };
 
 export const CATEGORY_LABELS: Record<BuildingCategory, string> = {

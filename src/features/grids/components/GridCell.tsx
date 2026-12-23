@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  getBuildingConfig,
+  getBuildingName,
   canUpgradeSettlementBuilding,
 } from "@/features/buildings/utils/buildingUtils";
 import { BuildingImage } from "@/features/buildings/components/BuildingImage";
@@ -9,9 +9,21 @@ import {
   getConstructionProgress,
   getConstructionRemaining,
 } from "@/features/construction/utils/constructionUtils";
+import { formatPercentChange } from "@/shared/utils/format";
+import { getChangeColor } from "@/features/satisfaction/components/satisfactionColors";
+import {
+  getAdjacencyBonus,
+  getNeighborEffects,
+  type PlacementPreview,
+} from "@/features/grids/utils/adjacencyUtils";
+import {
+  formatNeighborEffects,
+  getPlacementLabel,
+  hasPlacementEffect,
+} from "@/features/grids/utils/placementLabels";
 import { ChevronsUp, CirclePause } from "lucide-react";
 import type { SettlementBuilding, Construction, Settlement, GameState } from "@/core/types/game";
-import type { GridMerge, GridCellRule } from "@/config/buildings/grid";
+import type { GridMerge, GridCellRule } from "@/features/grids/types";
 
 interface GridCellProps {
   cell: number;
@@ -22,6 +34,8 @@ interface GridCellProps {
   rule: GridCellRule | null;
   isMoveModeActive: boolean;
   isPlacementModeActive: boolean;
+  // Vliv sousedů při stavbě nebo přesunu; null, když sem budova nesmí
+  placementPreview: PlacementPreview | null;
   isSelected: boolean;
   slotsUsed: number;
   maxSlots: number;
@@ -39,6 +53,7 @@ export function GridCell({
   rule,
   isMoveModeActive,
   isPlacementModeActive,
+  placementPreview,
   isSelected,
   slotsUsed,
   maxSlots,
@@ -50,29 +65,49 @@ export function GridCell({
   const progress = activeConstruction ? getConstructionProgress(activeConstruction) : null;
   const remaining = activeConstruction ? getConstructionRemaining(activeConstruction) : null;
 
-  const isOccupied = !!building || !!construction;
-  const isMoveTarget = isMoveModeActive && !isOccupied;
-  const isPlacementTarget = isPlacementModeActive && !isOccupied;
+  const preview =
+    placementPreview && hasPlacementEffect(placementPreview) ? placementPreview : null;
 
-  const titleParts: string[] = [];
-  if (building) {
-    titleParts.push(
-      `${getBuildingConfig(building.buildingKey)?.name ?? building.buildingKey} (Úr. ${building.level})`
-    );
-    if (upgradeConstruction)
-      titleParts.push(`Upgrade → Úr. ${building.level + 1}, zbývá ${remaining} s`);
-  } else if (construction) {
-    titleParts.push(
-      `${getBuildingConfig(construction.buildingKey)?.name ?? construction.buildingKey} – staví se, zbývá ${remaining} s`
-    );
-  } else {
-    titleParts.push(`Buňka #${cell}`);
+  function getBuildingTitle(occupying: SettlementBuilding): string {
+    const title = `${getBuildingName(occupying.buildingKey)} (Úr. ${occupying.level})`;
+    const neighbors = getNeighborEffects(settlement, occupying);
+    if (neighbors.length === 0) return title;
+    const bonus = formatPercentChange(getAdjacencyBonus(settlement, occupying));
+    return `${title}\nSousedství: ${bonus} (${formatNeighborEffects(neighbors)})`;
+  }
+
+  function getTitle(): string {
+    if (building) {
+      const title = getBuildingTitle(building);
+      if (!upgradeConstruction) return title;
+      return `${title}\nUpgrade → Úr. ${building.level + 1}, zbývá ${remaining} s`;
+    }
+    if (construction) {
+      return `${getBuildingName(construction.buildingKey)} – staví se, zbývá ${remaining} s`;
+    }
+    return preview ? `Buňka #${cell}\n${getPlacementLabel(preview)}` : `Buňka #${cell}`;
+  }
+
+  function getStateClasses(): string {
+    if (building) return "border-roman-gold/20 hover:border-roman-gold/50";
+    if (construction) return "border-amber-700/30 hover:border-amber-700/60";
+    if (preview && preview.total > 0.001) {
+      return "border-green-500/50 bg-green-500/15 hover:bg-green-500/25";
+    }
+    if (preview && preview.total < -0.001) {
+      return "border-red-500/50 bg-red-500/15 hover:bg-red-500/25";
+    }
+    if (isMoveModeActive || isPlacementModeActive) {
+      return "border-roman-gold/40 bg-roman-gold/5 hover:bg-roman-gold/10";
+    }
+    if (rule) return "border-roman-stone/15 bg-roman-stone-dark/10 hover:bg-roman-dark-lighter";
+    return "hover:bg-roman-dark-lighter";
   }
 
   return (
     <div
       onClick={onClick}
-      title={titleParts.join("\n")}
+      title={getTitle()}
       style={
         merge
           ? { gridColumn: `span ${merge.colSpan}`, gridRow: `span ${merge.rowSpan}` }
@@ -81,16 +116,10 @@ export function GridCell({
       className={[
         "relative cursor-pointer overflow-hidden transition-colors",
         merge ? "min-h-9" : "aspect-square",
-        "bg-roman-dark border-roman-stone-dark/20 border",
-        building
-          ? "border-roman-gold/20 hover:border-roman-gold/50"
-          : construction
-            ? "border-amber-700/30 hover:border-amber-700/60"
-            : isMoveTarget || isPlacementTarget
-              ? "border-roman-gold/40 bg-roman-gold/5 hover:bg-roman-gold/10"
-              : rule
-                ? "border-roman-stone/15 bg-roman-stone-dark/10 hover:bg-roman-dark-lighter"
-                : "hover:bg-roman-dark-lighter",
+        "border",
+        // Zvýrazněná buňka má vlastní pozadí i rámeček
+        preview ? "" : "bg-roman-dark border-roman-stone-dark/20",
+        getStateClasses(),
         isSelected ? "ring-roman-gold/50 ring-1" : "",
       ].join(" ")}
     >
@@ -99,7 +128,7 @@ export function GridCell({
           <BuildingImage
             buildingKey={building.buildingKey}
             level={building.level}
-            alt={getBuildingConfig(building.buildingKey)?.name ?? building.buildingKey}
+            alt={getBuildingName(building.buildingKey)}
             fill
             className="object-cover p-0.5"
           />
@@ -144,9 +173,18 @@ export function GridCell({
           </span>
         </>
       ) : (
-        <span className="text-roman-stone/20 absolute right-0.5 bottom-0.5 text-[7px] leading-none">
-          {cell}
-        </span>
+        <>
+          {preview && (
+            <span
+              className={`absolute inset-0 flex items-center justify-center text-sm font-semibold ${getChangeColor(preview.total)}`}
+            >
+              {formatPercentChange(preview.total)}
+            </span>
+          )}
+          <span className="text-roman-stone/20 absolute right-0.5 bottom-0.5 text-[7px] leading-none">
+            {cell}
+          </span>
+        </>
       )}
 
       {progress !== null && (

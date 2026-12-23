@@ -8,21 +8,20 @@ interface AgeColumnProps {
   nodes: TechTreeNode[];
   selectedKey: string | null;
   onSelect: (key: string) => void;
-  nameMap: Record<string, string>;
   highlightedKeys: Set<string> | null;
 }
 
-export function AgeColumn({ age, nodes, selectedKey, onSelect, nameMap, highlightedKeys }: AgeColumnProps) {
+export function AgeColumn({ age, nodes, selectedKey, onSelect, highlightedKeys }: AgeColumnProps) {
   return (
     <section className="mb-8">
       {/* Záhlaví věku */}
-      <div className="flex items-baseline gap-3 px-1 pb-2 mb-3 border-b border-roman-stone-dark/40">
-        <span className={`text-sm font-bold uppercase tracking-widest ${AGE_HEADER_COLOR[age]}`}>
+      <div className="border-roman-stone-dark/40 mb-3 flex items-baseline gap-3 border-b px-1 pb-2">
+        <span className={`text-sm font-bold tracking-widest uppercase ${AGE_HEADER_COLOR[age]}`}>
           {age}
         </span>
-        <span className="text-[11px] text-roman-stone-dark">{AGE_SUBTITLES[age]}</span>
+        <span className="text-roman-stone-dark text-[11px]">{AGE_SUBTITLES[age]}</span>
         {nodes.length > 0 && (
-          <span className="text-[10px] text-roman-stone-dark/50 ml-auto">
+          <span className="text-roman-stone-dark/50 ml-auto text-[10px]">
             {nodes.length} {nodes.length === 1 ? "budova" : nodes.length < 5 ? "budovy" : "budov"}
           </span>
         )}
@@ -30,7 +29,7 @@ export function AgeColumn({ age, nodes, selectedKey, onSelect, nameMap, highligh
 
       {/* Karty budov – horizontální zalomení */}
       {nodes.length === 0 ? (
-        <p className="text-xs text-roman-stone/25 px-1">Žádné budovy v tomto věku</p>
+        <p className="text-roman-stone/25 px-1 text-xs">Žádné budovy v tomto věku</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {nodes.map((node) => (
@@ -39,7 +38,6 @@ export function AgeColumn({ age, nodes, selectedKey, onSelect, nameMap, highligh
               node={node}
               isSelected={selectedKey === node.key}
               onClick={() => onSelect(node.key)}
-              nameMap={nameMap}
               highlightedKeys={highlightedKeys}
             />
           ))}

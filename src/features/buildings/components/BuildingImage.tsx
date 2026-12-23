@@ -5,8 +5,7 @@ import Image from "next/image";
 import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
 
 type FallbackState =
-  | { kind: "level"; tryLevel: number; format: "png" | "svg" }
-  | { kind: "category" };
+  { kind: "level"; tryLevel: number; format: "png" | "svg" } | { kind: "category" };
 
 type BaseProps = {
   buildingKey: string;
@@ -27,7 +26,11 @@ function getSrc(state: FallbackState, buildingKey: string): string {
 
 export function BuildingImage(props: Props) {
   const { buildingKey, level, alt, className } = props;
-  const [fallback, setFallback] = useState<FallbackState>({ kind: "level", tryLevel: level, format: "png" });
+  const [fallback, setFallback] = useState<FallbackState>({
+    kind: "level",
+    tryLevel: level,
+    format: "png",
+  });
   const [prevKey, setPrevKey] = useState(buildingKey);
   const [prevLevel, setPrevLevel] = useState(level);
 
@@ -41,8 +44,10 @@ export function BuildingImage(props: Props) {
   function handleError() {
     setFallback((current) => {
       if (current.kind === "category") return current;
-      if (current.format === "png") return { kind: "level", tryLevel: current.tryLevel, format: "svg" };
-      if (current.tryLevel > 1) return { kind: "level", tryLevel: current.tryLevel - 1, format: "png" };
+      if (current.format === "png")
+        return { kind: "level", tryLevel: current.tryLevel, format: "svg" };
+      if (current.tryLevel > 1)
+        return { kind: "level", tryLevel: current.tryLevel - 1, format: "png" };
       return { kind: "category" };
     });
   }
@@ -51,14 +56,7 @@ export function BuildingImage(props: Props) {
 
   if (props.fill) {
     return (
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        className={className}
-        onError={handleError}
-        unoptimized
-      />
+      <Image src={src} alt={alt} fill className={className} onError={handleError} unoptimized />
     );
   }
 
