@@ -19,7 +19,7 @@ import { CATEGORY_LABELS } from "@/shared/constants/labels";
 import { BuildingCard } from "./BuildingCard";
 
 // Karty záměrně začínají veřejnými budovami, na rozdíl od nabídek staveb
-const CATEGORY_ORDER: BuildingCategory[] = ["public", "housing", "production", "food"];
+const CATEGORY_ORDER: BuildingCategory[] = ["military", "public", "housing", "production", "food"];
 
 export function BuildingsCardPanel({ settlementId }: { settlementId: string }) {
   const { gameState, buildBuilding, upgradeBuilding, demolishBuilding, toggleBuildingPaused } =

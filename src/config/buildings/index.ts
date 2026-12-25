@@ -2,6 +2,7 @@ import food from "./food";
 import production from "./production";
 import housing from "./housing";
 import publicBuildings from "./public";
+import military from "./military";
 import type { BuildingCategory } from "@/features/buildings/types";
 import type { RawBuildingMap } from "./types";
 
@@ -14,6 +15,7 @@ const buildingsConfig = {
   ...tag(production, "production"),
   ...tag(housing, "housing"),
   ...tag(publicBuildings, "public"),
+  ...tag(military, "military"),
 };
 
 export default buildingsConfig;

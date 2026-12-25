@@ -81,6 +81,23 @@ function PublicCategoryIcon({ className }: CategoryIconProps) {
   );
 }
 
+// Štít se zkříženými meči
+function MilitaryCategoryIcon({ className }: CategoryIconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className}>
+      <path d="M4 4 L18 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M20 4 L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M3 17 L7 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M21 17 L17 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path
+        d="M12 7 L16.5 8.5 V12.5 C16.5 15.5 14.5 17.5 12 18.5 C9.5 17.5 7.5 15.5 7.5 12.5 V8.5 Z"
+        fill="currentColor"
+        opacity="0.85"
+      />
+    </svg>
+  );
+}
+
 export const CATEGORY_ICONS: Record<
   BuildingCategory,
   (props: CategoryIconProps) => React.ReactNode
@@ -89,4 +106,5 @@ export const CATEGORY_ICONS: Record<
   production: ProductionCategoryIcon,
   housing: HousingCategoryIcon,
   public: PublicCategoryIcon,
+  military: MilitaryCategoryIcon,
 };

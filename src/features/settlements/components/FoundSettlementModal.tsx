@@ -1,65 +1,130 @@
 "use client";
 
 import { useState } from "react";
-import type { Age, ResourceKey } from "@/core/types/game";
+import { createPortal } from "react-dom";
+import { useGame } from "@/core/contexts/GameContext";
+import { useEscapeKey } from "@/core/hooks/useEscapeKey";
+import { lowerAge } from "@/core/types/game";
+import type { HexCoord, Settlement } from "@/core/types/game";
+import { getResourceEntries } from "@/core/utils/resources";
+import { getFoundingRequirements } from "@/features/age/utils/settlementAgeUtils";
+import { MapPositionPicker } from "@/features/map/components/MapPositionPicker";
+import { getPlacementBlocker, suggestPosition } from "@/features/map/utils/placementUtils";
+import { getTerritoryRadius } from "@/features/map/utils/territoryUtils";
+import { getTravelRoute } from "@/features/map/utils/travelUtils";
+import { formatCountdown } from "@/features/military/utils/formatUtils";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 
 interface FoundSettlementModalProps {
-  parentName: string;
-  newAge: Age;
-  resourceCost?: Partial<Record<ResourceKey, number>>;
-  onConfirm: (name: string) => void;
-  onCancel: () => void;
+  parent: Settlement;
+  // Předvybrané pole; bez něj se navrhne místo poblíž rodiče
+  initialPosition?: HexCoord;
+  onClose: () => void;
 }
 
-export function FoundSettlementModal({ parentName, newAge, resourceCost, onConfirm, onCancel }: FoundSettlementModalProps) {
+// Dialog založení podsídla: název, cena a místo na mapě
+export function FoundSettlementModal({
+  parent,
+  initialPosition,
+  onClose,
+}: FoundSettlementModalProps) {
+  const { gameState, foundSettlement } = useGame();
+  const map = gameState?.map;
+  const radius = gameState ? getTerritoryRadius(gameState.age) : 0;
   const [name, setName] = useState("");
-  const isValid = name.trim().length > 0;
+  const [position, setPosition] = useState<HexCoord | null>(
+    () =>
+      initialPosition ??
+      (gameState && map ? suggestPosition(map, gameState.settlements, radius, parent.id) : null)
+  );
+  useEscapeKey(onClose);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-      <div className="bg-roman-dark-lighter border border-roman-stone-dark/60 p-6 flex flex-col gap-4 min-w-[320px]">
-        <h2 className="text-roman-gold font-semibold text-lg">Založ novou {newAge}</h2>
-        <p className="text-roman-stone/70 text-sm">Pod sídlem <span className="text-roman-stone">{parentName}</span></p>
-        <input
-          type="text"
-          className="bg-roman-dark border border-roman-stone-dark/60 text-roman-stone px-3 py-2 text-sm focus:outline-none focus:border-roman-gold/60"
-          placeholder="Název sídla..."
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && isValid) onConfirm(name.trim());
-            if (e.key === "Escape") onCancel();
-          }}
-          autoFocus
-        />
-        {resourceCost && Object.keys(resourceCost).length > 0 && (
-          <div className="flex flex-col gap-1">
-            <p className="text-roman-stone/50 text-xs uppercase tracking-wider">Náklady na založení</p>
-            {(Object.entries(resourceCost) as [ResourceKey, number][]).map(([key, amount]) => (
-              <div key={key} className="flex justify-between text-sm">
-                <span className="text-roman-stone/70">{RESOURCE_LABELS[key] ?? key}</span>
-                <span className="text-roman-gold">{amount.toLocaleString()}</span>
-              </div>
-            ))}
+  const newAge = lowerAge(parent.age);
+  if (!gameState || !map || !newAge) return null;
+
+  const cost = getResourceEntries(getFoundingRequirements(newAge)?.resources ?? {});
+  const blocker = position
+    ? getPlacementBlocker(
+        map,
+        gameState.settlements,
+        radius,
+        position,
+        undefined,
+        gameState.banditCamps
+      )
+    : "Uvnitř hranic není volné místo. Říši rozšíří vyšší hodnost.";
+  const route = position && !blocker && getTravelRoute(map, map.positions[parent.id], position);
+  const isValid = name.trim().length > 0 && position !== null && blocker === null;
+
+  const confirm = () => {
+    if (!isValid || !position) return;
+    foundSettlement(parent.id, name.trim(), position);
+    onClose();
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div className="bg-roman-dark-lighter border-roman-stone-dark/60 flex h-[80vh] max-h-[720px] w-full max-w-5xl flex-col border md:flex-row">
+        {/* Výběr místa */}
+        <div className="min-h-0 min-w-0 flex-1">
+          <MapPositionPicker state={gameState} map={map} value={position} onChange={setPosition} />
+        </div>
+
+        {/* Název, cena a potvrzení */}
+        <div className="flex w-full shrink-0 flex-col gap-4 overflow-y-auto p-6 md:w-80">
+          <h2 className="text-roman-gold text-lg font-semibold">Nové sídlo: {newAge}</h2>
+          <p className="text-roman-stone/70 text-sm">
+            Pod sídlem <span className="text-roman-stone">{parent.name}</span>. Místo vyber na mapě,
+            vhodná pole jsou zelená.
+          </p>
+          <input
+            type="text"
+            className="bg-roman-dark border-roman-stone-dark/60 text-roman-stone focus:border-roman-gold/60 border px-3 py-2 text-sm focus:outline-none"
+            placeholder="Název sídla..."
+            aria-label="Název sídla"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") confirm();
+            }}
+            autoFocus
+          />
+          {blocker && <p className="text-sm text-red-400">{blocker}</p>}
+          {route && (
+            <p className="text-roman-stone/70 text-sm">
+              Cesta ze sídla {parent.name}:{" "}
+              <span className="text-roman-gold">{formatCountdown(route.seconds)}</span>
+            </p>
+          )}
+          {cost.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <p className="text-roman-stone/50 text-xs">Náklady na založení</p>
+              {cost.map(([key, amount]) => (
+                <div key={key} className="flex justify-between text-sm">
+                  <span className="text-roman-stone/70">{RESOURCE_LABELS[key]}</span>
+                  <span className="text-roman-gold">{amount.toLocaleString("cs-CZ")}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="mt-auto flex justify-end gap-2">
+            <button
+              className="text-roman-stone/70 hover:text-roman-stone border-roman-stone-dark/40 hover:border-roman-stone-dark/70 border px-4 py-2 text-sm transition-colors"
+              onClick={onClose}
+            >
+              Zrušit
+            </button>
+            <button
+              className="text-roman-dark bg-roman-gold hover:bg-roman-gold/80 px-4 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={confirm}
+              disabled={!isValid}
+            >
+              Založit
+            </button>
           </div>
-        )}
-        <div className="flex gap-2 justify-end">
-          <button
-            className="px-4 py-2 text-sm text-roman-stone/70 hover:text-roman-stone border border-roman-stone-dark/40 hover:border-roman-stone-dark/70 transition-colors"
-            onClick={onCancel}
-          >
-            Zrušit
-          </button>
-          <button
-            className="px-4 py-2 text-sm text-roman-dark bg-roman-gold hover:bg-roman-gold/80 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            onClick={() => onConfirm(name.trim())}
-            disabled={!isValid}
-          >
-            Založ
-          </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

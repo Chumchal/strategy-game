@@ -30,6 +30,11 @@ export function formatPercentChange(value: number): string {
   return `${percent > 0 ? "+" : "−"}${Math.abs(percent)} %`;
 }
 
+// Přírůstek za sekundu při rychlosti 1x, např. "+0,35/s"
+export function formatRate(value: number): string {
+  return `+${value.toLocaleString("cs-CZ", { maximumFractionDigits: 2 })}/s`;
+}
+
 // Celé číslo s českým oddělením tisíců
 export function formatWholeNumber(value: number): string {
   return Math.floor(value).toLocaleString("cs-CZ");

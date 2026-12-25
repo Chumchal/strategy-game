@@ -1,4 +1,5 @@
 import gameDefaults from "@/config/gameDefaults.json";
+import { BATTLE } from "@/config/military";
 import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
 import type { Age, Construction } from "@/core/types/game";
 
@@ -20,8 +21,24 @@ export function getConstructionDuration(
   return base * multiplier;
 }
 
+// Doba opravy poškozené budovy: část doby, za kterou se staví její aktuální úroveň
+export function getRepairDuration(buildingKey: string, level: number): number {
+  const type = level > 1 ? "upgrade" : "build";
+  return getConstructionDuration(buildingKey, type, level) * BATTLE.repairTimeRatio;
+}
+
 export function getMaxConcurrentSlots(age: Age): number {
   return (gameDefaults.maxConcurrentConstructions as Record<string, number>)[age] ?? 1;
+}
+
+// Probíhající vylepšení nebo oprava konkrétní postavené budovy
+export function getInstanceConstruction(
+  constructions: Construction[],
+  buildingInstanceId: string
+): Construction | undefined {
+  return constructions.find(
+    (c) => c.type !== "build" && c.buildingInstanceId === buildingInstanceId
+  );
 }
 
 export function getSettlementConstructions(

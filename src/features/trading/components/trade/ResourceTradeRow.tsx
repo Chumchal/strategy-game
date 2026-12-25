@@ -3,9 +3,9 @@
 import { useGame } from "@/core/contexts/GameContext";
 import type { Resources } from "@/core/types/game";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
-import { TRADING_CONFIG } from "../../config/tradingConfig";
 import type { BasicTradeKey } from "../../config/tradingConfig";
 import { useTradeAmount } from "../../hooks/useTradeAmount";
+import { getTradeExchange } from "../../utils/tradeAgreementUtils";
 import { TradeSlider } from "../TradeSlider";
 import { TradeButton } from "./TradeButton";
 import { TradeRowHeader } from "./TradeRowHeader";
@@ -13,12 +13,14 @@ import { TradeRowHeader } from "./TradeRowHeader";
 interface ResourceTradeRowProps {
   resourceKey: BasicTradeKey;
   resources: Resources;
+  // Zlepšení kurzu díky hlídkám na cestách
+  bonus: number;
 }
 
 // Směna základní suroviny za stříbro; posuvník pracuje v jednotkách stříbra
-export function ResourceTradeRow({ resourceKey, resources }: ResourceTradeRowProps) {
+export function ResourceTradeRow({ resourceKey, resources, bonus }: ResourceTradeRowProps) {
   const { updateResources } = useGame();
-  const rate = TRADING_CONFIG.basicTrades[resourceKey];
+  const rate = getTradeExchange(resourceKey, bonus);
   const label = RESOURCE_LABELS[resourceKey];
 
   const maxSell = Math.floor(resources[resourceKey] / rate.sell);

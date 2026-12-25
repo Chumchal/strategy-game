@@ -106,6 +106,14 @@ export function BuildingInfo({ building, config, settlement }: BuildingInfoProps
               Pozastaveno
             </span>
           )}
+          {building.damaged && (
+            <span
+              className="rounded bg-red-900/40 px-1.5 py-0.5 text-xs text-red-300"
+              title="Budova byla poškozena při útoku a do opravy nefunguje"
+            >
+              Poškozeno
+            </span>
+          )}
         </div>
         <ResourceBadges resources={config.affects} className="mt-2" />
         <ProvidedNeeds

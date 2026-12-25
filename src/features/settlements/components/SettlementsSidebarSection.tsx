@@ -6,10 +6,7 @@ import { lowerAge } from "@/core/types/game";
 import type { Settlement } from "@/core/types/game";
 import { FoundSettlementModal } from "./FoundSettlementModal";
 import { FoundingConditionsDialog } from "./FoundingConditionsDialog";
-import {
-  checkSettlementFoundingRequirements,
-  getFoundingRequirements,
-} from "@/features/age/utils/settlementAgeUtils";
+import { checkSettlementFoundingRequirements } from "@/features/age/utils/settlementAgeUtils";
 
 function SettlementNode({
   settlement,
@@ -20,7 +17,7 @@ function SettlementNode({
   settlements: Settlement[];
   depth: number;
 }) {
-  const { gameState, selectedSettlement, selectSettlement, canFound, foundSettlement } = useGame();
+  const { gameState, selectedSettlement, selectSettlement, canFound } = useGame();
   const [founding, setFounding] = useState(false);
   const [showConditions, setShowConditions] = useState(false);
 
@@ -96,16 +93,7 @@ function SettlementNode({
       )}
 
       {founding && childAge && (
-        <FoundSettlementModal
-          parentName={settlement.name}
-          newAge={childAge}
-          resourceCost={getFoundingRequirements(childAge)?.resources}
-          onConfirm={(name) => {
-            foundSettlement(settlement.id, name);
-            setFounding(false);
-          }}
-          onCancel={() => setFounding(false)}
-        />
+        <FoundSettlementModal parent={settlement} onClose={() => setFounding(false)} />
       )}
     </div>
   );

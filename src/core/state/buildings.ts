@@ -38,7 +38,7 @@ function hasFreeConstructionSlot(state: GameState, settlementId: string): boolea
 function startConstruction(
   state: GameState,
   level: number,
-  data: Omit<Construction, "id" | "startedAt" | "duration">
+  data: Omit<Construction, "id" | "startedAt" | "duration" | "type"> & { type: "build" | "upgrade" }
 ): GameState {
   const construction: Construction = {
     id: crypto.randomUUID(),
@@ -121,6 +121,19 @@ export function completeConstruction(state: GameState, constructionId: string): 
   const config = construction && getBuildingConfig(construction.buildingKey);
   if (!construction || !settlement || !config) return state;
 
+  const constructions = state.constructions.filter((c) => c.id !== constructionId);
+  if (construction.type === "repair") {
+    return patchState(state, {
+      settlements: mapSettlement(state.settlements, settlement.id, (s) => ({
+        ...s,
+        buildings: s.buildings.map((b) =>
+          b.id === construction.buildingInstanceId ? { ...b, damaged: false } : b
+        ),
+      })),
+      constructions,
+    });
+  }
+
   let level: number;
   let buildings: SettlementBuilding[];
   if (construction.type === "build") {
@@ -147,7 +160,7 @@ export function completeConstruction(state: GameState, constructionId: string): 
       population: addPopulation(s.population, bonus),
       buildings,
     })),
-    constructions: state.constructions.filter((c) => c.id !== constructionId),
+    constructions,
   });
 }
 

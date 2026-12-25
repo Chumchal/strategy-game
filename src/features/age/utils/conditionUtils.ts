@@ -4,13 +4,15 @@ import type {
   PopulationClass,
   ResourceAmounts,
   Resources,
+  Settlement,
   SettlementBuilding,
 } from "@/core/types/game";
 import { POPULATION_CLASSES } from "@/core/utils/population";
 import { getResourceEntries } from "@/core/utils/resources";
 import { countMatchingBuildings, getBuildingName } from "@/features/buildings/utils/buildingUtils";
+import { countVici } from "@/features/vici/utils/vicusBonusUtils";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
-import type { BuildingConditions, ConditionDetail, ConditionResult } from "../types";
+import type { BuildingConditions, ConditionDetail, ConditionResult, ViciCondition } from "../types";
 
 function createCondition(label: string, current: number, required: number): ConditionDetail {
   return { label, current, required, met: current >= required };
@@ -49,6 +51,17 @@ export function getBuildingConditions(
     const label = minLevel > 1 ? `${name} (úr. ${minLevel}+)` : name;
     return createCondition(label, countMatchingBuildings(buildings, key, minLevel), count);
   });
+}
+
+export function getViciConditions(
+  required: ViciCondition | undefined,
+  settlements: Settlement[],
+  label: string
+): ConditionDetail[] {
+  if (!required) return [];
+  const { count, minLevel = 1 } = required;
+  const fullLabel = minLevel > 1 ? `${label} (úr. ${minLevel}+)` : label;
+  return [createCondition(fullLabel, countVici(settlements, minLevel), count)];
 }
 
 export function getAgeCountConditions(

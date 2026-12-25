@@ -4,7 +4,10 @@ import { createContext, useCallback, useContext, useMemo } from "react";
 import { useLocalStorage } from "@/core/hooks/useLocalStorage";
 import * as buildings from "@/core/state/buildings";
 import { applyResourceDelta, createNewGame } from "@/core/state/gameState";
+import * as map from "@/core/state/map";
 import * as messages from "@/core/state/messages";
+import * as military from "@/core/state/military";
+import * as militaryActions from "@/core/state/militaryActions";
 import * as minigames from "@/core/state/minigames";
 import * as player from "@/core/state/player";
 import * as quests from "@/core/state/quests";
@@ -12,6 +15,7 @@ import * as satisfaction from "@/core/state/satisfaction";
 import * as settlements from "@/core/state/settlements";
 import { normalizeGameState } from "@/core/state/stateHelpers";
 import * as trading from "@/core/state/trading";
+import * as vici from "@/core/state/vici";
 import type { GameState, Settlement } from "@/core/types/game";
 import type { SaveSlotId } from "@/features/saves/types";
 import {
@@ -55,6 +59,27 @@ function createActions(update: (transition: (state: GameState) => GameState) => 
 
     updateSatisfaction: action(satisfaction.updateSatisfaction),
     migratePopulation: action(satisfaction.migratePopulation),
+
+    updateMilitary: action(military.updateMilitary),
+    repairBuilding: action(militaryActions.repairBuilding),
+    startExpedition: action(militaryActions.startExpedition),
+    setPatrolShare: action(militaryActions.setPatrolShare),
+    toggleRecruitPaused: action(militaryActions.toggleRecruitPaused),
+    setMobilization: action(militaryActions.setMobilization),
+    startCampMission: action(militaryActions.startCampMission),
+    sendGarrison: action(militaryActions.sendGarrison),
+    recallGarrison: action(militaryActions.recallGarrison),
+    reinforceGarrison: action(militaryActions.reinforceGarrison),
+    celebrateTriumph: action(militaryActions.celebrateTriumph),
+
+    moveSettlement: action(map.moveSettlement),
+    buildRoad: action(map.buildRoad),
+    completeRoads: action(map.completeRoads),
+
+    foundVicus: action(vici.foundVicus),
+    upgradeVicus: action(vici.upgradeVicus),
+    demolishVicus: action(vici.demolishVicus),
+    completeVici: action(vici.completeVici),
 
     activateQuest: action(quests.activateQuest),
     completeQuest: action(quests.completeQuest),

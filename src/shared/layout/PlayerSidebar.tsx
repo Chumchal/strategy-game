@@ -7,6 +7,7 @@ import { BuildingsSidebarSection } from "@/features/buildings/components/sidebar
 import { EventLogPanel } from "@/features/events/components/EventLogPanel";
 import { MessageDialog } from "@/features/events/components/MessageDialog";
 import { useOpenMessage } from "@/features/events/hooks/useOpenMessage";
+import { MilitaryPanel } from "@/features/military";
 import { QuestPanel } from "@/features/quests/components/QuestPanel";
 import { SettlementsSidebarSection } from "@/features/settlements/components/SettlementsSidebarSection";
 import { getMarketLevel, TradingIcons } from "@/features/trading";
@@ -60,11 +61,12 @@ export function PlayerSidebar() {
         />
       )}
 
-      {/* Flyout panely vedle sidebaru */}
+      {/* Flyout panely vedle sidebaru, Vojsko jako dialogové okno */}
       {activePanel === "messages" && (
         <EventLogPanel onClose={() => setActivePanel(null)} onOpenMessage={setOpenMessageId} />
       )}
       {activePanel === "quests" && <QuestPanel onClose={() => setActivePanel(null)} />}
+      {activePanel === "military" && <MilitaryPanel onClose={() => setActivePanel(null)} />}
     </>
   );
 }

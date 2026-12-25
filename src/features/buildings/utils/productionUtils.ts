@@ -1,14 +1,23 @@
 import gameDefaults from "@/config/gameDefaults.json";
+import { MOBILIZATION } from "@/config/military";
 import type { Population, ProductionMultipliers, Settlement } from "@/core/types/game";
 import { getAdjacencyBonus } from "@/features/grids/utils/adjacencyUtils";
 import { getBuildingSatisfactionEffect } from "@/features/satisfaction/utils/satisfactionEffects";
+import { getViciBonus } from "@/features/vici/utils/vicusBonusUtils";
 import { getBuildingConfig, getLevelConfig } from "./configUtils";
 
-// Základ sídla plus bonusy budov upravené sousedstvím a spokojeností lidí
+// Násobič produkce sídla podle mobilizace plebejců (0.6 = −40 %)
+export function getMobilizationFactor(settlement: Settlement): number {
+  const share = settlement.military.mobilization ?? 0;
+  return Math.max(0, 1 - share * MOBILIZATION.productionPenaltyRatio);
+}
+
+// Základ sídla plus bonusy budov upravené sousedstvím a spokojeností lidí, snížené mobilizací
+// a zvýšené přínosem vici
 export function getEffectiveMultipliers(settlement: Settlement): ProductionMultipliers {
   const result = { ...settlement.productionMultipliers };
   for (const building of settlement.buildings) {
-    if (building.paused) continue;
+    if (building.paused || building.damaged) continue;
     const config = getBuildingConfig(building.buildingKey);
     if (!config) continue;
     const levelConfig = getLevelConfig(config, building.level);
@@ -21,6 +30,10 @@ export function getEffectiveMultipliers(settlement: Settlement): ProductionMulti
       const value = typeof bonus === "number" ? bonus : (bonus[resource] ?? 0);
       result[resource] = (result[resource] ?? 1) + value * factor;
     }
+  }
+  const mobilization = getMobilizationFactor(settlement);
+  for (const key of Object.keys(result) as (keyof ProductionMultipliers)[]) {
+    result[key] = (result[key] ?? 1) * mobilization * (1 + getViciBonus(settlement, key));
   }
   return result;
 }

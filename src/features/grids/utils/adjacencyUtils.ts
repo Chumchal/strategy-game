@@ -68,7 +68,7 @@ function getEffectsOnSpot(
   spot: GridSpot
 ): NeighborEffect[] {
   return getNeighbors(buildings, spot)
-    .filter((b) => !b.paused)
+    .filter((b) => !b.paused && !b.damaged)
     .map((b) => ({
       buildingKey: b.buildingKey,
       effect: getRuleEffect(buildingKey, b.buildingKey),

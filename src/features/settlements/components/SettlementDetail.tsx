@@ -6,6 +6,7 @@ import { useLocalStorage } from "@/core/hooks/useLocalStorage";
 import { BuildingsCardPanel } from "@/features/buildings/components/card/BuildingsCardPanel";
 import { BuildingsGridPanel } from "@/features/buildings/components/grid/BuildingsGridPanel";
 import { BuildingsViewToggle } from "@/features/buildings/components/BuildingsViewToggle";
+import { ThreatBanner } from "@/features/military";
 import { CityGridPanel } from "@/features/cityCenter/components/CityGridPanel";
 import { GridToggle } from "@/features/settlements/components/GridToggle";
 import type { GridView } from "@/features/settlements/components/GridToggle";
@@ -58,6 +59,7 @@ export function SettlementDetail() {
         )}
         <SettlementPanel />
       </div>
+      <ThreatBanner settlement={selectedSettlement} />
       {/* Budovy – scrollovatelná oblast */}
       <div
         className="flex-1 overflow-y-auto px-0 pt-0 pb-0 [&::-webkit-scrollbar]:hidden"

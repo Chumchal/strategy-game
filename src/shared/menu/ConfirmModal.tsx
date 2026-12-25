@@ -5,11 +5,17 @@ import { Button } from "@/shared/ui/Button";
 
 interface ConfirmModalProps {
   message: string;
+  confirmLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export function ConfirmModal({ message, onConfirm, onCancel }: ConfirmModalProps) {
+export function ConfirmModal({
+  message,
+  confirmLabel = "Ano, začít znovu",
+  onConfirm,
+  onCancel,
+}: ConfirmModalProps) {
   useEscapeKey(onCancel);
 
   return (
@@ -23,7 +29,7 @@ export function ConfirmModal({ message, onConfirm, onCancel }: ConfirmModalProps
         <p className="text-roman-stone text-center text-lg">{message}</p>
         <div className="flex flex-col gap-3">
           <Button variant="primary" onClick={onConfirm}>
-            {"Ano, začít znovu"}
+            {confirmLabel}
           </Button>
           <Button variant="secondary" onClick={onCancel}>
             {"Zrušit"}

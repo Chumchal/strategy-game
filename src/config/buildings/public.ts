@@ -19,6 +19,7 @@ export default {
       },
       {
         level: 2,
+        settlementRequires: [{ buildingKey: "dum", minCount: 2, minLevel: 1 }],
         multiplierBonus: { vliv: 0.4, jidlo: 0.2 },
         cost: { drevo: 30, kamen: 25, zelezo: 10 },
         operatingCost: { drevo: 2, kamen: 1 },
@@ -257,7 +258,7 @@ export default {
   lazne: {
     name: "Lázně",
     allowedGrids: ["main", "city"],
-    requires: [["studna", "fontana"], "radnice", "centrum", ["dum", "insula"], "trznice"],
+    requires: [["studna", "fontana"], "radnice", "cityCenter", ["dum", "insula"], "trznice"],
     description: "Veřejné lázně zvyšují vliv a přilákají nové obyvatele.",
     maxPerSettlementByAge: { Město: 1, Provincie: 2, Říše: 2 },
     affects: ["vliv"],

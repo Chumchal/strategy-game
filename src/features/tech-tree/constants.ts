@@ -18,6 +18,7 @@ export const CATEGORY_ACCENT: Record<BuildingCategory, string> = {
   production: "bg-stone-400",
   housing: "bg-blue-500",
   public: "bg-yellow-500",
+  military: "bg-red-600",
 };
 
 // Rámeček karty
@@ -26,6 +27,7 @@ export const CATEGORY_BORDER: Record<BuildingCategory, string> = {
   production: "border-stone-600/50",
   housing: "border-blue-700/50",
   public: "border-yellow-700/50",
+  military: "border-red-800/50",
 };
 
 // Text kategorie v badgi
@@ -34,6 +36,7 @@ export const CATEGORY_TEXT: Record<BuildingCategory, string> = {
   production: "text-stone-300",
   housing: "text-blue-400",
   public: "text-yellow-400",
+  military: "text-red-400",
 };
 
 // Aktivní stav filtrovacího tlačítka
@@ -42,6 +45,7 @@ export const CATEGORY_FILTER_ACTIVE: Record<BuildingCategory, string> = {
   production: "border-stone-400 bg-stone-400/20 text-stone-200",
   housing: "border-blue-500 bg-blue-500/20 text-blue-300",
   public: "border-yellow-500 bg-yellow-500/20 text-yellow-300",
+  military: "border-red-600 bg-red-600/20 text-red-300",
 };
 
 export const AGE_SUBTITLES: Record<string, string> = {

@@ -6,7 +6,8 @@ import { RadioGroup } from "@/shared/ui/RadioGroup";
 import { Slider } from "@/shared/ui/Slider";
 import { ToggleSwitch } from "@/shared/ui/ToggleSwitch";
 import { Button } from "@/shared/ui/Button";
-import type { GameSpeed } from "@/core/types/settings";
+import { ATTACK_LEVELS } from "@/config/military";
+import type { AttackLevel, GameSpeed } from "@/core/types/settings";
 
 const SPEED_OPTIONS: { label: string; value: GameSpeed }[] = [
   { label: "1x", value: 1 },
@@ -14,12 +15,19 @@ const SPEED_OPTIONS: { label: string; value: GameSpeed }[] = [
   { label: "3x", value: 3 },
 ];
 
+const ATTACK_LEVEL_ORDER: AttackLevel[] = ["off", "low", "normal", "high"];
+const ATTACK_OPTIONS = ATTACK_LEVEL_ORDER.map((value) => ({
+  label: ATTACK_LEVELS[value].label,
+  value,
+}));
+
 interface SettingsPanelProps {
   onClose: () => void;
 }
 
 export function SettingsPanel({ onClose }: SettingsPanelProps) {
   const { settings, updateSettings } = useSettings();
+  const attackLevel = settings.attackLevel ?? (settings.attacksDisabled ? "off" : "normal");
 
   useEscapeKey(onClose);
 
@@ -78,6 +86,27 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
           checked={settings.theme === "light"}
           onChange={(checked) => updateSettings({ theme: checked ? "light" : "dark" })}
         />
+
+        <div className="flex flex-col gap-1">
+          <RadioGroup
+            label="Útoky na sídla"
+            options={ATTACK_OPTIONS}
+            value={attackLevel}
+            onChange={(v) => updateSettings({ attackLevel: v })}
+          />
+          <p className="text-roman-stone/50 text-xs">{ATTACK_LEVELS[attackLevel].description}</p>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <ToggleSwitch
+            label={"Přesouvání sídel"}
+            checked={settings.settlementMovingEnabled ?? false}
+            onChange={(checked) => updateSettings({ settlementMovingEnabled: checked })}
+          />
+          <p className="text-roman-stone/50 text-xs">
+            Založená sídla půjde na mapě zdarma přesunout; cesty, které do nich vedou, zaniknou.
+          </p>
+        </div>
 
         <div className="mt-2 flex justify-center">
           <Button variant="secondary" onClick={onClose}>

@@ -1,8 +1,10 @@
 import { CirclePause, CirclePlay } from "lucide-react";
+import { useGame } from "@/core/contexts/GameContext";
 import type { Construction, SettlementBuilding } from "@/core/types/game";
 import { UpgradeBlockedReasons } from "@/features/buildings/components/UpgradeBlockedReasons";
 import { getUpgradeTitle } from "@/features/buildings/utils/buildingLabels";
 import type { UpgradeStatus } from "@/features/buildings/utils/buildingUtils";
+import { RepairButton } from "@/features/military";
 import { ConstructionProgress } from "@/features/construction/components/ConstructionProgress";
 import { BuildingDemolishIconBtn } from "./BuildingDemolishIconBtn";
 
@@ -30,6 +32,7 @@ export function BuildingInstanceRow({
   onDemolish,
   onTogglePaused,
 }: BuildingInstanceRowProps) {
+  const { selectedSettlement } = useGame();
   const { nextLevel, isMaxAbsolute, isMaxForAge, requiresMet, settlementRequiresMet } = status;
   const isUpgradeOffered = !isMaxAbsolute && !isMaxForAge && !upgradeConstruction;
 
@@ -45,7 +48,15 @@ export function BuildingInstanceRow({
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-1">
         <div className="flex items-center gap-1.5">
-          <span className="text-roman-stone/80 text-xs">Úr. {building.level}</span>
+          <span
+            className={`text-xs ${building.damaged ? "text-red-400" : "text-roman-stone/80"}`}
+            title={building.damaged ? "Poškozeno při útoku" : undefined}
+          >
+            Úr. {building.level}
+          </span>
+          {selectedSettlement && (
+            <RepairButton settlementId={selectedSettlement.id} building={building} />
+          )}
           <button
             onClick={onTogglePaused}
             className={`transition-colors ${building.paused ? "text-amber-400/80 hover:text-amber-300" : "text-roman-stone/35 hover:text-amber-400/70"}`}
@@ -78,7 +89,10 @@ export function BuildingInstanceRow({
         <UpgradeBlockedReasons status={status} settlementBuildings={settlementBuildings} />
       )}
       {upgradeConstruction && (
-        <ConstructionProgress construction={upgradeConstruction} label={`→ Lv.${nextLevel}`} />
+        <ConstructionProgress
+          construction={upgradeConstruction}
+          label={upgradeConstruction.type === "repair" ? "Oprava" : `→ Lv.${nextLevel}`}
+        />
       )}
     </div>
   );

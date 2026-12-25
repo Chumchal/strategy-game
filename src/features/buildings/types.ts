@@ -3,7 +3,7 @@ import type { RawBuildingConfig, RawBuildingLevelConfig } from "@/config/buildin
 
 export type { SettlementBuildingRequirement } from "@/config/buildings/types";
 
-export type BuildingCategory = "food" | "production" | "housing" | "public";
+export type BuildingCategory = "food" | "production" | "housing" | "public" | "military";
 
 export type BuildingRequires = (string | string[])[];
 

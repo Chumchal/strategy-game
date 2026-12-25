@@ -120,7 +120,7 @@ export default {
   },
   pekarna: {
     name: "Pekárna",
-    requires: ["mlyn", "centrum"],
+    requires: ["mlyn", "cityCenter"],
     description: "Zvyšuje produkci jídla",
     maxPerSettlementByAge: { Město: 2, Provincie: 3, Říše: 4 },
     affects: ["jidlo"],

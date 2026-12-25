@@ -23,6 +23,7 @@ import type {
 } from "@/features/buildings/utils/buildingUtils";
 import { ConstructionProgress } from "@/features/construction/components/ConstructionProgress";
 import {
+  getInstanceConstruction,
   getMaxConcurrentSlots,
   getSettlementConstructions,
 } from "@/features/construction/utils/constructionUtils";
@@ -96,9 +97,7 @@ export function BuildingUpgradeSection({
   const maxSlots = getMaxConcurrentSlots(settlement.age);
   const available = getAvailableWorkers(settlement, constructions);
 
-  const upgradeConstruction = constructions.find(
-    (c) => c.type === "upgrade" && c.buildingInstanceId === building.id
-  );
+  const upgradeConstruction = getInstanceConstruction(constructions, building.id);
   const status = getUpgradeStatus({
     building,
     config,
@@ -115,7 +114,7 @@ export function BuildingUpgradeSection({
     return (
       <ConstructionProgress
         construction={upgradeConstruction}
-        label={`→ Úr. ${status.nextLevel}`}
+        label={upgradeConstruction.type === "repair" ? "Oprava" : `→ Úr. ${status.nextLevel}`}
       />
     );
   }

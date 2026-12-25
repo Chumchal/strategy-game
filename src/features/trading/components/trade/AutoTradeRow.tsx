@@ -5,7 +5,9 @@ import type { GameState } from "@/core/types/game";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 import { TRADING_CONFIG } from "../../config/tradingConfig";
 import type { BasicTradeKey } from "../../config/tradingConfig";
+import { getAgreementTradeBonus } from "@/features/military/utils/tradeBonusUtils";
 import { getTradeDirection } from "../../hooks/useTradeAmount";
+import { getTradeExchange } from "../../utils/tradeAgreementUtils";
 import { TradeSlider } from "../TradeSlider";
 import { TradeRowHeader } from "./TradeRowHeader";
 
@@ -21,7 +23,7 @@ interface AutoTradeRowProps {
 export function AutoTradeRow({ resourceKey, gameState }: AutoTradeRowProps) {
   const { setTradeAgreement } = useGame();
   const { resources, tradeAgreements } = gameState;
-  const exchange = TRADING_CONFIG.basicTrades[resourceKey];
+  const exchange = getTradeExchange(resourceKey, getAgreementTradeBonus(gameState.settlements));
 
   const rate = tradeAgreements?.[resourceKey] ?? 0;
   const direction = getTradeDirection(rate);

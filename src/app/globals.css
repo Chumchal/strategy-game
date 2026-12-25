@@ -58,6 +58,18 @@ body {
   to   { clip-path: inset(0 0% 0 0); }
 }
 
+/* Pochod nepřítele po šipce útoku na mapě */
+@utility animate-map-march {
+  animation: map-march 1s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes map-march {
+  to { stroke-dashoffset: -24; }
+}
+
 /* Bidirectional trade slider */
 .trade-slider {
   -webkit-appearance: none;

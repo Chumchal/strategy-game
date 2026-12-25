@@ -1,3 +1,5 @@
+import type { TerrainKey } from "@/config/map";
+
 export type ResourceKey = "jidlo" | "drevo" | "kamen" | "zelezo" | "stribro" | "zlato" | "vliv";
 export type Age = "Osada" | "Vesnice" | "Město" | "Provincie" | "Říše";
 export type PlayerAge = "Tribun" | "Prétor" | "Konzul" | "Prokonzul" | "Imperátor";
@@ -56,6 +58,154 @@ export interface Population {
 
 export type PopulationClass = keyof Population;
 
+// ---- Vojsko ----
+
+export const UNIT_KEYS = [
+  "strazci",
+  "auxilia",
+  "lucistnici",
+  "legionari",
+  "jezdci",
+  "pretoriani",
+] as const;
+export type UnitKey = (typeof UNIT_KEYS)[number];
+export type Army = Record<UnitKey, number>;
+
+export type ThreatKind = "bandits" | "barbarians" | "revolt";
+
+// Ohlášený útok na sídlo; čas běží v herních sekundách (násobí se rychlostí hry)
+export interface Threat {
+  kind: ThreatKind;
+  strength: number;
+  secondsLeft: number;
+  // Délka varování, pro ukazatel průběhu
+  warningSeconds: number;
+  // Tábor banditů, ze kterého útok vyšel
+  campId?: string;
+}
+
+export type ExpeditionId = "caravan" | "campaign" | "fortress";
+
+// Akce oddílu proti táborům banditů: útok, průzkum tábora jezdci, průzkum okolí sídla
+export type CampMissionKind = "raid" | "recon" | "survey";
+
+// Oddíl vyslaný z sídla k táboru nebo na průzkum okolí; jednotky nebrání sídlo
+export interface CampMission {
+  kind: CampMissionKind;
+  // Cílový tábor; u průzkumu okolí chybí
+  campId?: string;
+  // Cílové pole, pro kreslení cesty i po zániku tábora
+  target?: HexCoord;
+  units: Army;
+  secondsLeft: number;
+  duration: number;
+  // Oddíl už dorazil k cíli a akci vyhodnotil; teď se vrací
+  resolved?: boolean;
+}
+
+// Tábor banditů na mapě, odkud vycházejí útoky na okolní sídla
+export interface BanditCamp {
+  id: string;
+  position: HexCoord;
+  // Skutečná síla; hráč ji zná jen z průzkumu jezdců
+  strength: number;
+  // Nejvyšší síla, ke které tábor časem doroste
+  maxStrength: number;
+  // Uloupené suroviny, které vrátí zničení tábora
+  loot: ResourceAmounts;
+  // Skrytý tábor se na mapě nekreslí, dokud ho neodhalí průzkum nebo útok
+  hidden: boolean;
+  // Síla zjištěná jezdci a kdy (ISO čas)
+  scouted?: { strength: number; at: string };
+  // Jméno vůdce, u doupěte vůdce banditů
+  leader?: string;
+}
+
+// Co sídlo trápí kvůli táborům v okolí; počítá vojenská smyčka
+export interface Harassment {
+  // Tábory v dosahu obtěžování, i skryté
+  camps: number;
+  // Id vici sídla, které leží těsně u tábora
+  vici: string[];
+}
+
+// Oddíl vyslaný na výpravu; jednotky zůstávají v army, ale nebrání sídlo
+export interface Expedition {
+  id: ExpeditionId;
+  units: Army;
+  secondsLeft: number;
+  duration: number;
+}
+
+// Posádka vyslaná do jiného sídla; jednotky zůstávají v army domovského sídla
+export interface Garrison {
+  id: string;
+  hostId: string;
+  units: Army;
+  // Herní sekundy cesty tam (nebo zpět, když returning)
+  travelLeft: number;
+  // Délka celé cesty pro polohu na mapě; ve starších uloženích chybí
+  travelTotal?: number;
+  returning: boolean;
+  // Posily na cestě k posádce s tímto id; po příchodu se k ní připojí
+  reinforces?: string;
+}
+
+// Vojenský stav sídla
+export interface SettlementMilitary {
+  // Jednotky, které sídlo má; počítají se odděleně od obyvatel
+  army: Army;
+  // Rozpracovaný nábor podle jednotky (0–1)
+  recruitProgress: Partial<Record<UnitKey, number>>;
+  // Jednotky, jejichž nábor hráč pozastavil; ve starších uloženích chybí
+  recruitPaused?: Partial<Record<UnitKey, boolean>>;
+  // Mobilizovaný podíl plebejců sídla (0–1); ve starších uloženích chybí
+  mobilization?: number;
+  // Rozpracovaná dezerce kvůli nevyplacenému žoldu
+  desertProgress: number;
+  // Bezpečnost sídla 0–100
+  security: number;
+  // Herní sekundy do ohlášení dalšího útoku; null = ještě nenaplánováno
+  nextThreatIn: number | null;
+  // Počet útoků, které sídlo zažilo; první útok je slabší
+  attacks: number;
+  threat?: Threat;
+  // Podíl jednotek doma, které hlídkují v okolí (0–1)
+  patrolShare: number;
+  expedition?: Expedition;
+  // Oddíl u tábora banditů nebo na průzkumu okolí; ve starších uloženích chybí
+  mission?: CampMission;
+  // Obtěžování tábory v okolí; ve starších uloženích chybí
+  harassment?: Harassment;
+  // Herní sekundy, než lze výpravu daného druhu zopakovat
+  expeditionCooldowns: Partial<Record<ExpeditionId, number>>;
+  // Posádky sídla v jiných sídlech, do každého nejvýš jedna
+  garrisons: Garrison[];
+  // Jediná posádka ze starších uložení; normalizace ji převede do `garrisons`
+  garrison?: Omit<Garrison, "id">;
+  // Herní sekundy, po které otroci strádají; záporná hodnota = klid po povstání
+  revoltPressure: number;
+  // Zbývající herní sekundy oslav triumfu a do možnosti dalšího
+  triumphSeconds: number;
+  triumphCooldown: number;
+}
+
+// Vojenské statistiky celé hry
+export interface MilitaryStats {
+  battlesWon: number;
+  battlesLost: number;
+  // Úspěšné výpravy
+  expeditionsDone: number;
+  // Zničené tábory banditů a dopadení vůdci; ve starších uloženích chybí
+  campsDestroyed?: number;
+  leadersDefeated?: number;
+  barbariansRepelled: number;
+  revoltsSuppressed: number;
+  // Body slávy k utracení za triumf
+  gloria: number;
+  triumphs: number;
+}
+
 export interface SettlementBuilding {
   id: string;
   buildingKey: string;
@@ -63,6 +213,8 @@ export interface SettlementBuilding {
   gridPosition?: number;
   gridId?: GridId;
   paused?: boolean;
+  // Poškozená útokem: nevyrábí a neplní potřeby, dokud ji hráč neopraví
+  damaged?: boolean;
 }
 
 export interface Construction {
@@ -70,7 +222,8 @@ export interface Construction {
   settlementId: string;
   buildingKey: string;
   buildingInstanceId?: string;
-  type: "build" | "upgrade";
+  // Oprava (`repair`) se týká postavené budovy poškozené útokem
+  type: "build" | "upgrade" | "repair";
   startedAt: string;
   duration: number;
   gridPosition?: number;
@@ -92,6 +245,9 @@ export interface Settlement {
   departed: Population;
   // Zda hráč už dostal zprávu o probíhajících nepokojích
   unrestReported: boolean;
+  military: SettlementMilitary;
+  // Malé závislé osady na mapě; chybí, dokud sídlo žádnou nezaložilo
+  vici?: Vicus[];
 }
 
 export interface QuestProgress {
@@ -133,6 +289,49 @@ export interface MinigamesState {
   session?: MinigameSession;
 }
 
+// ---- Mapa ----
+
+// Osové souřadnice šestiúhelníkového pole; střed mapy je 0,0
+export interface HexCoord {
+  q: number;
+  r: number;
+}
+
+// Cesta mezi dvěma sídly
+export interface MapRoad {
+  id: string;
+  fromId: string;
+  toId: string;
+  // Pole trasy včetně obou sídel
+  path: HexCoord[];
+  // Dokončená úroveň; 0 = nová cesta, která se teprve staví
+  level: number;
+  // Probíhající stavba nebo vylepšení, doba v sekundách reálného času
+  construction?: { targetLevel: number; startedAt: string; duration: number };
+}
+
+// Malá osada závislá na sídle, která zvyšuje produkci jedné suroviny
+export interface Vicus {
+  id: string;
+  position: HexCoord;
+  // Terén pole určuje druh vicu a zvyšovanou surovinu
+  terrain: TerrainKey;
+  // Zda stojí na bohatém nalezišti
+  rich: boolean;
+  // Dokončená úroveň; 0 = nový vicus, který se teprve staví
+  level: number;
+  // Probíhající stavba nebo vylepšení, doba v sekundách reálného času
+  construction?: { targetLevel: number; startedAt: string; duration: number };
+}
+
+// Mapa říše; terén se neukládá, počítá se ze seedu
+export interface MapState {
+  seed: number;
+  // Polohy sídel podle jejich id
+  positions: Record<string, HexCoord>;
+  roads: MapRoad[];
+}
+
 export interface GameState {
   playerName: string;
   age: PlayerAge;
@@ -144,6 +343,17 @@ export interface GameState {
   debt?: number;
   tradeAgreements?: Partial<Record<ResourceKey, number>>;
   minigames?: MinigamesState;
+  militaryStats?: MilitaryStats;
+  // Ve starších uloženích chybí, doplní ji normalizace
+  map?: MapState;
+  // Herní sekundy do dalšího barbarského nájezdu; null = žádné sídlo ještě není ohrožené
+  nextBarbariansIn?: number | null;
+  // Tábory banditů na mapě; ve starších uloženích chybí
+  banditCamps?: BanditCamp[];
+  // Herní sekundy do vzniku dalšího tábora banditů; chybí = ještě nenaplánováno
+  nextCampIn?: number;
+  // Zda hráč už dostal zprávu o nevyplaceném žoldu
+  unpaidReported?: boolean;
   selectedSettlementId: string | null;
   createdAt: string;
   lastSavedAt: string;

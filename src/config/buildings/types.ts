@@ -1,4 +1,4 @@
-import type { ResourceKey, Age, PlayerAge } from "@/core/types/game";
+import type { ResourceKey, Age, PlayerAge, UnitKey } from "@/core/types/game";
 
 export type SettlementBuildingRequirement = {
   buildingKey: string;
@@ -12,6 +12,28 @@ export type RawWorkerRequirement = {
   patricijove: number;
 };
 
+// Vojenské účinky úrovně budovy; hodnoty jsou celkové pro danou úroveň, ne přírůstky
+export type MilitaryLevelEffects = {
+  // Kapacita jednotek
+  garrison?: Partial<Record<UnitKey, number>>;
+  // Bonus k obraně sídla (0.1 = +10 %); u hradeb se bere jen nejvyšší
+  defenseBonus?: number;
+  // Bonus k síle všech jednotek
+  unitStrengthBonus?: number;
+  // Herní sekundy varování navíc
+  warningBonus?: number;
+  // Body bezpečnosti navíc
+  securityBonus?: number;
+  // Snížení ztrát jednotek (0.25 = o 25 %)
+  lossReduction?: number;
+  // Zrychlení náboru (1 = dvakrát rychleji)
+  recruitSpeedBonus?: number;
+  // Bonus k obraně jen proti barbarům
+  barbarianDefenseBonus?: number;
+  // Zpomalení odpočtu barbarských nájezdů (0.5 = o polovinu delší přestávky)
+  barbarianDelay?: number;
+};
+
 export type RawBuildingLevelConfig = {
   level: number;
   multiplierBonus: number | Partial<Record<ResourceKey, number>>;
@@ -22,6 +44,7 @@ export type RawBuildingLevelConfig = {
   requires?: (string | string[])[];
   settlementRequires?: SettlementBuildingRequirement[];
   minPlayerAge?: PlayerAge;
+  military?: MilitaryLevelEffects;
 };
 
 export type RawBuildingConfig = {
@@ -39,6 +62,8 @@ export type RawBuildingConfig = {
   buildTimeMultiplier?: number;
   allowedGrids?: ("main" | "city")[];
   minPlayerAge?: PlayerAge;
+  // Opevnění: z více opevnění se počítá jen nejvyšší defenseBonus
+  isWall?: boolean;
 };
 
 export type RawBuildingMap = Record<string, RawBuildingConfig>;

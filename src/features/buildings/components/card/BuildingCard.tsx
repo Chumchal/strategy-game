@@ -14,6 +14,7 @@ import type {
   WorkerRequirement,
 } from "@/features/buildings/utils/buildingUtils";
 import { ConstructionProgress } from "@/features/construction/components/ConstructionProgress";
+import { getInstanceConstruction } from "@/features/construction/utils/constructionUtils";
 import { OperatingCostsBadge } from "@/features/operatingCosts";
 import { ResourceBadges } from "@/shared/ui/ResourceBadges";
 import { BuildButton } from "./BuildButton";
@@ -153,9 +154,7 @@ export function BuildingCard({
       {/* Pravá sekce – upgrade existujících instancí */}
       <div className="border-roman-stone-dark/40 flex w-40 shrink-0 flex-col gap-2 border-l p-3">
         {instances.map((building) => {
-          const upgradeConstruction = activeConstructions.find(
-            (c) => c.type === "upgrade" && c.buildingInstanceId === building.id
-          );
+          const upgradeConstruction = getInstanceConstruction(activeConstructions, building.id);
           const status = getUpgradeStatus({
             building,
             config,

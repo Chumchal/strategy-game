@@ -11,6 +11,7 @@ import {
 import { useGame } from "@/core/contexts/GameContext";
 import type { GridId, Settlement, SettlementBuilding } from "@/core/types/game";
 import type { BuildingConfigEntry } from "@/features/buildings/utils/buildingUtils";
+import { RepairButton } from "@/features/military";
 import { isBuildingAllowedInGrid } from "@/features/grids/utils/gridCellUtils";
 import { ActionButton } from "./ActionButton";
 import { DemolishButton } from "./DemolishButton";
@@ -49,6 +50,7 @@ export function BuildingActions({
 
   return (
     <div className="flex flex-col justify-start gap-3.5">
+      <RepairButton settlementId={settlement.id} building={building} size="large" />
       <ActionButton
         icon={building.paused ? CirclePlay : CirclePause}
         title={building.paused ? "Obnovit" : "Pozastavit"}

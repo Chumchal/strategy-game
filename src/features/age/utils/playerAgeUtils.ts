@@ -7,6 +7,7 @@ import {
   getBuildingConditions,
   getPopulationConditions,
   getResourceConditions,
+  getViciConditions,
   toConditionResult,
 } from "./conditionUtils";
 
@@ -41,5 +42,6 @@ export function checkPlayerAgeRequirements(
       req.buildings,
       settlements.flatMap((s) => s.buildings)
     ),
+    ...getViciConditions(req.vici, settlements, "Vici všech sídel"),
   ]);
 }

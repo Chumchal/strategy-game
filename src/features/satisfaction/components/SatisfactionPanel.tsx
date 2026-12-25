@@ -5,6 +5,7 @@ import type { GameState, Settlement } from "@/core/types/game";
 import { POPULATION_CLASSES } from "@/core/utils/population";
 import { POPULATION_LABELS } from "@/shared/constants/labels";
 import { formatPercentChange, formatWholeNumber } from "@/shared/utils/format";
+import { getTriumphSatisfactionBonus } from "@/features/military/utils/triumphUtils";
 import { getSatisfactionEffect } from "../utils/satisfactionEffects";
 import {
   getFoodFulfilment,
@@ -23,11 +24,11 @@ function getTrend(satisfaction: number, target: number): keyof typeof TREND_LABE
   return target > satisfaction ? "up" : "down";
 }
 
-// Nesplněná potřeba je červeně, u jídla se místo počtu lidí ukazují procenta
+// Nesplněná potřeba je červeně, u jídla a bezpečí se místo počtu lidí ukazují procenta
 function NeedChip({ need }: { need: NeedStatus }) {
   const isMet = need.fulfilment >= 1;
   const value =
-    need.key === "jidlo"
+    need.key === "jidlo" || need.key === "bezpeci"
       ? `${Math.floor(need.fulfilment * 100)} %`
       : `${need.capacity}/${need.demand}`;
 
@@ -50,7 +51,8 @@ interface SatisfactionPanelProps {
 // Spokojenost tříd, jejich potřeby a rady, jak splnit ty chybějící
 export function SatisfactionPanel({ settlement, gameState }: SatisfactionPanelProps) {
   const needs = getNeedStatuses(settlement, getFoodFulfilment(gameState));
-  const target = getTargetSatisfaction(needs);
+  const triumphBonus = getTriumphSatisfactionBonus(settlement);
+  const target = getTargetSatisfaction(needs, triumphBonus);
   const classes = POPULATION_CLASSES.filter(
     (cls) => settlement.population[cls] + settlement.departed[cls] > 0
   );
@@ -59,6 +61,9 @@ export function SatisfactionPanel({ settlement, gameState }: SatisfactionPanelPr
   return (
     <div className="bg-roman-dark-lighter border-roman-stone-dark/40 flex flex-col gap-3 border p-4">
       <h3 className="text-roman-stone text-xs tracking-wider uppercase">Spokojenost</h3>
+      {triumphBonus > 0 && (
+        <p className="text-roman-gold text-xs">Oslavy triumfu: spokojenost +{triumphBonus}</p>
+      )}
 
       {/* Třídy */}
       {classes.map((cls) => {

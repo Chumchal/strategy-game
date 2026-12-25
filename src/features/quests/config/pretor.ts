@@ -122,4 +122,26 @@ export const PRETOR_QUESTS: QuestConfig[] = [
       text: "Postav Tři dřevorubce na úrovni 3 a dvě pily na úrovni 2.",
     },
   },
+  {
+    id: "vesnice_voj_1",
+    age: "Prétor",
+    title: "Noční hlídka",
+    description: "Vesnice láká lupiče. Postav strážnici a naverbuj první strážce.",
+    unlockCondition: [{ type: "settlements", age: "Vesnice", count: 1 }],
+    objectives: [{ type: "build", buildingKey: "straznice", minLevel: 1, count: 1 }],
+    reward: { drevo: 200, kamen: 150 },
+    message: {
+      title: "Nový úkol: Noční hlídka",
+      text: "S rostoucím bohatstvím vesnice se v okolí začínají potulovat bandité. Postav strážnici, ať má kdo vesnici bránit. Sílu obrany a bezpečnost sídla uvidíš v panelu Vojsko.",
+    },
+  },
+  {
+    id: "vesnice_voj_2",
+    age: "Prétor",
+    title: "První krev",
+    description: "Odraz útok banditů na své sídlo.",
+    unlockCondition: [{ type: "build", buildingKey: "straznice", minLevel: 1, count: 1 }],
+    objectives: [{ type: "battles_won", count: 1 }],
+    reward: { vliv: 40, zelezo: 50 },
+  },
 ];

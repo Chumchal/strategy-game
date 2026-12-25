@@ -10,6 +10,7 @@ import {
   getMaxPerSettlement,
 } from "@/features/buildings/utils/configUtils";
 import { getSettlementFoodConsumption } from "@/features/buildings/utils/productionUtils";
+import { getArmyFoodConsumption } from "@/features/military/utils/armyUtils";
 import { getSettlementProduction } from "@/features/resources/utils/resourceRateUtils";
 import { getAgreementRate } from "@/features/trading/utils/tradeAgreementUtils";
 
@@ -34,7 +35,7 @@ export function getFoodFulfilment({
 }: Pick<GameState, "resources" | "settlements" | "tradeAgreements">): number {
   if (resources.jidlo > 0) return 1;
   const consumption = settlements.reduce(
-    (sum, s) => sum + getSettlementFoodConsumption(s.population),
+    (sum, s) => sum + getSettlementFoodConsumption(s.population) + getArmyFoodConsumption(s),
     0
   );
   if (consumption === 0) return 1;
@@ -55,11 +56,12 @@ export function getNeedStatuses(settlement: Settlement, foodFulfilment: number):
     const { classes, capacityPerLevel } = NEEDS[key];
     const demand = classes.reduce((sum, cls) => sum + settlement.population[cls], 0);
     const capacity = settlement.buildings
-      .filter((b) => !b.paused)
+      .filter((b) => !b.paused && !b.damaged)
       .reduce((sum, b) => sum + (capacityPerLevel[b.buildingKey] ?? 0) * b.level, 0);
 
     let fulfilment = demand === 0 ? 1 : Math.min(1, capacity / demand);
     if (key === "jidlo") fulfilment = foodFulfilment;
+    if (key === "bezpeci") fulfilment = settlement.military.security / 100;
     return { key, capacity, demand, fulfilment };
   });
 }
@@ -68,8 +70,9 @@ export function isClassNeed(key: NeedKey, cls: PopulationClass): boolean {
   return NEEDS[key].classes.includes(cls);
 }
 
-// Hodnoty 0–100, ke kterým spokojenost tříd směřuje; hlad nejde vyvážit jinými potřebami
-export function getTargetSatisfaction(needs: NeedStatus[]): Population {
+// Hodnoty 0–100, ke kterým spokojenost tříd směřuje; hlad nejde vyvážit jinými potřebami.
+// Bonus (např. z oslav triumfu) se přičte až nakonec.
+export function getTargetSatisfaction(needs: NeedStatus[], bonus = 0): Population {
   return mapPopulation((cls) => {
     const classNeeds = needs.filter(({ key }) => isClassNeed(key, cls));
     const totalWeight = classNeeds.reduce((sum, { key }) => sum + NEEDS[key].weight, 0);
@@ -77,13 +80,14 @@ export function getTargetSatisfaction(needs: NeedStatus[]): Population {
       classNeeds.reduce((sum, { key, fulfilment }) => sum + NEEDS[key].weight * fulfilment, 0) /
       totalWeight;
     const food = classNeeds.find(({ key }) => key === "jidlo")?.fulfilment ?? 1;
-    return 100 * Math.min(average, food);
+    return Math.min(100, 100 * Math.min(average, food) + bonus);
   });
 }
 
 // Rada, čím potřebu v daném věku sídla lépe uspokojit
 export function getNeedAdvice(key: NeedKey, age: Age): string {
   if (key === "jidlo") return "Zvyš produkci jídla";
+  if (key === "bezpeci") return "Posil vojsko a opevnění sídla";
   const names = Object.keys(NEEDS[key].capacityPerLevel)
     .filter((buildingKey) => {
       const config = getBuildingConfig(buildingKey);

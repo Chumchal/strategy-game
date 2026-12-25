@@ -10,6 +10,7 @@ const FILTERS: { value: ActiveCategoryFilter; label: string }[] = [
   { value: "production", label: "Výroba" },
   { value: "housing", label: "Bydlení" },
   { value: "public", label: "Veřejné" },
+  { value: "military", label: "Vojenství" },
 ];
 
 interface CategoryFilterProps {
@@ -19,15 +20,15 @@ interface CategoryFilterProps {
 
 export function CategoryFilter({ active, onChange }: CategoryFilterProps) {
   return (
-    <div className="flex items-center gap-2 px-6 py-2 bg-roman-dark border-b border-roman-stone-dark/40 shrink-0">
-      <span className="text-xs text-roman-stone-dark uppercase tracking-wider mr-1">
+    <div className="bg-roman-dark border-roman-stone-dark/40 flex shrink-0 items-center gap-2 border-b px-6 py-2">
+      <span className="text-roman-stone-dark mr-1 text-xs tracking-wider uppercase">
         Kategorie:
       </span>
       {FILTERS.map(({ value, label }) => (
         <button
           key={value}
           onClick={() => onChange(value)}
-          className={`px-3 py-1 text-xs font-medium border transition-colors ${
+          className={`border px-3 py-1 text-xs font-medium transition-colors ${
             active === value
               ? value === "all"
                 ? "border-roman-gold bg-roman-gold/20 text-roman-gold"

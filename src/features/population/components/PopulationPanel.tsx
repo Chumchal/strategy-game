@@ -10,6 +10,10 @@ interface PopulationPanelProps {
   settlementFoodRate: { production: number; consumption: number };
   employedWorkers: WorkerRequirement;
   departed: Population;
+  // Vojáci se počítají zvlášť, nepracují a nebydlí v obydlích
+  soldiers: number;
+  // Mobilizovaný podíl plebejců (0–1) a jejich počet
+  mobilization: { share: number; count: number };
 }
 
 export function PopulationPanel({
@@ -17,7 +21,10 @@ export function PopulationPanel({
   settlementFoodRate,
   employedWorkers,
   departed,
+  soldiers,
+  mobilization,
 }: PopulationPanelProps) {
+  const mobilizedPercent = Math.round(mobilization.share * 100);
   const foodBalance = settlementFoodRate.production - settlementFoodRate.consumption;
 
   return (
@@ -39,6 +46,26 @@ export function PopulationPanel({
           <span className="text-roman-stone text-sm">Celkem</span>
           <span className="text-roman-gold font-bold">{countPeople(population)}</span>
         </div>
+        {mobilization.share > 0 && (
+          <div
+            className="flex justify-between rounded border border-orange-700/60 bg-orange-950/30 px-2 py-1"
+            title={`Mobilizovaní plebejci brání sídlo, produkce všech surovin je nižší o ${mobilizedPercent} %`}
+          >
+            <span className="text-sm text-orange-300">Mobilizace {mobilizedPercent} %</span>
+            <span className="font-semibold text-orange-300">
+              {mobilization.count}
+              <span className="ml-1 text-xs font-normal text-orange-300/70">
+                (produkce −{mobilizedPercent} %)
+              </span>
+            </span>
+          </div>
+        )}
+        {soldiers > 0 && (
+          <div className="flex justify-between" title="Vojáci se do obyvatel nepočítají">
+            <span className="text-roman-stone/70 text-sm">Vojáci</span>
+            <span className="font-semibold text-red-300/90">{soldiers}</span>
+          </div>
+        )}
         {countPeople(departed) > 0 && (
           <div
             className="flex justify-between"
@@ -56,7 +83,9 @@ export function PopulationPanel({
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-roman-stone/70 text-xs">Spotřeba</span>
+            <span className="text-roman-stone/70 text-xs">
+              Spotřeba{soldiers > 0 ? " (i vojáci)" : ""}
+            </span>
             <span className="text-xs text-red-500/80">
               -{settlementFoodRate.consumption.toFixed(1)}/s
             </span>

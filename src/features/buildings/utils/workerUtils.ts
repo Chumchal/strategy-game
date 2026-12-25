@@ -49,6 +49,8 @@ export function getConstructionReservedWorkers(
         const config = getBuildingConfig(c.buildingKey);
         if (!config) return EMPTY_POPULATION;
         if (c.type === "build") return getEffectiveBuildingWorkers(config, 1);
+        // Oprava nepotřebuje pracovníky navíc
+        if (c.type === "repair") return EMPTY_POPULATION;
         const instance = settlement.buildings.find((b) => b.id === c.buildingInstanceId);
         return instance ? getExtraUpgradeWorkers(config, instance.level) : EMPTY_POPULATION;
       })

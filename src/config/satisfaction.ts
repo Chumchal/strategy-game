@@ -1,6 +1,14 @@
 import type { Age, MessageConfig, PopulationClass } from "@/core/types/game";
 
-export type NeedKey = "jidlo" | "voda" | "vira" | "zbozi" | "hygiena" | "luxus" | "zabava";
+export type NeedKey =
+  | "jidlo"
+  | "voda"
+  | "bezpeci"
+  | "vira"
+  | "zbozi"
+  | "hygiena"
+  | "luxus"
+  | "zabava";
 
 // Potřeba obyvatel; capacityPerLevel = kolik lidí uspokojí jedna úroveň budovy
 export interface NeedConfig {
@@ -14,7 +22,7 @@ export interface NeedConfig {
 const ALL_CLASSES: PopulationClass[] = ["otroci", "plebejci", "patricijove"];
 const FREE_CLASSES: PopulationClass[] = ["plebejci", "patricijove"];
 
-// Jídlo nemá kapacitu budov, řídí se zásobou a produkcí
+// Jídlo nemá kapacitu budov, řídí se zásobou a produkcí; bezpečí se řídí bezpečností sídla
 export const NEEDS: Record<NeedKey, NeedConfig> = {
   jidlo: {
     label: "Jídlo",
@@ -29,6 +37,13 @@ export const NEEDS: Record<NeedKey, NeedConfig> = {
     weight: 2,
     classes: ALL_CLASSES,
     capacityPerLevel: { studna: 60, fontana: 150, akvadukt: 200 },
+  },
+  bezpeci: {
+    label: "Bezpečí",
+    minAge: "Vesnice",
+    weight: 1,
+    classes: ALL_CLASSES,
+    capacityPerLevel: {},
   },
   vira: {
     label: "Víra",

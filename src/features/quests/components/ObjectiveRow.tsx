@@ -1,7 +1,17 @@
 import type { GameState } from "@/core/types/game";
+import { UNITS } from "@/config/military";
+import { countVici } from "@/features/vici/utils/vicusBonusUtils";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 import type { QuestObjective } from "../types";
-import { checkObjectiveMet, countBuildings, getTotalPopulation } from "../utils/questUtils";
+import {
+  checkObjectiveMet,
+  countBattlesWon,
+  countBuildings,
+  countStationedGarrisons,
+  countUnits,
+  getCapitalSecurity,
+  getTotalPopulation,
+} from "../utils/questUtils";
 
 const CLASS_LABELS = { otroci: "Otroci", plebejci: "Plebejci", patricijove: "Patricijové" };
 
@@ -35,6 +45,57 @@ function describeObjective(
       return {
         label: `Sídla věku ${obj.age}: ${obj.count}`,
         progress: `${gameState.settlements.filter((s) => s.age === obj.age).length}/${obj.count}`,
+      };
+    case "army":
+      return {
+        label: `Vojsko: ${UNITS[obj.unit].label} ≥ ${obj.amount}`,
+        progress: `${countUnits(gameState, obj.unit)}/${obj.amount}`,
+      };
+    case "battles_won":
+      return {
+        label:
+          obj.kind === "barbarians"
+            ? `Odražené nájezdy barbarů: ${obj.count}`
+            : `Odražené útoky: ${obj.count}`,
+        progress: `${countBattlesWon(gameState, obj.kind)}/${obj.count}`,
+      };
+    case "garrisons":
+      return {
+        label: `Posádky v jiných sídlech: ${obj.count}`,
+        progress: `${countStationedGarrisons(gameState)}/${obj.count}`,
+      };
+    case "triumphs":
+      return {
+        label: `Oslavené triumfy: ${obj.count}`,
+        progress: `${gameState.militaryStats?.triumphs ?? 0}/${obj.count}`,
+      };
+    case "expeditions":
+      return {
+        label: `Úspěšné výpravy: ${obj.count}`,
+        progress: `${gameState.militaryStats?.expeditionsDone ?? 0}/${obj.count}`,
+      };
+    case "camps_destroyed":
+      return {
+        label: `Zničené tábory banditů: ${obj.count}`,
+        progress: `${gameState.militaryStats?.campsDestroyed ?? 0}/${obj.count}`,
+      };
+    case "leader_defeated":
+      return {
+        label: obj.count > 1 ? `Dopadení vůdci banditů: ${obj.count}` : "Dopaden vůdce banditů",
+        progress: `${gameState.militaryStats?.leadersDefeated ?? 0}/${obj.count}`,
+      };
+    case "vici":
+      return {
+        label:
+          obj.minLevel > 1
+            ? `Vici na mapě (úroveň ≥${obj.minLevel}): ${obj.count}`
+            : `Vici na mapě: ${obj.count}`,
+        progress: `${countVici(gameState.settlements, obj.minLevel)}/${obj.count}`,
+      };
+    case "security":
+      return {
+        label: `Bezpečnost hlavního sídla ≥ ${obj.amount}`,
+        progress: `${Math.floor(getCapitalSecurity(gameState))}/${obj.amount}`,
       };
   }
 }

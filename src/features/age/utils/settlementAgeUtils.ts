@@ -13,6 +13,7 @@ import {
   getBuildingConditions,
   getPopulationConditions,
   getResourceConditions,
+  getViciConditions,
   toConditionResult,
 } from "./conditionUtils";
 
@@ -22,7 +23,7 @@ const POPULATION_LABELS: Record<PopulationClass, string> = {
   patricijove: "Patriciové",
 };
 
-// Suroviny jsou globální, populace a budovy se počítají jen v daném sídle
+// Suroviny jsou globální, populace, budovy a vici se počítají jen v daném sídle
 function getSettlementConditions(
   req: SettlementAgeRequirementConditions,
   settlement: Settlement,
@@ -32,6 +33,7 @@ function getSettlementConditions(
     ...getResourceConditions(req.resources, resources),
     ...getPopulationConditions(req.population, settlement.population, POPULATION_LABELS),
     ...getBuildingConditions(req.buildings, settlement.buildings),
+    ...getViciConditions(req.vici, [settlement], "Vici sídla"),
   ];
 }
 

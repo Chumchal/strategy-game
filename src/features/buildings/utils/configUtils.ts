@@ -9,7 +9,13 @@ import { isPlayerAgeReached } from "./requirementUtils";
 export const BUILDING_KEYS = Object.keys(buildingsConfig) as string[];
 
 // Výchozí pořadí kategorií v nabídkách staveb
-export const CATEGORY_ORDER: BuildingCategory[] = ["food", "production", "housing", "public"];
+export const CATEGORY_ORDER: BuildingCategory[] = [
+  "food",
+  "production",
+  "housing",
+  "public",
+  "military",
+];
 
 export function getBuildingConfig(key: string): BuildingConfigEntry | null {
   return (buildingsConfig as Record<string, BuildingConfigEntry>)[key] ?? null;

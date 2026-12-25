@@ -5,8 +5,11 @@ import {
   getEffectiveMultipliers,
   getSettlementFoodConsumption,
 } from "@/features/buildings/utils/buildingUtils";
+import { getArmyFoodConsumption } from "@/features/military/utils/armyUtils";
+import { getAgreementTradeBonus } from "@/features/military/utils/tradeBonusUtils";
 import { getAgreementRate } from "@/features/trading/utils/tradeAgreementUtils";
 import { getDebtInfluenceDrain } from "@/features/trading/utils/tradingUtils";
+import { getViciBonus } from "@/features/vici/utils/vicusBonusUtils";
 
 const PRODUCTION = resourceProduction as Record<
   ResourceKey,
@@ -23,7 +26,17 @@ export function getSettlementProduction(settlement: Settlement, key: ResourceKey
   return (PRODUCTION[key].baseRate ?? 0) * (getEffectiveMultipliers(settlement)[key] ?? 1);
 }
 
-// Produkce všech sídel za sekundu, u jídla snížená o spotřebu obyvatel
+// Kolik z hrubé produkce sídla tvoří (nebo by tvořil) vicus s daným bonusem
+export function getBonusProduction(
+  settlement: Settlement,
+  key: ResourceKey,
+  bonus: number
+): number {
+  const production = getSettlementProduction(settlement, key);
+  return (production / (1 + getViciBonus(settlement, key))) * bonus;
+}
+
+// Produkce všech sídel za sekundu, u jídla snížená o spotřebu obyvatel a vojska
 export function getProductionRate(
   settlements: Settlement[],
   key: ResourceKey,
@@ -32,7 +45,9 @@ export function getProductionRate(
   let rate = settlements.reduce((sum, s) => sum + getSettlementProduction(s, key), 0) * gameSpeed;
   if (key === "jidlo") {
     for (const settlement of settlements) {
-      rate -= getSettlementFoodConsumption(settlement.population) * gameSpeed;
+      rate -=
+        (getSettlementFoodConsumption(settlement.population) + getArmyFoodConsumption(settlement)) *
+        gameSpeed;
     }
   }
   return rate;
@@ -45,7 +60,8 @@ export function getDisplayedRate(
   gameSpeed: number
 ): number | null {
   const isProduced = AUTO_GROW_KEYS.includes(key);
-  const agreementRate = getAgreementRate(tradeAgreements, key) * gameSpeed;
+  const bonus = getAgreementTradeBonus(settlements);
+  const agreementRate = getAgreementRate(tradeAgreements, key, bonus) * gameSpeed;
   if (!isProduced) return agreementRate === 0 ? null : agreementRate;
 
   const debtDrain = key === "vliv" ? getDebtInfluenceDrain(debt) * gameSpeed : 0;

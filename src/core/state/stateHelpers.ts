@@ -1,7 +1,10 @@
+import { EXPEDITIONS } from "@/config/military";
 import { SATISFACTION } from "@/config/satisfaction";
 import type { GameState, MessageConfig, Settlement } from "@/core/types/game";
 import { EMPTY_POPULATION, mapPopulation } from "@/core/utils/population";
 import { createMessage } from "@/features/events/utils/messageUtils";
+import { normalizeMap } from "@/features/map/utils/placementUtils";
+import { createMilitaryState, EMPTY_MILITARY_STATS } from "@/features/military/utils/armyUtils";
 import { initQuestsForAge } from "@/features/quests/utils/questUtils";
 
 // Výchozí hodnoty spokojenosti nového sídla
@@ -16,6 +19,47 @@ export function createSatisfactionState(): Pick<
   };
 }
 
+// Doplní sídlu pole přidaná v novějších verzích hry
+function normalizeSettlement(settlement: Settlement): Settlement {
+  const isCurrent = settlement.satisfaction && Array.isArray(settlement.military?.garrisons);
+  if (isCurrent) return settlement;
+  const { garrison, ...military } = { ...createMilitaryState(), ...settlement.military };
+  // Jediná posádka ze starších verzí se stane první položkou seznamu
+  const garrisons = garrison ? [{ ...garrison, id: `legacy-${settlement.id}` }] : [];
+  return {
+    ...settlement,
+    ...(settlement.satisfaction ? {} : createSatisfactionState()),
+    military: { ...military, garrisons: settlement.military?.garrisons ?? garrisons },
+  };
+}
+
+// Výpravy, které hra už nezná (vyčištění tábora a průzkum nahradily akce na mapě), se zruší
+// a jejich oddíl je hned doma
+function dropUnknownExpeditions(settlement: Settlement): Settlement {
+  const { expedition, expeditionCooldowns } = settlement.military;
+  const isKnown = (id: string) => id in EXPEDITIONS;
+  const unknownCooldown = Object.keys(expeditionCooldowns).some((id) => !isKnown(id));
+  if ((!expedition || isKnown(expedition.id)) && !unknownCooldown) return settlement;
+  return {
+    ...settlement,
+    military: {
+      ...settlement.military,
+      expedition: expedition && isKnown(expedition.id) ? expedition : undefined,
+      expeditionCooldowns: Object.fromEntries(
+        Object.entries(expeditionCooldowns).filter(([id]) => isKnown(id))
+      ),
+    },
+  };
+}
+
+// Doplní úkoly aktuální hodnosti přidané do hry až po jejím dosažení (např. vojenské)
+function addMissingQuests(state: GameState): GameState["quests"] {
+  const quests = state.quests ?? initQuestsForAge("Tribun");
+  const known = new Set(quests.map((q) => q.questId));
+  const missing = initQuestsForAge(state.age).filter((q) => !known.has(q.questId));
+  return missing.length > 0 ? [...quests, ...missing] : quests;
+}
+
 /**
  * Doplní pole chybějící ve starších uložených hrách.
  * @param {GameState} state - Stav načtený z úložiště, může pocházet ze starší verze hry.
@@ -24,15 +68,16 @@ export function createSatisfactionState(): Pick<
 export function normalizeGameState(state: GameState): GameState {
   return {
     ...state,
-    settlements: state.settlements.map((s) =>
-      s.satisfaction ? s : { ...s, ...createSatisfactionState() }
-    ),
+    settlements: state.settlements.map((s) => dropUnknownExpeditions(normalizeSettlement(s))),
     constructions: state.constructions ?? [],
-    quests: state.quests ?? initQuestsForAge("Tribun"),
+    quests: addMissingQuests(state),
     messages: state.messages ?? [],
     debt: state.debt ?? 0,
     tradeAgreements: state.tradeAgreements ?? {},
     minigames: state.minigames ?? { lastPlayedAt: {} },
+    militaryStats: { ...EMPTY_MILITARY_STATS, ...state.militaryStats },
+    map: normalizeMap(state),
+    banditCamps: state.banditCamps ?? [],
   };
 }
 

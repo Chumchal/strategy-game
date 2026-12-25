@@ -15,7 +15,7 @@
     }
   },
   "Konzul": {
-    "resources": { "jidlo": 120000, "drevo": 6000, "kamen": 3000, "zelezo": 1500, "vliv": 3000 },
+    "resources": { "jidlo": 120000, "drevo": 10000, "kamen": 4000, "zelezo": 1500, "vliv": 5000 },
     "totalPopulation": { "otroci": 220, "plebejci": 100, "patricijove": 4 },
     "buildings": {
       "sklad": { "count": 1, "minLevel": 1 },
@@ -46,6 +46,7 @@
       "malychram": { "count": 1, "minLevel": 2 }
     },
     "settlements": { "Vesnice": 3 },
+    "vici": { "count": 1 },
     "message": {
       "title": "Prokonzul Říma!",
       "text": "Senát ti svěřil správu celé provincie jako Prokonzulovi. Tvé impérium se rozpíná a vliv Říma sahá stále dál za obzor.",
@@ -68,6 +69,7 @@
       "vila": { "count": 3, "minLevel": 1 }
     },
     "settlements": { "Město": 3, "Provincie": 1 },
+    "vici": { "count": 3 },
     "message": {
       "title": "Imperátor! Věčná sláva Říma!",
       "text": "Řím se sklání před svým Imperátorem. Vybudoval jsi jednu z největších říší, jakou svět kdy spatřil. Nechť sláva Říma trvá věčně!",

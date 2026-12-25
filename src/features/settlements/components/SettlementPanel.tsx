@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Flag } from "lucide-react";
 import { useGame } from "@/core/contexts/GameContext";
 import { nextAge } from "@/core/types/game";
 import type { Population, Settlement } from "@/core/types/game";
@@ -12,10 +13,15 @@ import {
   isSettlementAdvanceAllowed,
 } from "@/features/age/utils/settlementAgeUtils";
 import {
-  getEffectiveMultipliers,
   getSettlementEmployedWorkers,
   getSettlementFoodConsumption,
 } from "@/features/buildings/utils/buildingUtils";
+import {
+  countArmy,
+  getArmyFoodConsumption,
+  getMobilizationShare,
+  getMobilizedCount,
+} from "@/features/military/utils/armyUtils";
 import { PopulationPanel } from "@/features/population/components/PopulationPanel";
 import { ProductionPanel } from "@/features/production/components/ProductionPanel";
 import { MinigamesChip } from "@/features/minigames";
@@ -30,6 +36,21 @@ type PanelKey = "age" | "population" | "satisfaction" | "production";
 
 // Šířka panelu w-72 s rezervou, aby u pravého okraje nepřetékal
 const PANEL_SPACE = 304;
+
+// Značka aktivní mobilizace plebejců za celkovým počtem obyvatel
+function MobilizationBadge({ share }: { share: number }) {
+  if (share <= 0) return null;
+  const percent = Math.round(share * 100);
+  return (
+    <span
+      className="ml-1.5 inline-flex items-center gap-0.5 rounded border border-orange-700/60 bg-orange-950/40 px-1 text-[10px] font-semibold text-orange-300"
+      title={`Mobilizace ${percent} % plebejců, produkce všech surovin −${percent} %`}
+    >
+      <Flag size={10} />
+      {percent} %
+    </span>
+  );
+}
 
 // Počty nezaměstnaných obyvatel podle třídy
 function FreeWorkers({ free }: { free: Population }) {
@@ -129,7 +150,12 @@ export function SettlementPanel() {
         <SettlementChip
           icon={<PopIcon />}
           label="Populace"
-          badge={<span className="text-roman-gold/70">{countPeople(population)}</span>}
+          badge={
+            <>
+              <span className="text-roman-gold/70">{countPeople(population)}</span>
+              <MobilizationBadge share={getMobilizationShare(selectedSettlement)} />
+            </>
+          }
           subline={<FreeWorkers free={subtractPopulation(population, employedWorkers)} />}
           isOpen={openPanel === "population"}
           onToggle={(rect) => toggle("population", rect)}
@@ -165,20 +191,23 @@ export function SettlementPanel() {
                 population={population}
                 settlementFoodRate={{
                   production: getSettlementProduction(selectedSettlement, "jidlo"),
-                  consumption: getSettlementFoodConsumption(population),
+                  consumption:
+                    getSettlementFoodConsumption(population) +
+                    getArmyFoodConsumption(selectedSettlement),
                 }}
                 employedWorkers={employedWorkers}
                 departed={selectedSettlement.departed}
+                soldiers={countArmy(selectedSettlement.military.army)}
+                mobilization={{
+                  share: getMobilizationShare(selectedSettlement),
+                  count: getMobilizedCount(selectedSettlement),
+                }}
               />
             )}
             {openPanel === "satisfaction" && (
               <SatisfactionPanel settlement={selectedSettlement} gameState={gameState} />
             )}
-            {openPanel === "production" && (
-              <ProductionPanel
-                productionMultipliers={getEffectiveMultipliers(selectedSettlement)}
-              />
-            )}
+            {openPanel === "production" && <ProductionPanel settlement={selectedSettlement} />}
           </div>,
           document.body
         )}

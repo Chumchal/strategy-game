@@ -24,7 +24,8 @@
       "vila": { "count": 1, "minLevel": 1 },
       "dum": { "count": 3, "minLevel": 1 },
       "pila": { "count": 2, "minLevel": 1 },
-      "drevorubec": { "count": 3, "minLevel": 1 }
+      "drevorubec": { "count": 3, "minLevel": 1 },
+      "straznice": { "count": 1, "minLevel": 2 }
     },
     "message": {
       "title": "Vzestup na Město!",
@@ -37,8 +38,11 @@
     "population": { "otroci": 80, "plebejci": 40, "patricijove": 10 },
     "buildings": {
       "radnice": { "count": 1, "minLevel": 1 },
-      "vila": { "count": 1, "minLevel": 1 }
+      "vila": { "count": 1, "minLevel": 1 },
+      "kasarna": { "count": 1, "minLevel": 1 },
+      "strazniVez": { "count": 1, "minLevel": 1 }
     },
+    "vici": { "count": 1 },
     "message": {
       "title": "Sídlo se stalo Provincií!",
       "text": "Senát Říma uznal tvé sídlo jako provincii. Správní budovy a patricijské vily zdobí hradby tohoto mocného centra moci.",
@@ -50,8 +54,10 @@
     "population": { "otroci": 150, "plebejci": 80, "patricijove": 25 },
     "buildings": {
       "radnice": { "count": 1, "minLevel": 1 },
-      "vila": { "count": 2, "minLevel": 1 }
+      "vila": { "count": 2, "minLevel": 1 },
+      "castrum": { "count": 1, "minLevel": 1 }
     },
+    "vici": { "count": 2, "minLevel": 2 },
     "message": {
       "title": "Sídlo dosáhlo úrovně Říší!",
       "text": "Toto sídlo se stalo pilířem celé Říše. Jeho moc a bohatství nemá v celém impériu sobě rovného.",

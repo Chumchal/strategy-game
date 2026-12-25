@@ -21,7 +21,7 @@ import {
   getPlacementLabel,
   hasPlacementEffect,
 } from "@/features/grids/utils/placementLabels";
-import { ChevronsUp, CirclePause } from "lucide-react";
+import { ChevronsUp, CirclePause, Hammer } from "lucide-react";
 import type { SettlementBuilding, Construction, Settlement, GameState } from "@/core/types/game";
 import type { GridMerge, GridCellRule } from "@/features/grids/types";
 
@@ -80,6 +80,7 @@ export function GridCell({
     if (building) {
       const title = getBuildingTitle(building);
       if (!upgradeConstruction) return title;
+      if (upgradeConstruction.type === "repair") return `${title}\nOprava, zbývá ${remaining} s`;
       return `${title}\nUpgrade → Úr. ${building.level + 1}, zbývá ${remaining} s`;
     }
     if (construction) {
@@ -151,6 +152,13 @@ export function GridCell({
                 strokeWidth={3}
               />
             )}
+          {building.damaged && (
+            <Hammer
+              className={`absolute top-2 left-2 text-red-500 drop-shadow ${upgradeConstruction?.type === "repair" ? "animate-pulse" : ""}`}
+              size={20}
+              strokeWidth={2.5}
+            />
+          )}
           {building.paused && (
             <CirclePause
               className="text-roman-red/90 absolute top-2 right-2 drop-shadow"
@@ -190,13 +198,13 @@ export function GridCell({
       {progress !== null && (
         <div className="bg-roman-dark/60 absolute right-0 bottom-0 left-0 h-0.75">
           <div
-            className={`h-full transition-all duration-500 ${upgradeConstruction ? "bg-roman-gold/80" : "bg-amber-500/80"}`}
+            className={`h-full transition-all duration-500 ${upgradeConstruction?.type === "repair" ? "bg-red-500/80" : upgradeConstruction ? "bg-roman-gold/80" : "bg-amber-500/80"}`}
             style={{ width: `${Math.round(progress * 100)}%` }}
           />
         </div>
       )}
 
-      {upgradeConstruction && (
+      {upgradeConstruction?.type === "upgrade" && (
         <ChevronsUp
           className="absolute top-2 right-1 animate-bounce text-green-900 drop-shadow"
           size={24}

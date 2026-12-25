@@ -1,8 +1,18 @@
 import gameDefaults from "@/config/gameDefaults.json";
 import settlementAgeReq from "@/config/settlementAgeRequirements.json";
 import { lowerAge, nextAge } from "@/core/types/game";
-import type { Age, GameState, MessageConfig, Population, Settlement } from "@/core/types/game";
+import type {
+  Age,
+  GameState,
+  HexCoord,
+  MessageConfig,
+  Population,
+  Settlement,
+} from "@/core/types/game";
 import { subtractResources } from "@/core/utils/resources";
+import { getPlacementBlocker } from "@/features/map/utils/placementUtils";
+import { getTerritoryRadius } from "@/features/map/utils/territoryUtils";
+import { createMilitaryState } from "@/features/military/utils/armyUtils";
 import {
   checkSettlementAgeRequirements,
   getFoundingRequirements,
@@ -32,6 +42,7 @@ export function createSettlement({ population, ...rest }: NewSettlement): Settle
     productionMultipliers: { ...gameDefaults.productionMultipliers },
     buildings: [],
     ...createSatisfactionState(),
+    military: createMilitaryState(),
   };
 }
 
@@ -43,10 +54,20 @@ export function canFoundSettlement(state: GameState, parentId: string): boolean 
   return childCount < gameDefaults.maxSubSettlements;
 }
 
-export function foundSettlement(state: GameState, parentId: string, name: string): GameState {
+export function foundSettlement(
+  state: GameState,
+  parentId: string,
+  name: string,
+  position: HexCoord
+): GameState {
+  const { map } = state;
   const parent = findSettlement(state, parentId);
   const age = parent && lowerAge(parent.age);
-  if (!age || !canFoundSettlement(state, parentId)) return state;
+  if (!map || !age || !canFoundSettlement(state, parentId)) return state;
+  const radius = getTerritoryRadius(state.age);
+  if (getPlacementBlocker(map, state.settlements, radius, position, undefined, state.banditCamps)) {
+    return state;
+  }
 
   const settlement = createSettlement({
     name,
@@ -58,6 +79,7 @@ export function foundSettlement(state: GameState, parentId: string, name: string
   return patchState(state, {
     resources: subtractResources(state.resources, getFoundingRequirements(age)?.resources ?? {}),
     settlements: [...state.settlements, settlement],
+    map: { ...map, positions: { ...map.positions, [settlement.id]: position } },
   });
 }
 

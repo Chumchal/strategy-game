@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useGame } from "@/core/contexts/GameContext";
-import { canAfford } from "@/features/buildings/utils/buildingUtils";
 import { Modal } from "@/shared/ui/Modal";
+import { formatWholeNumber } from "@/shared/utils/format";
 import { TRADING_CONFIG } from "../config/tradingConfig";
+import { AmountSlider } from "./TradeSlider";
 
 interface BribeDialogProps {
   onClose: () => void;
@@ -17,12 +18,14 @@ export function BribeDialog({ onClose }: BribeDialogProps) {
   if (!gameState) return null;
   const resources = gameState.resources;
 
-  const vlivGained = goldAmount > 0 ? goldAmount * TRADING_CONFIG.bribeRate : 0;
-  const canExecute = goldAmount > 0 && canAfford(resources, { zlato: goldAmount });
+  const maxGold = Math.floor(resources.zlato);
+  const clampedGold = Math.min(goldAmount, maxGold);
+  const vlivGained = clampedGold * TRADING_CONFIG.bribeRate;
+  const canExecute = clampedGold > 0;
 
   function executeBribe() {
     if (!canExecute) return;
-    updateResources({ zlato: -goldAmount, vliv: vlivGained });
+    updateResources({ zlato: -clampedGold, vliv: vlivGained });
     setGoldAmount(0);
   }
 
@@ -42,28 +45,15 @@ export function BribeDialog({ onClose }: BribeDialogProps) {
 
         {/* Vstup */}
         <div className="space-y-3">
-          <div>
-            <label className="text-roman-stone/50 mb-1 block text-xs tracking-wider uppercase">
+          <div className="flex items-center justify-between">
+            <span className="text-roman-stone/50 text-xs tracking-wider uppercase">
               Množství zlata
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min={0}
-                max={Math.floor(resources.zlato)}
-                value={goldAmount || ""}
-                onChange={(e) => {
-                  const v = Math.min(
-                    Math.max(0, parseInt(e.target.value) || 0),
-                    Math.floor(resources.zlato)
-                  );
-                  setGoldAmount(v);
-                }}
-                className="bg-roman-dark border-roman-stone-dark/60 text-roman-stone focus:border-roman-gold/50 flex-1 border px-3 py-2 text-right text-sm focus:outline-none"
-              />
-              <span className="text-roman-stone/40 text-xs">/ {resources.zlato.toFixed(0)}</span>
-            </div>
+            </span>
+            <span className="text-roman-gold text-sm font-semibold">
+              {formatWholeNumber(clampedGold)}
+            </span>
           </div>
+          <AmountSlider value={clampedGold} max={maxGold} onChange={setGoldAmount} />
 
           {/* Náhled */}
           <div className="border-roman-stone-dark/30 flex items-center justify-between border px-3 py-2">
@@ -71,7 +61,7 @@ export function BribeDialog({ onClose }: BribeDialogProps) {
             <span
               className={`text-lg font-semibold ${vlivGained > 0 ? "text-roman-gold" : "text-roman-stone/30"}`}
             >
-              {vlivGained > 0 ? `+${vlivGained}` : "–"}
+              {vlivGained > 0 ? `+${formatWholeNumber(vlivGained)}` : "–"}
             </span>
           </div>
         </div>

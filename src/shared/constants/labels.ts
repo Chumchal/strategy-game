@@ -22,4 +22,5 @@ export const CATEGORY_LABELS: Record<BuildingCategory, string> = {
   production: "Výroba",
   housing: "Bydlení",
   public: "Veřejné",
+  military: "Vojenství",
 };

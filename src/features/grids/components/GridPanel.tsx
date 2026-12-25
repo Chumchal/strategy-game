@@ -6,6 +6,7 @@ import { useRerenderInterval } from "@/core/hooks/useRerenderInterval";
 import { useBuildPlacement } from "@/features/buildings/contexts/BuildPlacementContext";
 import { getBuildingName } from "@/features/buildings/utils/buildingUtils";
 import {
+  getInstanceConstruction,
   getMaxConcurrentSlots,
   getSettlementConstructions,
 } from "@/features/construction/utils/constructionUtils";
@@ -52,8 +53,8 @@ export function GridPanel({ settlementId, gridConfig }: GridPanelProps) {
 
   const buildingByPos = mapByGridPosition(settlement.buildings, gridId);
   const constructionByPos = mapByGridPosition(constructions, gridId);
-  const findUpgrade = (buildingId: string) =>
-    constructions.find((c) => c.type === "upgrade" && c.buildingInstanceId === buildingId);
+  // Vylepšení nebo oprava budovy; obojí blokuje další vylepšení
+  const findUpgrade = (buildingId: string) => getInstanceConstruction(constructions, buildingId);
 
   // Přesun budovy má přednost před umisťováním nové stavby
   const isMoving = movingBuildingId !== null;

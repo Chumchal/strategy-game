@@ -1,8 +1,10 @@
 import { QUESTS } from "../config";
 import type { QuestConfig, QuestObjective, UnlockCondition } from "../types";
-import type { PlayerAge, GameState, Population, QuestProgress } from "@/core/types/game";
+import type { PlayerAge, GameState, Population, QuestProgress, UnitKey } from "@/core/types/game";
 import { sumPopulations } from "@/core/utils/population";
 import { countMatchingBuildings } from "@/features/buildings/utils/buildingUtils";
+import { isGarrisonStationed } from "@/features/military/utils/armyUtils";
+import { countVici } from "@/features/vici/utils/vicusBonusUtils";
 
 export function getQuestConfig(id: string): QuestConfig | null {
   return QUESTS.find((q) => q.id === id) ?? null;
@@ -38,6 +40,27 @@ export function countBuildings(
   );
 }
 
+export function countUnits(gameState: GameState, unit: UnitKey): number {
+  return gameState.settlements.reduce((sum, s) => sum + s.military.army[unit], 0);
+}
+
+export function countBattlesWon(gameState: GameState, kind?: "barbarians"): number {
+  const stats = gameState.militaryStats;
+  return (kind === "barbarians" ? stats?.barbariansRepelled : stats?.battlesWon) ?? 0;
+}
+
+export function countStationedGarrisons(gameState: GameState): number {
+  return gameState.settlements.reduce(
+    (sum, s) => sum + (s.military.garrisons ?? []).filter(isGarrisonStationed).length,
+    0
+  );
+}
+
+// Bezpečnost hlavního sídla, které nemá rodiče
+export function getCapitalSecurity(gameState: GameState): number {
+  return gameState.settlements.find((s) => s.parentId === null)?.military.security ?? 0;
+}
+
 export function checkObjectiveMet(obj: QuestObjective, gameState: GameState): boolean {
   switch (obj.type) {
     case "build":
@@ -52,6 +75,24 @@ export function checkObjectiveMet(obj: QuestObjective, gameState: GameState): bo
     }
     case "settlements":
       return gameState.settlements.filter((s) => s.age === obj.age).length >= obj.count;
+    case "army":
+      return countUnits(gameState, obj.unit) >= obj.amount;
+    case "battles_won":
+      return countBattlesWon(gameState, obj.kind) >= obj.count;
+    case "garrisons":
+      return countStationedGarrisons(gameState) >= obj.count;
+    case "triumphs":
+      return (gameState.militaryStats?.triumphs ?? 0) >= obj.count;
+    case "expeditions":
+      return (gameState.militaryStats?.expeditionsDone ?? 0) >= obj.count;
+    case "camps_destroyed":
+      return (gameState.militaryStats?.campsDestroyed ?? 0) >= obj.count;
+    case "leader_defeated":
+      return (gameState.militaryStats?.leadersDefeated ?? 0) >= obj.count;
+    case "vici":
+      return countVici(gameState.settlements, obj.minLevel) >= obj.count;
+    case "security":
+      return getCapitalSecurity(gameState) >= obj.amount;
   }
 }
 
