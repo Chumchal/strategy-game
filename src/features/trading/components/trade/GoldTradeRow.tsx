@@ -34,7 +34,7 @@ function NumberInput({ label, value, max, onChange }: NumberInputProps) {
 
 // Směna zlata za stříbro; posuvník pracuje v jednotkách zlata
 export function GoldTradeRow({ resources }: { resources: Resources }) {
-  const { updateResources } = useGame();
+  const { trade } = useGame();
   const { goldToSilver, silverToGold } = TRADING_CONFIG.goldSilver;
 
   const maxSell = Math.floor(resources.zlato);
@@ -52,9 +52,9 @@ export function GoldTradeRow({ resources }: { resources: Resources }) {
 
   function executeTrade() {
     if (direction === "buy") {
-      updateResources({ stribro: -silver, zlato: gold });
+      trade({ stribro: -silver, zlato: gold });
     } else if (direction === "sell") {
-      updateResources({ zlato: -gold, stribro: silver });
+      trade({ zlato: -gold, stribro: silver });
     }
     reset();
   }

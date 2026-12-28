@@ -11,7 +11,7 @@ import type {
 import { mapPopulation } from "@/core/utils/population";
 import { addResources, subtractResources } from "@/core/utils/resources";
 import { getRepairDuration } from "@/features/construction/utils/constructionUtils";
-import { EMPTY_MILITARY_STATS } from "@/features/military/utils/armyUtils";
+import { EMPTY_MILITARY_STATS, getMobilizationTarget } from "@/features/military/utils/armyUtils";
 import {
   getMissionBlocker,
   getMissionDuration,
@@ -162,16 +162,23 @@ export function setPatrolShare(state: GameState, settlementId: string, share: nu
   });
 }
 
-// Nastaví mobilizovaný podíl plebejců; jen na nabízenou úroveň a v sídle, kterému hrozí útoky
+/**
+ * Zvolí úroveň mobilizace plebejců. Skutečný podíl se k ní blíží postupně ve vojenské smyčce;
+ * zvýšit ji lze jen na nabízenou úroveň v sídle, kterému hrozí útoky, propouštět lze vždy.
+ * @param {GameState} state - Stav hry.
+ * @param {string} settlementId - Id sídla.
+ * @param {number} share - Zvolený podíl plebejců (jedna z MOBILIZATION.levels).
+ * @returns {GameState} - Nový stav, nebo tentýž objekt, když volbu nelze provést.
+ */
 export function setMobilization(state: GameState, settlementId: string, share: number): GameState {
   const settlement = findSettlement(state, settlementId);
-  if (!settlement || !MOBILIZATION.levels.includes(share) || !isThreatened(settlement))
-    return state;
-  if ((settlement.military.mobilization ?? 0) === share) return state;
+  if (!settlement || !MOBILIZATION.levels.includes(share)) return state;
+  if (share > 0 && !isThreatened(settlement)) return state;
+  if (getMobilizationTarget(settlement) === share) return state;
   return patchState(state, {
     settlements: mapSettlement(state.settlements, settlementId, (s) => ({
       ...s,
-      military: { ...s.military, mobilization: share },
+      military: { ...s.military, mobilizationTarget: share },
     })),
   });
 }

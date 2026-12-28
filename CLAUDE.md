@@ -62,9 +62,12 @@ features/
   buildings/      – contexts/BuildPlacementContext.tsx, components/ (card/, grid/, sidebar/),
                     utils/: buildingUtils.ts (jen re-export) a tematické soubory configUtils,
                     requirementUtils, workerUtils, productionUtils, availabilityUtils; buildingLabels
+  cityEvents/     – městské události: utils/cityEventUtils.ts, hooks/useCityEvents.ts, CityEventBanner, CityEventDialog
   cityCenter/     – CityGridPanel.tsx (GridPanel s konfigurací city)
   construction/   – fronta výstavby
   events/         – zprávy hráči: EventLogPanel, MessageDialog, utils/messageUtils.ts
+  exploration/    – průzkum polí mapy zvědy: utils/explorationUtils.ts, hooks/useExploration.ts,
+                    components/ExploreSection.tsx (část panelu mapy)
   map/            – mapa říše: utils/ (hexUtils, terrainUtils, territoryUtils, pathUtils, travelUtils,
                     roadNetworkUtils, placementUtils, threatMapUtils), hooks/ (useRoadConstruction, useMapView),
                     components/ (WorldMap, MapLayout, MapSidePanel, MapPositionPicker, layers/)
@@ -90,6 +93,8 @@ features/
   tech-tree/      – strom budov
   vici/           – malé osady sídel na mapě: utils/ (vicusUtils, vicusBonusUtils), hooks/useVicusConstruction.ts,
                     components/ (části panelu mapy)
+  townHall/       – okno Radnice: zaměření města a správci podsídel; utils/ (cityBonusUtils, townHallUtils,
+                    stewardPlanUtils), hooks/useStewards.ts, TownHallDialog
   trading/        – config/tradingConfig.ts, components/trade/ (řádky tržiště), obchod, úplatky, půjčky, obchodní dohody
 
 shared/
@@ -104,6 +109,10 @@ config/
                   index.ts (sloučení – přidává pole `category` ke každé budově)
   satisfaction.ts – potřeby obyvatel, kapacity budov, prahy a tempo spokojenosti
   vici.ts       – druhy vici podle terénu, limity podle věku, úrovně (bonus, cena, doba), naleziště
+  cityEvents.ts – městské události, jejich volby a následky, intervaly
+  cityFocus.ts  – zaměření města, cena a prodleva změny
+  steward.ts    – počet správců podle radnice, cena, plat, přidělitelné suroviny
+  exploration.ts – cena a doba průzkumu, nálezy podle terénu, násobiče podle vzdálenosti
   map.ts        – terén, velikost území, sousedé, cestování, úrovně cest, vliv polohy na barbary
   military.ts   – jednotky, hrozby, povstání, pravidla bitvy, bezpečnost, dezerce, výpravy, tábory banditů,
                   hlídky, posádky, triumf
@@ -137,14 +146,17 @@ Hooky spouští `useGameLoops` (`src/core/hooks/useGameLoops.ts`), který volaj�
 | `useMilitary` | 1 s | nábor, dezerce, bezpečnost, útoky a povstání, výpravy, posádky |
 | `useRoadConstruction` | 1 s | dokončování cest na mapě |
 | `useVicusConstruction` | 1 s | dokončování vici |
+| `useExploration` | 1 s | návrat zvědů z průzkumu mapy |
+| `useCityEvents` | 1 s | městské události, dočasné účinky, prodleva změny zaměření |
+| `useStewards` | 5 s | stavby správců podsídel |
 | `useConstructionQueue` | 500 ms | dokončování staveb |
 
-První tři, `useSatisfaction` a `useMilitary` násobí `gameSpeed`; první tři si zlomky střádají přes `useWholeAmounts`. Na stavby a odemykání úkolů rychlost hry vliv nemá.
+První tři, `useSatisfaction`, `useMilitary` a `useCityEvents` násobí `gameSpeed`; první tři si zlomky střádají přes `useWholeAmounts`. Na stavby a odemykání úkolů rychlost hry vliv nemá.
 
 ### Produkce surovin
 
 - Produkce = `baseRate × effectiveMultiplier × gameSpeed`, sčítá se přes všechna sídla
-- `effectiveMultiplier` = `productionMultipliers` sídla + součet `multiplierBonus` nepozastavených budov, každý vynásobený vlivem sousedství a spokojenosti (`getEffectiveMultipliers`); výsledek snižuje mobilizace a zvyšují vici
+- `effectiveMultiplier` = `productionMultipliers` sídla + součet `multiplierBonus` nepozastavených budov, každý vynásobený vlivem sousedství a spokojenosti (`getEffectiveMultipliers`); výsledek snižuje mobilizace, zvyšují vici a mění zaměření města a dočasné účinky (`getCityProductionBonus`)
 - **Zlato a stříbro**: výchozí multiplier = 0 → produkují se jen díky budovám, které je mají v `affects` (vila, dům, tržnice, přístav…)
 - Spotřeba jídla: otrok 0.1/s, plebejec 0.2/s, patricij 0.5/s
 - `operatingCost` budov je **za minutu**; platí hodnota z nejvyššího dosaženého levelu, který ji uvádí, jinak z kořene budovy
@@ -203,7 +215,7 @@ Jako `.ts` v `src/config/buildings/`. Nové pole stačí přidat do typů v `con
 - `settlementRequires` – `{ buildingKey, minCount?, minLevel? }[]` (i na úrovni levelu)
 - `buildTimeMultiplier` – násobič doby stavby
 - `allowedGrids` – povolené mřížky; **bez uvedení jen `main`**
-- `levels[].military` – vojenské účinky úrovně (`garrison`, `defenseBonus`, `unitStrengthBonus`, `warningBonus`, `securityBonus`, `lossReduction`, `recruitSpeedBonus`, `barbarianDefenseBonus`, `barbarianDelay`); hodnoty jsou celkové pro úroveň. `isWall` – opevnění, počítá se jen nejsilnější
+- `levels[].military` – vojenské účinky úrovně (`garrison`, `defenseBonus`, `unitStrengthBonus`, `warningBonus`, `securityBonus`, `lossReduction`, `recruitSpeedBonus`, `barbarianDefenseBonus`, `barbarianDelay`); hodnoty jsou celkové pro úroveň. `isWall` – opevnění (palisáda kolem sídla, hradby kolem centra); jejich obrana se sčítá a se kterýmkoli z nich platí `wallMultiplier` střelců
 
 Obrázky: `public/buildings/<kategorie>/<klíč>_lv<level>.png` (nebo `.svg`). Chybějící level `BuildingImage` nahradí nejbližším nižším.
 
@@ -243,10 +255,10 @@ Kategorie budov `military` (od věku Vesnice). Původní návrh je v `docs/milit
 - **Tábory banditů** (`gameState.banditCamps`, ne v `map`, protože se mění každou sekundu): vznikají po odpočtu `nextCampIn` kdekoli na území mimo vodu a obsazená pole, aspoň `CAMPS.minDistance` od sídel, dokud jich je méně než součet `CAMPS.perSettlement` ohrožených sídel (`getCampTarget`); sílu určuje nejbližší sídlo; bývají skryté (`hidden`), sílí k `maxStrength` a hromadí uloupenou kořist (`loot`). Útok banditů vyráží z nejbližšího tábora (`threat.campId`) a odhalí ho; bez tábora v dosahu odpočet čeká na 0. Zničení tábora odsune vznik dalšího aspoň o `CAMPS.interval[0]`. Hráč zná sílu jen jako odhad (`getCampEstimate`), přesnou zjistí průzkum jezdců (`scouted`). Doupě vůdce (`leader`, `BANDIT_LEADER`) je silnější, vždy skryté a nejvýš jedno
 - **Akce proti táborům** (`military.mission`, typ `CampMission`): útok, průzkum tábora (jen jezdci) a průzkum okolí (`SURVEY.radiusByAge`) se vysílají přes `startCampMission`; sdílejí slot s výpravou (jen jeden oddíl venku), doba = cesta po mapě tam a zpět (`getMissionDuration`). Útočit a zkoumat lze jen odhalené tábory v dosahu `CAMP_MISSIONS.range`
 - **Obtěžování** (`military.harassment`, počítá smyčka): tábory do `HARASSMENT.range` snižují cílovou bezpečnost a bezpečnost cest (tlumí hlídky, `getHarassmentLevel`), vici těsně u tábora mají nižší bonus (`getViciBonus`). Odhalený tábor blokuje stavbu sídla i vicu (`getPlacementBlocker` s parametrem `camps`), skrytý na obsazeném poli zanikne
-- **Výpravy** (`EXPEDITIONS`): v sídle běží nejvýš jedna (`military.expedition`). Vyslané jednotky zůstávají v `army`, jen nebrání sídlo (`getHomeArmy`). Cooldown se počítá od odchodu. Úspěch rozhoduje síla oddílu proti obtížnosti ±20 %
+- **Výpravy** (`EXPEDITIONS`, od věku Vesnice): v sídle běží nejvýš jedna (`military.expedition`). Vyslané jednotky zůstávají v `army`, jen nebrání sídlo (`getHomeArmy`). Cooldown se počítá od odchodu. Úspěch rozhoduje síla oddílu proti obtížnosti ±20 %
 - **Cesty v sídle** (`ROADS`, neplést s cestami na mapě): součet úrovní funkčních budov `cesta` zkracuje výpravy (cesty sídla) i přesuny posádek (průměr obou sídel), viz `roadUtils.ts`
 - **Hlídky**: `military.patrolShare` (0–1) z jednotek doma. Brání sídlo jen z poloviny, ale zvyšují bezpečnost a **bezpečnost cest**, která zlepšuje kurz tržiště ve vybraném sídle (`getTradeBonus`) a obchodních dohod (nejlepší sídlo s přístavem, `getAgreementTradeBonus`). Kurzy vždy ber přes `getTradeExchange`
-- **Mobilizace**: `military.mobilization` (podíl plebejců, úrovně v `MOBILIZATION.levels`, ve starých uloženích chybí = 0). Mobilizovaní plebejci brání jen své sídlo silou `strengthRatio` × síla strážce (započteno v `getDefenseStrength`), nejedí navíc, nemají žold ani ztráty; produkce všech surovin sídla klesá o stejný podíl (`getMobilizationFactor` v `getEffectiveMultipliers`). Aktivní mobilizaci ukazuje čip i panel Populace a vrstva mapy `MobilizationLayer`
+- **Mobilizace**: hráč volí `military.mobilizationTarget` (úrovně v `MOBILIZATION.levels`), skutečný podíl plebejců `military.mobilization` se k ní blíží ve smyčce (`advanceMobilizationShare`) tempem `mobilizeSecondsPer10Percent` / `demobilizeSecondsPer10Percent` herních sekund na 10 %; obě pole ve starých uloženích chybí (= 0, resp. beze změny). Všechny účinky počítají se skutečným podílem. Mobilizovaní plebejci brání jen své sídlo silou `strengthRatio` × síla strážce (započteno v `getDefenseStrength`), nejedí navíc, nemají žold ani ztráty; produkce všech surovin sídla klesá o stejný podíl (`getMobilizationFactor` v `getEffectiveMultipliers`). Aktivní mobilizaci ukazuje čip i panel Populace a vrstva mapy `MobilizationLayer`
 - **Barbaři** (od Provincie): jeden společný odpočet `gameState.nextBarbariansIn`, nájezd míří na jedno sídlo bez jiné hrozby, losované s vahou podle blízkosti k barbarské hranici (`pickBarbarianTarget`). Hraniční val (`limes`) zvyšuje obranu proti nim a zpomaluje odpočet. Výhra přináší zajatce (otroky)
 - **Povstání otroků** (Říše): `military.revoltPressure` roste, dokud je otroků aspoň `REVOLT.minSlaves` a jejich spokojenost pod hranicí; po `firstDelay` se povstání ohlásí. Hradby nepomáhají, pretoriáni mají dvojnásobnou sílu. Po povstání je `revoltPressure` záporné (doba klidu)
 - **Posádky**: `military.garrisons` – jednotky sídla v jiných sídlech, do každého nejvýš jedna; počet podle věku sídla (`GARRISON.maxByAge`), doba přesunu podle trasy na mapě (`getGarrisonTravelTime`). Staré pole `garrison` převádí normalizace. Posily jsou samostatná položka s `reinforces` (id posádky), po příchodu se k ní připojí (`mergeArrivedReinforcements`) a do limitu se nepočítají; odvolání posádky obrátí i její posily Zůstávají v `army` domovského sídla, které platí žold a nese ztráty; po příchodu brání hostitele
@@ -265,12 +277,37 @@ Kategorie budov `military` (od věku Vesnice). Původní návrh je v `docs/milit
 - Nová vrstva mapy = komponenta s `MapLayerProps` a položka v `MAP_LAYERS` (`components/layers/index.ts`); velikost značek násob `markerScale`
 - `features/military` smí z mapy importovat jen `map/utils`; komponenty mapy smí používat `military`
 
+### Průzkum mapy
+
+- Jakmile některé sídlo postaví vesnický dům (`EXPLORATION.requiredBuilding`), lze na pole uvnitř hranic vyslat zvědy; venku je vždy jen jedna skupina a běží v reálném čase. Přechody jsou v `core/state/exploration.ts`, překážky v `getExplorationBlocker`
+- Stav je v `gameState.exploration` (`explored`, `party`), ne v `map`, aby průzkum neměnil její referenci
+- Nález počítá `getFind` ze seedu mapy a terénu a neukládá se; změna vah v `config/exploration.ts` proto změní i zobrazení už prozkoumaných polí
+- Cíl úkolu `explored` počítá prozkoumaná pole
+
+### Městské události
+
+Od věku Město. Obsah je v `config/cityEvents.ts` jako čistá data, přechody v `core/state/cityEvents.ts`.
+
+- V celé hře čeká nejvýš jedna (`gameState.cityEvent`), předchozí se neopakuje. Poslední volba každé události musí být bez `cost`: platí, když hráč nerozhodne včas
+- Částky násobí `CITY_EVENT.scaleByAge` podle věku sídla; volby s výslednými částkami vrací `getCityEventChoices`
+- Dočasné účinky jsou v `settlement.effects` (změna produkce, body cílové spokojenosti), čas běží v herních sekundách
+- Na stránce miniher události i odpočet na rozhodnutí stojí, účinky dobíhají
+
+### Radnice: zaměření a správci
+
+- **Zaměření** (`settlement.focus`): mění produkci sídla, dokud má funkční radnici. První volba je zdarma
+- **Správce** (`settlement.steward`): jeden na podsídlo, počet podle nejvyšší funkční radnice (`getStewardLimit`), plat je součástí `getTotalOperatingCosts`. Staví z `steward.budget`; přidělené suroviny nejsou v `resources`, takže se nepočítají do podmínek povýšení
+- O dalším kroku rozhoduje `getStewardPlan`: nejdřív nové budovy (volba `build`), potom vylepšení (`upgrade`), přednost má to, co vyžaduje další věk sídla. Vojenské budovy staví, jen když jsou k postupu potřeba. Místo vybírá `pickBuildingSpot` pseudonáhodně
+- **Čerpání z pokladny** (`steward.autoDraw`, od radnice úrovně `STEWARD.autoDrawLevel`): na jednu stavbu smí správce odčerpat nejvýš `drawShares[surovina]` (0–1) aktuální zásoby. Nejdřív utratí příděl, z pokladny bere až při zadání stavby. Prostředky vždy počítej přes `getStewardFunds`
+- `runStewards` volá `buildBuilding` / `upgradeBuilding` nad stavem se surovinami nahrazenými prostředky správce, pravidla stavby se tak neduplikují
+- `cityBonusUtils` smí importovat jen konfiguraci, jinak vznikne cyklus s produkcí
+
 ### Vici
 
 Malé osady závislé na sídle, každá zvyšuje produkci jedné suroviny svého sídla. Vše konfigurovatelné je v `config/vici.ts`, přechody v `core/state/vici.ts`.
 
 - Uložené jsou v `settlement.vici` (ve starých hrách chybí), aby výpočet produkce nemusel znát mapu. Druh a surovinu určuje terén pole
-- Počet a nejvyšší úroveň podle věku sídla jsou ve `VICUS_LIMITS`; vylepšení se platí. Překážky zjišťují `getVicusBlocker` a `getVicusUpgradeBlocker`, ověřují je i přechody
+- Počet a nejvyšší úroveň podle věku sídla jsou ve `VICUS_LIMITS` (od Vesnice, nejnižší věk dává `VICUS_MIN_AGE`); vylepšení se platí. Překážky zjišťují `getVicusBlocker` a `getVicusUpgradeBlocker`, ověřují je i přechody
 - Stavba běží v reálném čase mimo frontu sídla; `level: 0` = nový vicus bez bonusu
 - Bonus je podíl z celé produkce suroviny v sídle, bonusy vici se sčítají (`getViciBonus`). Přínos v jednotkách počítá `getBonusProduction`
 - Vici vyžaduje i postup: podmínka `vici` (`count`, `minLevel`) v `playerAgeRequirements.json` (všechna sídla) a `settlementAgeRequirements.json` (povyšované sídlo) a cíl úkolu `vici`. Počítají se jen dokončené (`countVici`); hodnoty musí zůstat v mezích `VICUS_LIMITS` dosavadního věku, jinak postup nepůjde splnit
@@ -283,6 +320,7 @@ Malé osady závislé na sídle, každá zvyšuje produkci jedné suroviny svéh
 Veškeré kurzy a podmínky jsou v `features/trading/config/tradingConfig.ts`.
 
 - Obchod vyžaduje budovu `trznice` ve vybraném sídle; úplatky (zlato → vliv) a půjčky navíc vilu úrovně 2
+- Nákup a prodej na tržišti jde přes přechod `trade`, který zvyšuje `gameState.tradesDone` (cíl úkolu `trades`); dohody, úplatky a půjčky se nepočítají
 - Půjčky vytvářejí `gameState.debt`, který průběžně ubírá vliv
 - Obchodní dohody (`tradeAgreements`) vyžadují `pristav`; hodnota je množství za sekundu, kladná = nákup, záporná = prodej
 

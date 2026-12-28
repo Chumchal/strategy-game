@@ -30,7 +30,7 @@ export const TRIBUN_QUESTS: QuestConfig[] = [
     message: {
       image: "well.png",
       title: "Nový úkol: Zdroj vody",
-      text: "Osada potřebuje čistou vodu. Postav studnu a zajisti svým lidem přístup k vodě.",
+      text: "Osada potřebuje čistou vodu. Postav studnu a vylepši ji na druhou úroveň; k tomu budeš potřebovat dva domy.",
     },
   },
   {
@@ -62,7 +62,7 @@ export const TRIBUN_QUESTS: QuestConfig[] = [
     message: {
       image: "farm.png",
       title: "Nový úkol: Zajisti úrodu",
-      text: "Bez jídla nemůžeš přežít. Zajisti dostatečnou obživu pro tvoje lidi a postav tři farmy druhé úrovně, aby osada mohla prosperovat.",
+      text: "Bez jídla nemůžeš přežít. Zajisti dostatečnou obživu pro tvoje lidi a vylepši dvě farmy na druhou úroveň, aby osada mohla prosperovat.",
     },
   },
   {
@@ -115,6 +115,20 @@ export const TRIBUN_QUESTS: QuestConfig[] = [
       video: "lumberjack_01.mp4",
       title: "Nový úkol: Dřevo je základ",
       text: "Dřevo je základ pro výstavbu a zemědělství. Postav dva dřevorubce a zajisti dostatek dřeva pro tvou osadu.",
+    },
+  },
+  {
+    id: "osada_pruzkum",
+    age: "Tribun",
+    title: "Co je za kopcem",
+    description: "Vyšli na mapě říše zvědy a prozkoumej tři pole v okolí.",
+    unlockCondition: [{ type: "build", buildingKey: "vesnickydum", minLevel: 1, count: 1 }],
+    objectives: [{ type: "explored", count: 3 }],
+    reward: { drevo: 300, zelezo: 50, vliv: 20 },
+    message: {
+      autoOpen: false,
+      title: "Nový úkol: Co je za kopcem",
+      text: "Okolí osady zatím nikdo nezná. Otevři mapu, vyber pole s otazníkem a vyšli tam zvědy. Mohou přinést suroviny, stříbro i vliv.",
     },
   },
 ];

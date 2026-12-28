@@ -2,6 +2,7 @@ import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
 import type { ResourceAmounts, Settlement } from "@/core/types/game";
 import { getResourceEntries } from "@/core/utils/resources";
 import { getArmyUpkeep } from "@/features/military/utils/armyUtils";
+import { getStewardSalaries } from "@/features/townHall/utils/townHallUtils";
 
 /**
  * Vrátí provozní náklady budovy na daném levelu.
@@ -24,7 +25,7 @@ export function getOperatingCostForBuilding(buildingKey: string, level: number):
   return result ?? {};
 }
 
-// Sečte provozní náklady nepozastavených budov a žold vojska ve všech sídlech (za minutu)
+// Sečte provozní náklady nepozastavených budov, žold vojska a platy správců (za minutu)
 export function getTotalOperatingCosts(settlements: Settlement[]): ResourceAmounts {
   const totals: ResourceAmounts = {};
   const add = (amounts: ResourceAmounts) => {
@@ -38,5 +39,6 @@ export function getTotalOperatingCosts(settlements: Settlement[]): ResourceAmoun
     }
     add(getArmyUpkeep(settlement));
   }
+  add(getStewardSalaries(settlements));
   return totals;
 }

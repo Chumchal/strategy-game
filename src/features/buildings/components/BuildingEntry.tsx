@@ -28,6 +28,8 @@ interface BuildingEntryProps {
   available: WorkerRequirement;
   slotsUsed: number;
   maxSlots: number;
+  // Kolik budov tohoto druhu lze ještě postavit; zobrazí se, jen když je jich víc než jedna
+  remainingCount: number;
   // Vliv sousedů na vybrané buňce; bez ní se nezobrazí
   placement?: PlacementPreview;
   onBuild: (key: string) => void;
@@ -41,6 +43,7 @@ export function BuildingEntry({
   available,
   slotsUsed,
   maxSlots,
+  remainingCount,
   placement,
   onBuild,
 }: BuildingEntryProps) {
@@ -81,7 +84,17 @@ export function BuildingEntry({
         />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-roman-stone/80 truncate text-lg font-semibold">{config.name}</p>
+        <div className="flex items-baseline gap-1.5">
+          <p className="text-roman-stone/80 truncate text-lg font-semibold">{config.name}</p>
+          {remainingCount > 1 && (
+            <span
+              title={`Lze ještě postavit: ${remainingCount}`}
+              className="text-roman-gold/70 shrink-0 text-xs"
+            >
+              {remainingCount}x
+            </span>
+          )}
+        </div>
         <div className="flex flex-wrap gap-x-2 gap-y-0.5">
           {POPULATION_CLASSES.filter((cls) => config.workers[cls] > 0).map((cls) => (
             <span

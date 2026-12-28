@@ -6,6 +6,7 @@ import { useLocalStorage } from "@/core/hooks/useLocalStorage";
 import { BuildingsCardPanel } from "@/features/buildings/components/card/BuildingsCardPanel";
 import { BuildingsGridPanel } from "@/features/buildings/components/grid/BuildingsGridPanel";
 import { BuildingsViewToggle } from "@/features/buildings/components/BuildingsViewToggle";
+import { CityEventBanner } from "@/features/cityEvents";
 import { ThreatBanner } from "@/features/military";
 import { CityGridPanel } from "@/features/cityCenter/components/CityGridPanel";
 import { GridToggle } from "@/features/settlements/components/GridToggle";
@@ -60,6 +61,7 @@ export function SettlementDetail() {
         <SettlementPanel />
       </div>
       <ThreatBanner settlement={selectedSettlement} />
+      <CityEventBanner />
       {/* Budovy – scrollovatelná oblast */}
       <div
         className="flex-1 overflow-y-auto px-0 pt-0 pb-0 [&::-webkit-scrollbar]:hidden"
@@ -67,10 +69,10 @@ export function SettlementDetail() {
       >
         {viewMode === "cards" && <BuildingsCardPanel settlementId={selectedSettlement.id} />}
         {viewMode === "grid" && gridView === "main" && (
-          <BuildingsGridPanel settlementId={selectedSettlement.id} />
+          <BuildingsGridPanel key={selectedSettlement.id} settlementId={selectedSettlement.id} />
         )}
         {viewMode === "grid" && gridView === "city" && hasCityCenter && (
-          <CityGridPanel settlementId={selectedSettlement.id} />
+          <CityGridPanel key={selectedSettlement.id} settlementId={selectedSettlement.id} />
         )}
       </div>
     </div>

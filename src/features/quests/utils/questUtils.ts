@@ -1,7 +1,7 @@
 import { QUESTS } from "../config";
 import type { QuestConfig, QuestObjective, UnlockCondition } from "../types";
 import type { PlayerAge, GameState, Population, QuestProgress, UnitKey } from "@/core/types/game";
-import { sumPopulations } from "@/core/utils/population";
+import { POPULATION_CLASSES, sumPopulations } from "@/core/utils/population";
 import { countMatchingBuildings } from "@/features/buildings/utils/buildingUtils";
 import { isGarrisonStationed } from "@/features/military/utils/armyUtils";
 import { countVici } from "@/features/vici/utils/vicusBonusUtils";
@@ -61,6 +61,18 @@ export function getCapitalSecurity(gameState: GameState): number {
   return gameState.settlements.find((s) => s.parentId === null)?.military.security ?? 0;
 }
 
+// Spokojenost nejméně spokojené třídy, která v hlavním sídle žije
+export function getCapitalSatisfaction(gameState: GameState): number {
+  const capital = gameState.settlements.find((s) => s.parentId === null);
+  const classes = POPULATION_CLASSES.filter((cls) => (capital?.population[cls] ?? 0) > 0);
+  if (!capital || classes.length === 0) return 0;
+  return Math.min(...classes.map((cls) => capital.satisfaction[cls]));
+}
+
+export function countCityFocuses(gameState: GameState): number {
+  return gameState.settlements.filter((s) => s.focus).length;
+}
+
 export function checkObjectiveMet(obj: QuestObjective, gameState: GameState): boolean {
   switch (obj.type) {
     case "build":
@@ -91,6 +103,16 @@ export function checkObjectiveMet(obj: QuestObjective, gameState: GameState): bo
       return (gameState.militaryStats?.leadersDefeated ?? 0) >= obj.count;
     case "vici":
       return countVici(gameState.settlements, obj.minLevel) >= obj.count;
+    case "trades":
+      return (gameState.tradesDone ?? 0) >= obj.count;
+    case "explored":
+      return (gameState.exploration?.explored.length ?? 0) >= obj.count;
+    case "purchase_agreement":
+      return (gameState.tradeAgreements?.[obj.resource] ?? 0) > 0;
+    case "city_focus":
+      return countCityFocuses(gameState) >= obj.count;
+    case "satisfaction":
+      return getCapitalSatisfaction(gameState) >= obj.amount;
     case "security":
       return getCapitalSecurity(gameState) >= obj.amount;
   }

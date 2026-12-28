@@ -3,6 +3,7 @@ import { SATISFACTION } from "@/config/satisfaction";
 import type { GameState, MessageConfig, Settlement } from "@/core/types/game";
 import { EMPTY_POPULATION, mapPopulation } from "@/core/utils/population";
 import { createMessage } from "@/features/events/utils/messageUtils";
+import { EMPTY_EXPLORATION } from "@/features/exploration/utils/explorationUtils";
 import { normalizeMap } from "@/features/map/utils/placementUtils";
 import { createMilitaryState, EMPTY_MILITARY_STATS } from "@/features/military/utils/armyUtils";
 import { initQuestsForAge } from "@/features/quests/utils/questUtils";
@@ -74,10 +75,12 @@ export function normalizeGameState(state: GameState): GameState {
     messages: state.messages ?? [],
     debt: state.debt ?? 0,
     tradeAgreements: state.tradeAgreements ?? {},
+    tradesDone: state.tradesDone ?? 0,
     minigames: state.minigames ?? { lastPlayedAt: {} },
     militaryStats: { ...EMPTY_MILITARY_STATS, ...state.militaryStats },
     map: normalizeMap(state),
     banditCamps: state.banditCamps ?? [],
+    exploration: state.exploration ?? EMPTY_EXPLORATION,
   };
 }
 

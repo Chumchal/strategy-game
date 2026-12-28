@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   ArrowLeftRight,
   CirclePause,
@@ -7,11 +8,13 @@ import {
   Landmark,
   LayoutGrid,
   LogOut,
+  ScrollText,
 } from "lucide-react";
 import { useGame } from "@/core/contexts/GameContext";
 import type { GridId, Settlement, SettlementBuilding } from "@/core/types/game";
 import type { BuildingConfigEntry } from "@/features/buildings/utils/buildingUtils";
 import { RepairButton } from "@/features/military";
+import { TownHallDialog } from "@/features/townHall";
 import { isBuildingAllowedInGrid } from "@/features/grids/utils/gridCellUtils";
 import { ActionButton } from "./ActionButton";
 import { DemolishButton } from "./DemolishButton";
@@ -38,6 +41,7 @@ export function BuildingActions({
   onStartMove,
 }: BuildingActionsProps) {
   const { setGridPosition, moveBuildingToGrid, demolishBuilding, toggleBuildingPaused } = useGame();
+  const [isTownHallOpen, setIsTownHallOpen] = useState(false);
 
   const hasCityCenter = settlement.buildings.some((b) => b.buildingKey === "cityCenter");
   const canMoveToCity =
@@ -51,6 +55,17 @@ export function BuildingActions({
   return (
     <div className="flex flex-col justify-start gap-3.5">
       <RepairButton settlementId={settlement.id} building={building} size="large" />
+      {building.buildingKey === "radnice" && (
+        <ActionButton
+          icon={ScrollText}
+          title="Zaměření města a správci"
+          className="border-roman-gold/30 text-roman-gold/65 hover:border-roman-gold/60 hover:text-roman-gold"
+          onClick={() => setIsTownHallOpen(true)}
+        />
+      )}
+      {isTownHallOpen && (
+        <TownHallDialog settlementId={settlement.id} onClose={() => setIsTownHallOpen(false)} />
+      )}
       <ActionButton
         icon={building.paused ? CirclePlay : CirclePause}
         title={building.paused ? "Obnovit" : "Pozastavit"}

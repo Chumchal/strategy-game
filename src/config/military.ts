@@ -268,6 +268,30 @@ export interface ExpeditionConfig {
 }
 
 export const EXPEDITIONS: Record<ExpeditionId, ExpeditionConfig> = {
+  hunt: {
+    label: "Velký lov",
+    description:
+      "Vyšli strážce do hlubokých lesů pro zvěřinu. Cestou přibalí i trochu dřeva, kamene nebo železa.",
+    minAge: "Vesnice",
+    duration: 120,
+    difficulty: 4,
+    reward: { jidlo: 800 },
+    randomReward: [{ drevo: 200 }, { kamen: 100 }, { zelezo: 40 }],
+    gloria: 0,
+    cooldown: 300,
+  },
+  merchant: {
+    label: "Doprovod kupce",
+    description:
+      "Doveď potulného kupce bezpečně přes území banditů. Odvděčí se stříbrem a železem.",
+    minAge: "Vesnice",
+    requiresBuilding: "trznice",
+    duration: 240,
+    difficulty: 8,
+    reward: { stribro: 30, zelezo: 60, vliv: 20 },
+    gloria: 1,
+    cooldown: 600,
+  },
   caravan: {
     label: "Doprovod karavany",
     description: "Ochraň kupce na cestě do sousedního města. Platí stříbrem i zlatem.",
@@ -457,6 +481,10 @@ export const MOBILIZATION = {
   strengthRatio: 0.5,
   // Pokles produkce všech surovin za každý mobilizovaný podíl (1 = 40 % mobilizace, −40 % produkce)
   productionPenaltyRatio: 1,
+  // Herní sekundy na mobilizaci 10 % plebejců; vyšší mobilizace tedy trvá déle (80 % = 4 min)
+  mobilizeSecondsPer10Percent: 30,
+  // Herní sekundy na propuštění 10 % plebejců zpět do práce (80 % = 2 min)
+  demobilizeSecondsPer10Percent: 15,
 };
 
 export const GARRISON = {

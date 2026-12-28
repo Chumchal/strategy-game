@@ -19,7 +19,7 @@ interface ResourceTradeRowProps {
 
 // Směna základní suroviny za stříbro; posuvník pracuje v jednotkách stříbra
 export function ResourceTradeRow({ resourceKey, resources, bonus }: ResourceTradeRowProps) {
-  const { updateResources } = useGame();
+  const { trade } = useGame();
   const rate = getTradeExchange(resourceKey, bonus);
   const label = RESOURCE_LABELS[resourceKey];
 
@@ -30,9 +30,9 @@ export function ResourceTradeRow({ resourceKey, resources, bonus }: ResourceTrad
 
   function executeTrade() {
     if (direction === "buy") {
-      updateResources({ stribro: -silver, [resourceKey]: resourceAmount });
+      trade({ stribro: -silver, [resourceKey]: resourceAmount });
     } else if (direction === "sell") {
-      updateResources({ [resourceKey]: -resourceAmount, stribro: silver });
+      trade({ [resourceKey]: -resourceAmount, stribro: silver });
     }
     reset();
   }

@@ -142,7 +142,7 @@ export function ExpeditionSection({ settlement }: { settlement: Settlement }) {
   if (known.length === 0) {
     return (
       <p className="text-roman-stone/50 text-xs">
-        Výpravy do vzdálenějších krajů budou k dispozici od věku {EXPEDITIONS.caravan.minAge}.
+        Výpravy do vzdálenějších krajů budou k dispozici od věku {EXPEDITIONS.hunt.minAge}.
       </p>
     );
   }

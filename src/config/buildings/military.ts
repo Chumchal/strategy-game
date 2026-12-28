@@ -5,8 +5,9 @@ export default {
   straznice: {
     name: "Strážnice",
     requires: ["dum"],
+    buildTimeMultiplier: 2,
     description:
-      "Statio – sídlo místní stráže. Verbuje strážce, kteří chrání vesnici před bandity.",
+      "Statio - sídlo místní stráže. Verbuje strážce, kteří chrání vesnici před bandity.",
     maxPerSettlementByAge: { Vesnice: 1 },
     affects: [],
     workers: { otroci: 0, plebejci: 1, patricijove: 0 },
@@ -16,11 +17,18 @@ export default {
       {
         level: 1,
         multiplierBonus: 0,
-        cost: { drevo: 80, kamen: 40 },
+        cost: { drevo: 400, kamen: 150 },
         military: { garrison: { strazci: 6 } },
       },
       {
         level: 2,
+        settlementRequires: [
+          { buildingKey: "palisada", minCount: 1, minLevel: 1 },
+          { buildingKey: "cesta", minCount: 1, minLevel: 2 },
+          { buildingKey: "farma", minCount: 2, minLevel: 3 },
+          { buildingKey: "pila", minCount: 1, minLevel: 2 },
+          { buildingKey: "trznice", minCount: 1, minLevel: 1 },
+        ],
         multiplierBonus: 0,
         cost: { drevo: 150, kamen: 100, zelezo: 10 },
         military: { garrison: { strazci: 12 } },
@@ -36,12 +44,17 @@ export default {
   palisada: {
     name: "Palisáda",
     requires: ["straznice"],
+    buildTimeMultiplier: 2.5,
     description: "Vallum – dřevěné opevnění, které zvyšuje obranu sídla.",
     maxPerSettlementByAge: { Vesnice: 1 },
     affects: [],
     workers: { otroci: 1, plebejci: 0, patricijove: 0 },
     minAge: "Vesnice",
-    maxLevelByAge: { Vesnice: 2, Město: 3 },
+    settlementRequires: [
+      { buildingKey: "oltar", minCount: 1, minLevel: 2 },
+      { buildingKey: "drevorubec", minCount: 1, minLevel: 3 },
+    ],
+    maxLevelByAge: { Vesnice: 1, Město: 2, Provincie: 3 },
     isWall: true,
     operatingCost: { drevo: 1 },
     levels: [
@@ -53,6 +66,7 @@ export default {
       },
       {
         level: 2,
+        settlementRequires: [{ buildingKey: "zbrojnice", minCount: 1, minLevel: 1 }],
         multiplierBonus: 0,
         cost: { drevo: 250, kamen: 60 },
         military: { defenseBonus: 0.15 },
@@ -65,10 +79,52 @@ export default {
       },
     ],
   },
+  strazniVez: {
+    name: "Strážní věž",
+    requires: ["palisada", "straznice", "sklad"],
+    buildTimeMultiplier: 2.5,
+    description:
+      "Turris – lučištníci z věže hlídají okolí, dřív zpozorují nepřítele a zvyšují bezpečnost.",
+    maxPerSettlementByAge: { Vesnice: 1, Město: 1, Provincie: 2, Říše: 3 },
+    affects: [],
+    workers: { otroci: 0, plebejci: 1, patricijove: 0 },
+    minAge: "Vesnice",
+    settlementRequires: [
+      { buildingKey: "straznice", minCount: 1, minLevel: 2 },
+      { buildingKey: "vesnickydum", minCount: 2, minLevel: 3 },
+    ],
+    maxLevelByAge: { Vesnice: 1, Město: 2, Provincie: 3 },
+    levels: [
+      {
+        level: 1,
+        multiplierBonus: 0,
+        cost: { drevo: 500, kamen: 250, zelezo: 40 },
+        military: { garrison: { lucistnici: 4 }, warningBonus: 60, securityBonus: 5 },
+      },
+      {
+        level: 2,
+        settlementRequires: [
+          { buildingKey: "kovarna", minCount: 1, minLevel: 1 },
+          { buildingKey: "zbrojnice", minCount: 1, minLevel: 1 },
+          { buildingKey: "sklad", minCount: 2, minLevel: 1 },
+        ],
+        multiplierBonus: 0,
+        cost: { drevo: 350, kamen: 350, zelezo: 50 },
+        military: { garrison: { lucistnici: 8 }, warningBonus: 120, securityBonus: 10 },
+      },
+      {
+        level: 3,
+        multiplierBonus: 0,
+        cost: { drevo: 500, kamen: 600, zelezo: 100 },
+        military: { garrison: { lucistnici: 12 }, warningBonus: 180, securityBonus: 15 },
+      },
+    ],
+  },
   kasarna: {
     name: "Kasárna",
     requires: ["straznice"],
-    description: "Castra – ubytování a výcvik pomocné pěchoty (auxilia).",
+    buildTimeMultiplier: 3,
+    description: "Castra - ubytování a výcvik pomocné pěchoty (auxilia).",
     maxPerSettlementByAge: { Město: 1, Provincie: 2, Říše: 3 },
     affects: [],
     workers: { otroci: 1, plebejci: 2, patricijove: 0 },
@@ -83,6 +139,7 @@ export default {
       },
       {
         level: 2,
+        settlementRequires: [{ buildingKey: "cityCenter", minCount: 1, minLevel: 1 }],
         multiplierBonus: 0,
         cost: { drevo: 450, kamen: 400, zelezo: 120 },
         military: { garrison: { auxilia: 16 } },
@@ -95,40 +152,10 @@ export default {
       },
     ],
   },
-  strazniVez: {
-    name: "Strážní věž",
-    requires: ["palisada"],
-    description:
-      "Turris – lučištníci z věže hlídají okolí, dřív zpozorují nepřítele a zvyšují bezpečnost.",
-    maxPerSettlementByAge: { Město: 1, Provincie: 2, Říše: 3 },
-    affects: [],
-    workers: { otroci: 0, plebejci: 1, patricijove: 0 },
-    minAge: "Město",
-    maxLevelByAge: { Město: 2, Provincie: 3 },
-    levels: [
-      {
-        level: 1,
-        multiplierBonus: 0,
-        cost: { drevo: 250, kamen: 200, zelezo: 20 },
-        military: { garrison: { lucistnici: 4 }, warningBonus: 60, securityBonus: 5 },
-      },
-      {
-        level: 2,
-        multiplierBonus: 0,
-        cost: { drevo: 350, kamen: 350, zelezo: 50 },
-        military: { garrison: { lucistnici: 8 }, warningBonus: 120, securityBonus: 10 },
-      },
-      {
-        level: 3,
-        multiplierBonus: 0,
-        cost: { drevo: 500, kamen: 600, zelezo: 100 },
-        military: { garrison: { lucistnici: 12 }, warningBonus: 180, securityBonus: 15 },
-      },
-    ],
-  },
   zbrojnice: {
     name: "Zbrojnice",
     requires: ["kasarna"],
+    buildTimeMultiplier: 2,
     settlementRequires: [{ buildingKey: "kovarna", minCount: 1, minLevel: 1 }],
     description: "Armamentarium – lepší zbroj a zbraně zvyšují sílu všech jednotek sídla.",
     maxPerSettlementByAge: { Město: 1 },
@@ -163,7 +190,8 @@ export default {
   hradby: {
     name: "Hradby",
     requires: ["palisada"],
-    description: "Moenia – kamenné hradby centra města. Nahrazují bonus palisády vyšším.",
+    description:
+      "Moenia – kamenné hradby centra města. Jejich obrana se sčítá s palisádou kolem sídla.",
     maxPerSettlementByAge: { Město: 1 },
     affects: [],
     workers: { otroci: 2, plebejci: 0, patricijove: 0 },
@@ -171,7 +199,7 @@ export default {
     maxLevelByAge: { Město: 1, Provincie: 2, Říše: 3 },
     allowedGrids: ["city"],
     isWall: true,
-    buildTimeMultiplier: 1.5,
+    buildTimeMultiplier: 4,
     levels: [
       {
         level: 1,
@@ -196,6 +224,7 @@ export default {
   castrum: {
     name: "Legionářský tábor",
     requires: ["kasarna"],
+    buildTimeMultiplier: 4,
     description: "Castrum legionis – opevněný tábor, kde se cvičí legionáři.",
     maxPerSettlementByAge: { Provincie: 1, Říše: 2 },
     affects: [],
@@ -226,6 +255,7 @@ export default {
   staje: {
     name: "Stáje",
     requires: ["kasarna"],
+    buildTimeMultiplier: 2,
     settlementRequires: [{ buildingKey: "farma", minCount: 1, minLevel: 2 }],
     description: "Stabulum – koně a výcvik jezdců (equites). Koně spotřebují hodně jídla.",
     maxPerSettlementByAge: { Provincie: 1, Říše: 2 },
@@ -260,6 +290,7 @@ export default {
   campusMartius: {
     name: "Cvičiště",
     requires: ["castrum"],
+    buildTimeMultiplier: 2,
     description: "Campus Martius – výcvikové pole. Zrychluje nábor a posiluje jednotky.",
     maxPerSettlementByAge: { Provincie: 1 },
     affects: [],
@@ -330,7 +361,7 @@ export default {
     minAge: "Říše",
     maxLevelByAge: { Říše: 3 },
     allowedGrids: ["city"],
-    buildTimeMultiplier: 1.5,
+    buildTimeMultiplier: 5,
     levels: [
       {
         level: 1,

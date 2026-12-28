@@ -2,6 +2,22 @@ import type { QuestConfig } from "../types";
 
 export const PRETOR_QUESTS: QuestConfig[] = [
   {
+    id: "vesnice_povyseni",
+    age: "Prétor",
+    title: "Z osady vesnice",
+    description:
+      "Povyš svou osadu na vesnici. Podmínky a tlačítko k povýšení najdeš nad budovami sídla pod položkou Věk sídla.",
+    // Prodleva nechá doběhnout video o povýšení na Prétora
+    unlockDelay: 15,
+    unlockCondition: [{ type: "settlements", age: "Osada", count: 1 }],
+    objectives: [{ type: "settlements", age: "Vesnice", count: 1 }],
+    reward: { drevo: 1000, kamen: 500, zelezo: 150, stribro: 30 },
+    message: {
+      title: "Nový úkol: Z osady vesnice",
+      text: "Jako Prétor můžeš svou osadu povýšit na vesnici. Vylepši domy, farmy a studnu na druhou úroveň a nashromáždi zásoby. Co ještě chybí, zjistíš nad budovami sídla pod položkou Věk sídla, kde osadu také povýšíš. Vesnice ti otevře pilu, lom, tržnici i strážnici.",
+    },
+  },
+  {
     id: "vesnice_1",
     age: "Prétor",
     title: "Zvelebuj svou osadu",
@@ -66,6 +82,19 @@ export const PRETOR_QUESTS: QuestConfig[] = [
     },
   },
   {
+    id: "vesnice_osada_1",
+    age: "Prétor",
+    title: "Nová osada",
+    description: "Založ první podřízenou osadu. Najdeš ji v levém panelu Sídla pod svou vesnicí.",
+    unlockCondition: [{ type: "build", buildingKey: "vila", minLevel: 1, count: 1 }],
+    objectives: [{ type: "settlements", age: "Osada", count: 1 }],
+    reward: { drevo: 1000, kamen: 400, stribro: 100, vliv: 200 },
+    message: {
+      title: "Nový úkol: Nová osada",
+      text: "Patricijové z vily jsou ochotni podpořit osídlení dalšího kraje. V levém panelu Sídla zjistíš, co k založení osady chybí, a vybereš pro ni místo na mapě. Suroviny a vliv se při založení odečtou. Na konzula budeš potřebovat osady dvě.",
+    },
+  },
+  {
     id: "vesnice_6",
     age: "Prétor",
     title: "Tribut prefektovi",
@@ -81,13 +110,16 @@ export const PRETOR_QUESTS: QuestConfig[] = [
     id: "vesnice_7",
     age: "Prétor",
     title: "Začni obchodovat",
-    description: "Založ rtžiště a začni obchodovat s okolními vesnicemi.",
+    description: "Postav tržnici a uskutečni první nákup nebo prodej.",
     unlockCondition: [{ type: "build", buildingKey: "dum", minLevel: 2, count: 1 }],
-    objectives: [{ type: "build", buildingKey: "trznice", minLevel: 1, count: 1 }],
+    objectives: [
+      { type: "build", buildingKey: "trznice", minLevel: 1, count: 1 },
+      { type: "trades", count: 1 },
+    ],
     reward: { stribro: 100, vliv: 50 },
     message: {
       title: "Nový úkol: Začni obchodovat",
-      text: "Obchod z okolními sídly urychlí tvůj rozvoj. Založ tržiště a začni obchodovat.",
+      text: "Obchod s okolními sídly urychlí tvůj rozvoj. Postav tržnici, v levém panelu otevři Obchod a něco nakup, nebo prodej.",
     },
   },
   {
@@ -143,5 +175,47 @@ export const PRETOR_QUESTS: QuestConfig[] = [
     unlockCondition: [{ type: "build", buildingKey: "straznice", minLevel: 1, count: 1 }],
     objectives: [{ type: "battles_won", count: 1 }],
     reward: { vliv: 40, zelezo: 50 },
+  },
+  {
+    id: "vesnice_vyprava_1",
+    age: "Prétor",
+    title: "Velký lov",
+    description: "Vyšli strážce na výpravu a vrať se s úspěchem.",
+    unlockCondition: [{ type: "build", buildingKey: "straznice", minLevel: 1, count: 1 }],
+    objectives: [{ type: "expeditions", count: 1 }],
+    reward: { kamen: 300, zelezo: 100 },
+    message: {
+      autoOpen: false,
+      title: "Nový úkol: Velký lov",
+      text: "Strážci nemusí jen postávat u brány. V panelu Vojsko je vyšli na Velký lov. Pět strážců stačí, ale dokud se nevrátí, vesnici nebrání.",
+    },
+  },
+  {
+    id: "vesnice_vicus_1",
+    age: "Prétor",
+    title: "První vicus",
+    description: "Založ na mapě říše vicus poblíž své vesnice.",
+    unlockCondition: [{ type: "settlements", age: "Vesnice", count: 1 }],
+    objectives: [{ type: "vici", minLevel: 1, count: 1 }],
+    reward: { zelezo: 100, vliv: 100 },
+    message: {
+      autoOpen: false,
+      title: "Nový úkol: První vicus",
+      text: "Vesnice může mít vlastní malou osadu. Otevři mapu, vyber svou vesnici a na jednom ze zelených polí založ vicus. Terén určí, kterou surovinu ti přinese, a na bohatém nalezišti jí bude víc.",
+    },
+  },
+  {
+    id: "vesnice_vliv_1",
+    age: "Prétor",
+    title: "Přízeň senátu",
+    description: "Získej dost vlivu, aby tě senát jmenoval konzulem.",
+    unlockCondition: [{ type: "build", buildingKey: "vila", minLevel: 2, count: 1 }],
+    objectives: [{ type: "have_resource", resource: "vliv", amount: 3000 }],
+    reward: { zelezo: 200, stribro: 50 },
+    message: {
+      autoOpen: false,
+      title: "Nový úkol: Přízeň senátu",
+      text: "Patricijové z tvé vily znají cestu k senátorům. Na tržišti teď můžeš úplatky měnit zlato za vliv, což je mnohem rychlejší než čekat, až tvá pověst poroste sama.",
+    },
   },
 ];

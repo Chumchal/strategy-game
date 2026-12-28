@@ -1,52 +1,75 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 
-// Sdílená mapa subscriberů – všechny instance se stejným klíčem se vzájemně notifikují
-const subscribers = new Map<string, Set<(value: unknown) => void>>();
-const latestValues = new Map<string, unknown>();
+// Aktuální hodnoty klíčů, jediný zdroj pravdy pro všechny instance
+const values = new Map<string, unknown>();
+const subscribers = new Map<string, Set<() => void>>();
 
-function notify(key: string, value: unknown) {
-  subscribers.get(key)?.forEach((fn) => fn(value));
+// Hodnota klíče; při prvním čtení se načte z localStorage
+function readValue<T>(key: string, initialValue: T): T {
+  if (!values.has(key)) {
+    let value: unknown = initialValue;
+    try {
+      const item = localStorage.getItem(key);
+      if (item !== null) value = JSON.parse(item);
+    } catch {
+      // Nedostupné úložiště nebo poškozený záznam: platí výchozí hodnota
+    }
+    values.set(key, value);
+  }
+  return values.get(key) as T;
 }
 
+function writeValue(key: string, value: unknown) {
+  values.set(key, value);
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Úložiště je plné nebo blokované, hodnota platí do zavření stránky
+  }
+  subscribers.get(key)?.forEach((notify) => notify());
+}
+
+/**
+ * Hodnota uložená v localStorage a sdílená všemi instancemi se stejným klíčem. Změna se počítá
+ * hned z aktuální hodnoty, ne až při vykreslení, takže se souběžné herní smyčky nepřepisují.
+ * @param {string} key - Klíč v localStorage.
+ * @param {T} initialValue - Hodnota, dokud v úložišti nic není, a při vykreslení na serveru.
+ * @returns {Array} - Aktuální hodnota a funkce pro její změnu (nová hodnota, nebo funkce předchozí).
+ */
 export function useLocalStorage<T>(
   key: string,
   initialValue: T
 ): [T, (value: T | ((prev: T) => T)) => void] {
-  const [storedValue, setStoredValue] = useState<T>(() => {
-    if (typeof window === "undefined") return initialValue;
-    try {
-      const item = localStorage.getItem(key);
-      return item !== null ? (JSON.parse(item) as T) : initialValue;
-    } catch {
-      return initialValue;
-    }
-  });
+  // Stálá reference i pro výchozí hodnoty zapsané přímo ve volání
+  const [initial] = useState<T>(() => initialValue);
 
-  useEffect(() => {
-    if (!subscribers.has(key)) subscribers.set(key, new Set());
-    const handler = (value: unknown) => setStoredValue(value as T);
-    subscribers.get(key)!.add(handler);
-    return () => { subscribers.get(key)?.delete(handler); };
-  }, [key]);
-
-  const setValue = useCallback(
-    (value: T | ((prev: T) => T)) => {
-      setStoredValue((prev) => {
-        const nextValue = value instanceof Function ? value(prev) : value;
-        try {
-          localStorage.setItem(key, JSON.stringify(nextValue));
-        } catch {
-          // storage full or blocked
-        }
-        latestValues.set(key, nextValue);
-        setTimeout(() => notify(key, latestValues.get(key)), 0);
-        return nextValue;
-      });
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      const listeners = subscribers.get(key) ?? new Set();
+      subscribers.set(key, listeners.add(notify));
+      return () => {
+        listeners.delete(notify);
+      };
     },
     [key]
   );
 
-  return [storedValue, setValue];
+  const value = useSyncExternalStore(
+    subscribe,
+    () => readValue(key, initial),
+    () => initial
+  );
+
+  const setValue = useCallback(
+    (next: T | ((prev: T) => T)) => {
+      const current = readValue(key, initial);
+      const nextValue = next instanceof Function ? next(current) : next;
+      if (!Object.is(nextValue, current)) writeValue(key, nextValue);
+    },
+    [key, initial]
+  );
+
+  return [value, setValue];
 }

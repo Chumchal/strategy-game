@@ -88,9 +88,9 @@ export const PROKONZUL_QUESTS: QuestConfig[] = [
     id: "provincie_vicus_1",
     age: "Prokonzul",
     title: "Osídlování venkova",
-    description: "Založ dva vici u svých měst a provincií.",
+    description: "Měj na mapě tři vici u svých sídel.",
     unlockCondition: [{ type: "settlements", age: "Provincie", count: 1 }],
-    objectives: [{ type: "vici", minLevel: 1, count: 2 }],
+    objectives: [{ type: "vici", minLevel: 1, count: 3 }],
     reward: { drevo: 800, kamen: 600, vliv: 300 },
   },
   {

@@ -1,5 +1,11 @@
-import type { GameState, ResourceKey } from "@/core/types/game";
+import type { GameState, ResourceAmounts, ResourceKey } from "@/core/types/game";
+import { applyResourceDelta } from "./gameState";
 import { patchState } from "./stateHelpers";
+
+// Jednorázový nákup nebo prodej na tržišti; rozdíl surovin podle kurzu počítá UI
+export function trade(state: GameState, delta: ResourceAmounts): GameState {
+  return { ...applyResourceDelta(state, delta), tradesDone: (state.tradesDone ?? 0) + 1 };
+}
 
 // Kladná hodnota znamená nákup, záporná prodej suroviny za sekundu
 export function setTradeAgreement(

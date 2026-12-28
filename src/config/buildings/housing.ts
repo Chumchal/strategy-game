@@ -22,7 +22,7 @@ export default {
         settlementRequires: [{ buildingKey: "lovec", minCount: 2, minLevel: 2 }],
         minPlayerAge: "Prétor",
         multiplierBonus: 0.2,
-        cost: { drevo: 500, kamen: 150, zelezo: 20 },
+        cost: { drevo: 400, kamen: 150, zelezo: 20 },
         populationBonus: { otroci: 4, plebejci: 2, patricijove: 0 },
       },
       {
@@ -50,6 +50,7 @@ export default {
     workers: { otroci: 0, plebejci: 0, patricijove: 0 },
     minAge: "Osada",
     maxLevelByAge: { Osada: 2, Vesnice: 2, Město: 3 },
+    buildTimeMultiplier: 1.2,
     levels: [
       {
         level: 1,
@@ -60,6 +61,11 @@ export default {
       {
         level: 2,
         minPlayerAge: "Prétor",
+        settlementRequires: [
+          { buildingKey: "vesnickydum", minCount: 2, minLevel: 2 },
+          { buildingKey: "farma", minCount: 2, minLevel: 2 },
+          { buildingKey: "studna", minCount: 1, minLevel: 2 },
+        ],
         multiplierBonus: { vliv: 0.35, stribro: 0.2 },
         cost: { drevo: 500, kamen: 150, zelezo: 20 },
         populationBonus: { otroci: 8, plebejci: 3, patricijove: 0 },
@@ -82,6 +88,7 @@ export default {
     workers: { otroci: 0, plebejci: 1, patricijove: 0 },
     minAge: "Město",
     maxLevelByAge: { Město: 3, Provincie: 4, Říše: 5 },
+    buildTimeMultiplier: 1.7,
     levels: [
       {
         level: 1,
@@ -91,6 +98,11 @@ export default {
       },
       {
         level: 2,
+        settlementRequires: [
+          { buildingKey: "fontana", minCount: 1, minLevel: 1 },
+          { buildingKey: "farma", minCount: 2, minLevel: 2 },
+          { buildingKey: "studna", minCount: 1, minLevel: 2 },
+        ],
         multiplierBonus: { vliv: 0.5, stribro: 0.3 },
         cost: { drevo: 50, kamen: 25, zelezo: 5 },
         populationBonus: { otroci: 7, plebejci: 3, patricijove: 0 },
@@ -118,7 +130,7 @@ export default {
   vila: {
     name: "Vila",
     allowedGrids: ["main", "city"],
-    buildTimeMultiplier: 2,
+    buildTimeMultiplier: 3,
     requires: [
       "cesta",
       ["studna"],
@@ -147,10 +159,13 @@ export default {
       {
         level: 2,
         settlementRequires: [
+          { buildingKey: "dum", minCount: 4, minLevel: 2 },
+          { buildingKey: "vesnickydum", minCount: 4, minLevel: 3 },
           { buildingKey: "farma", minCount: 4, minLevel: 3 },
           { buildingKey: "sypka", minCount: 1, minLevel: 2 },
-          { buildingKey: "mlyn", minCount: 1, minLevel: 2 },
+          { buildingKey: "mlyn", minCount: 2, minLevel: 2 },
           { buildingKey: "lom", minCount: 1, minLevel: 2 },
+          { buildingKey: "rybnik", minCount: 2, minLevel: 3 },
         ],
         multiplierBonus: { vliv: 0.6, zlato: 0.7, stribro: 0.8 },
         cost: { drevo: 5000, kamen: 1500, stribro: 500, zlato: 40 },

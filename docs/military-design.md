@@ -36,7 +36,7 @@ Pozastavená vojenská budova: její jednotky jsou „na dovolené“ – neplat
 | Kasárna | *castra* | Město | main | kapacita auxilia 8/16/24 |
 | Strážní věž | *turris* | Město | main | kapacita lučištníků 4/8/12, varování před útokem +30 s/level, +bezpečnost |
 | Zbrojnice | *armamentarium* | Město | main | síla všech jednotek +10 %/level; vyžaduje kovárnu, spotřebovává železo |
-| Hradby | *moenia* | Město | city | obrana +20/30/40 %, nahrazuje bonus palisády (bere se vyšší) |
+| Hradby | *moenia* | Město | city | obrana +20/30/40 %, sčítá se s palisádou kolem sídla |
 | Legijní tábor | *castrum legionis* | Provincie | main | kapacita legionářů 10/20/30 |
 | Stáje | *stabulum* | Provincie | main | kapacita jezdců 4/8/12; vyžaduje farmu lv2 |
 | Cvičiště | *campus Martius* | Provincie | main | doplňování 2× rychlejší, síla +5 %/level |

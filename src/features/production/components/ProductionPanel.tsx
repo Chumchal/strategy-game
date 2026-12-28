@@ -1,10 +1,14 @@
 "use client";
 
+import { CITY_FOCUSES } from "@/config/cityFocus";
 import { VICUS_KINDS, VICUS_LIMITS } from "@/config/vici";
 import { RESOURCE_KEYS } from "@/core/types/game";
 import type { Settlement, Vicus } from "@/core/types/game";
+import { describeProduction } from "@/features/cityEvents/utils/cityEventUtils";
 import { getEffectiveMultipliers } from "@/features/buildings/utils/buildingUtils";
+import { formatCountdown } from "@/features/military/utils/formatUtils";
 import { getBonusProduction } from "@/features/resources/utils/resourceRateUtils";
+import { hasTownHall } from "@/features/townHall/utils/cityBonusUtils";
 import { getVicusBonus, getVicusResource } from "@/features/vici/utils/vicusBonusUtils";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 import { formatPercentChange, formatRate } from "@/shared/utils/format";
@@ -44,6 +48,8 @@ export function ProductionPanel({ settlement }: { settlement: Settlement }) {
   const multipliers = getEffectiveMultipliers(settlement);
   const { count } = VICUS_LIMITS[settlement.age];
   const vici = settlement.vici ?? [];
+  const focus = hasTownHall(settlement) && settlement.focus && CITY_FOCUSES[settlement.focus.id];
+  const effects = (settlement.effects ?? []).filter((effect) => effect.production);
 
   return (
     <div className="bg-roman-dark-lighter border-roman-stone-dark/40 flex flex-col gap-3 border p-4">
@@ -58,6 +64,22 @@ export function ProductionPanel({ settlement }: { settlement: Settlement }) {
           </div>
         ))}
       </div>
+      {(focus || effects.length > 0) && (
+        <div className="text-roman-stone/70 flex flex-col gap-1 text-xs">
+          {focus && (
+            <p>
+              <span className="text-roman-gold">{focus.label}:</span>{" "}
+              {describeProduction(focus.production)}
+            </p>
+          )}
+          {effects.map(({ label, production = {}, secondsLeft }) => (
+            <p key={label}>
+              <span className="text-roman-gold">{label}</span> ({formatCountdown(secondsLeft)}):{" "}
+              {describeProduction(production)}
+            </p>
+          ))}
+        </div>
+      )}
       {count > 0 && (
         <>
           <h3 className="text-roman-stone text-xs tracking-wider uppercase">

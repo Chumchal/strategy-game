@@ -9,6 +9,7 @@ import { useSettings } from "@/core/contexts/SettingsContext";
 import { lowerAge } from "@/core/types/game";
 import type { BanditCamp, GameState, HexCoord, MapState, Settlement } from "@/core/types/game";
 import { checkSettlementFoundingRequirements } from "@/features/age/utils/settlementAgeUtils";
+import { ExploreSection } from "@/features/exploration/components/ExploreSection";
 import { BanditCampsSection, CampActions } from "@/features/military/components/BanditCampsSection";
 import { getDefenseStrength } from "@/features/military/utils/armyUtils";
 import {
@@ -192,6 +193,7 @@ function FreeHexInfo({ state, map, coord }: PanelProps & { coord: HexCoord }) {
   return (
     <>
       <PanelTitle title={terrain.label} note={`Cestování bez cesty ×${terrain.travelCost}`} />
+      <ExploreSection state={state} map={map} coord={coord} />
       <h3 className="text-roman-stone text-sm font-semibold">Nové sídlo</h3>
       {blocker && <p className="text-roman-stone/70 text-sm">{blocker}</p>}
       {!blocker && parents.length === 0 && (

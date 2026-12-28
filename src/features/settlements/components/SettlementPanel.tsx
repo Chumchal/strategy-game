@@ -2,10 +2,10 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Flag } from "lucide-react";
+import { Flag, Landmark } from "lucide-react";
 import { useGame } from "@/core/contexts/GameContext";
 import { nextAge } from "@/core/types/game";
-import type { Population, Settlement } from "@/core/types/game";
+import type { GameState, Population, Settlement } from "@/core/types/game";
 import { countPeople, POPULATION_CLASSES, subtractPopulation } from "@/core/utils/population";
 import { SettlementAgePanel } from "@/features/age/components/SettlementAgePanel";
 import {
@@ -28,6 +28,9 @@ import { MinigamesChip } from "@/features/minigames";
 import { getSettlementProduction } from "@/features/resources/utils/resourceRateUtils";
 import { getSatisfactionColor } from "@/features/satisfaction/components/satisfactionColors";
 import { SatisfactionPanel } from "@/features/satisfaction/components/SatisfactionPanel";
+import { TownHallDialog } from "@/features/townHall";
+import { hasTownHall } from "@/features/townHall/utils/cityBonusUtils";
+import { getStewardPlan } from "@/features/townHall/utils/stewardPlanUtils";
 import { POPULATION_LABELS } from "@/shared/constants/labels";
 import { formatWholeNumber } from "@/shared/utils/format";
 import { AgeIcon, PopIcon, ProdIcon, SatisfactionIcon, SettlementChip } from "./SettlementChip";
@@ -76,8 +79,20 @@ function ClassSatisfaction({ settlement }: { settlement: Settlement }) {
   ));
 }
 
+// Stav správce podsídla jedním slovem
+function StewardState({ settlement, gameState }: { settlement: Settlement; gameState: GameState }) {
+  if (settlement.steward?.paused) return "má volno";
+  const { steward } = settlement;
+  const isBusy = gameState.constructions.some((c) => c.id === steward?.constructionId);
+  if (isBusy) return "staví";
+  const plan = getStewardPlan(gameState, settlement);
+  if (plan.type !== "wait") return "chystá stavbu";
+  return plan.budgetSpent ? <span className="text-red-400">chybí suroviny</span> : "čeká";
+}
+
 export function SettlementPanel() {
   const { gameState, selectedSettlement } = useGame();
+  const [isTownHallOpen, setIsTownHallOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState<PanelKey | null>(null);
   const [panelStyle, setPanelStyle] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const [prevSettlementId, setPrevSettlementId] = useState(selectedSettlement?.id);
@@ -129,7 +144,7 @@ export function SettlementPanel() {
   return (
     <>
       {/* Chipy v řádku */}
-      <div ref={chipsRef} className="grid auto-cols-fr grid-flow-col gap-2">
+      <div ref={chipsRef} className="grid auto-cols-auto grid-flow-col gap-2">
         {ageDetails !== null && (
           <SettlementChip
             icon={<AgeIcon />}
@@ -168,6 +183,19 @@ export function SettlementPanel() {
           onToggle={(rect) => toggle("satisfaction", rect)}
         />
         <MinigamesChip />
+        {(hasTownHall(selectedSettlement) || selectedSettlement.steward) && (
+          <SettlementChip
+            icon={<Landmark size={18} />}
+            label={selectedSettlement.steward ? "Správce" : "Radnice"}
+            subline={
+              selectedSettlement.steward && (
+                <StewardState settlement={selectedSettlement} gameState={gameState} />
+              )
+            }
+            isOpen={isTownHallOpen}
+            onToggle={() => setIsTownHallOpen(true)}
+          />
+        )}
         <SettlementChip
           icon={<ProdIcon />}
           label="Produkce"
@@ -175,6 +203,13 @@ export function SettlementPanel() {
           onToggle={(rect) => toggle("production", rect)}
         />
       </div>
+
+      {isTownHallOpen && (
+        <TownHallDialog
+          settlementId={selectedSettlement.id}
+          onClose={() => setIsTownHallOpen(false)}
+        />
+      )}
 
       {/* Rozbalený obsah jako portál */}
       {openPanel !== null &&

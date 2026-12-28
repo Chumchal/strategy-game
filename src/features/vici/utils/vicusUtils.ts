@@ -1,5 +1,5 @@
 import type { TerrainKey } from "@/config/map";
-import { VICUS, VICUS_LEVELS, VICUS_LIMITS } from "@/config/vici";
+import { VICUS, VICUS_LEVELS, VICUS_LIMITS, VICUS_MIN_AGE } from "@/config/vici";
 import type {
   GameState,
   HexCoord,
@@ -66,7 +66,7 @@ function getSiteBlocker(
 
 function getLimitBlocker({ age, vici = [] }: Settlement): string | null {
   const { count } = VICUS_LIMITS[age];
-  if (count === 0) return "Vici zakládají sídla od věku Město";
+  if (count === 0) return `Vici zakládají sídla od věku ${VICUS_MIN_AGE}`;
   return vici.length >= count ? `Sídlo má nejvyšší počet vici (${count})` : null;
 }
 

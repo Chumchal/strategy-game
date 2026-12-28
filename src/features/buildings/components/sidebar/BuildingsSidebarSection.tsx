@@ -10,6 +10,7 @@ import {
   getAvailableWorkers,
   getBuildingConfig,
   getOfferedBuildingKeys,
+  getRemainingBuildCount,
   isBuildingUnlocked,
 } from "@/features/buildings/utils/buildingUtils";
 import type { BuildingCategory } from "@/features/buildings/utils/buildingUtils";
@@ -119,6 +120,9 @@ function BuildingsContent() {
           resources={gameState.resources}
           settlementBuildings={selectedSettlement.buildings}
           available={getAvailableWorkers(selectedSettlement, constructions)}
+          getRemainingCount={(key) =>
+            getRemainingBuildCount(key, selectedSettlement, constructions)
+          }
           onBuild={handleBuild}
           onClose={() => setSelectedCategory(null)}
         />

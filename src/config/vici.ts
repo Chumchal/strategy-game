@@ -1,4 +1,5 @@
 import type { TerrainKey } from "@/config/map";
+import { AGE_ORDER } from "@/core/types/game";
 import type { Age, ResourceAmounts, ResourceKey } from "@/core/types/game";
 
 export interface VicusKindConfig {
@@ -54,11 +55,14 @@ export interface VicusLimit {
 // Limity podle věku mateřského sídla
 export const VICUS_LIMITS: Record<Age, VicusLimit> = {
   Osada: { count: 0, maxLevel: 0 },
-  Vesnice: { count: 0, maxLevel: 0 },
-  Město: { count: 1, maxLevel: 1 },
+  Vesnice: { count: 1, maxLevel: 1 },
+  Město: { count: 2, maxLevel: 1 },
   Provincie: { count: 2, maxLevel: 2 },
   Říše: { count: 3, maxLevel: 3 },
 };
+
+// Nejnižší věk, ve kterém sídlo může založit vicus
+export const VICUS_MIN_AGE = AGE_ORDER.find((age) => VICUS_LIMITS[age].count > 0) ?? "Říše";
 
 export interface VicusLevelConfig {
   // Podíl produkce suroviny v sídle, který vicus přidá (0.2 = +20 %)

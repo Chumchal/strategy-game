@@ -6,6 +6,7 @@ import type { GameState, Settlement } from "@/core/types/game";
 import {
   getAvailableWorkers,
   getOfferedBuildingKeys,
+  getRemainingBuildCount,
 } from "@/features/buildings/utils/buildingUtils";
 import {
   getMaxConcurrentSlots,
@@ -105,6 +106,7 @@ export function EmptyCellPanel({
           available={getAvailableWorkers(settlement, constructions)}
           slotsUsed={constructions.length}
           maxSlots={getMaxConcurrentSlots(settlement.age)}
+          getRemainingCount={(key) => getRemainingBuildCount(key, settlement, constructions)}
           getPlacement={getPlacement}
           onBuild={handleBuild}
         />

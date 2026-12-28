@@ -18,13 +18,15 @@
     }
   },
   "Město": {
-    "resources": { "kamen": 150, "zelezo": 50 },
-    "population": { "otroci": 40, "plebejci": 20, "patricijove": 4 },
+    "resources": { "kamen": 2500, "zelezo": 1000, "vliv": 3000 },
+    "population": { "otroci": 120, "plebejci": 40, "patricijove": 4 },
     "buildings": {
       "vila": { "count": 1, "minLevel": 1 },
-      "dum": { "count": 3, "minLevel": 1 },
+      "dum": { "count": 3, "minLevel": 2 },
+      "vesnickydum": { "count": 6, "minLevel": 3 },
       "pila": { "count": 2, "minLevel": 1 },
-      "drevorubec": { "count": 3, "minLevel": 1 },
+      "drevorubec": { "count": 3, "minLevel": 3 },
+      "malychram": { "count": 1, "minLevel": 1 },
       "straznice": { "count": 1, "minLevel": 2 }
     },
     "message": {

@@ -84,7 +84,7 @@ export interface Threat {
   campId?: string;
 }
 
-export type ExpeditionId = "caravan" | "campaign" | "fortress";
+export type ExpeditionId = "hunt" | "merchant" | "caravan" | "campaign" | "fortress";
 
 // Akce oddílu proti táborům banditů: útok, průzkum tábora jezdci, průzkum okolí sídla
 export type CampMissionKind = "raid" | "recon" | "survey";
@@ -159,8 +159,10 @@ export interface SettlementMilitary {
   recruitProgress: Partial<Record<UnitKey, number>>;
   // Jednotky, jejichž nábor hráč pozastavil; ve starších uloženích chybí
   recruitPaused?: Partial<Record<UnitKey, boolean>>;
-  // Mobilizovaný podíl plebejců sídla (0–1); ve starších uloženích chybí
+  // Skutečně mobilizovaný podíl plebejců sídla (0–1); ve starších uloženích chybí
   mobilization?: number;
+  // Hráčem zvolená úroveň mobilizace, ke které se skutečný podíl postupně blíží; chybí = beze změny
+  mobilizationTarget?: number;
   // Rozpracovaná dezerce kvůli nevyplacenému žoldu
   desertProgress: number;
   // Bezpečnost sídla 0–100
@@ -230,6 +232,55 @@ export interface Construction {
   gridId?: GridId;
 }
 
+// ---- Správa měst ----
+
+export type CityFocusId = "trade" | "craft" | "administration";
+
+// Zvolené zaměření města; secondsLeft = herní sekundy do možnosti změny
+export interface CityFocus {
+  id: CityFocusId;
+  secondsLeft: number;
+}
+
+// Dočasný účinek městské události; čas běží v herních sekundách
+export interface SettlementEffect {
+  label: string;
+  secondsLeft: number;
+  // Změna produkce surovin jako podíl (−0.15 = −15 %)
+  production?: Partial<Record<ResourceKey, number>>;
+  // Body přičtené k cílové spokojenosti všech tříd
+  satisfaction?: number;
+}
+
+// Správce, který za hráče staví v jednom podsídle z přidělených surovin
+export interface Steward {
+  // Přidělené suroviny, které ještě neprostavěl
+  budget: Resources;
+  // Zda vylepšuje postavené budovy a zda staví nové
+  upgrade: boolean;
+  build: boolean;
+  paused: boolean;
+  hiredAt: string;
+  // Poslední stavba, kterou zadal; dokud běží, další nezačne
+  constructionId?: string;
+  // Zda na stavby čerpá i z pokladny; ve starších uloženích chybí
+  autoDraw?: boolean;
+  // Nejvyšší podíl zásoby (0–1), který smí na jednu stavbu odčerpat; chybějící = výchozí
+  drawShares?: Partial<Record<ResourceKey, number>>;
+  // Zda hráč už dostal zprávu o vyčerpaném přídělu
+  reported?: boolean;
+}
+
+export type CityEventId =
+  "fire" | "senator" | "guilds" | "plague" | "merchants" | "gladiators" | "bread" | "benefactor";
+
+// Událost, která čeká na rozhodnutí hráče; čas běží v herních sekundách
+export interface ActiveCityEvent {
+  id: CityEventId;
+  settlementId: string;
+  secondsLeft: number;
+}
+
 export interface Settlement {
   id: string;
   name: string;
@@ -248,6 +299,12 @@ export interface Settlement {
   military: SettlementMilitary;
   // Malé závislé osady na mapě; chybí, dokud sídlo žádnou nezaložilo
   vici?: Vicus[];
+  // Zaměření zvolené v radnici; ve starších uloženích chybí
+  focus?: CityFocus;
+  // Dočasné účinky městských událostí; ve starších uloženích chybí
+  effects?: SettlementEffect[];
+  // Správce podsídla; chybí, dokud ho hráč nenajme
+  steward?: Steward;
 }
 
 export interface QuestProgress {
@@ -332,6 +389,14 @@ export interface MapState {
   roads: MapRoad[];
 }
 
+// Průzkum polí mapy; zvědové jsou venku nejvýš jedni
+export interface ExplorationState {
+  // Klíče prozkoumaných polí (hexKey)
+  explored: string[];
+  // Zvědové na cestě, doba v sekundách reálného času
+  party?: { position: HexCoord; startedAt: string; duration: number };
+}
+
 export interface GameState {
   playerName: string;
   age: PlayerAge;
@@ -342,16 +407,26 @@ export interface GameState {
   messages?: GameMessage[];
   debt?: number;
   tradeAgreements?: Partial<Record<ResourceKey, number>>;
+  // Počet jednorázových nákupů a prodejů na tržišti; ve starších uloženích chybí
+  tradesDone?: number;
   minigames?: MinigamesState;
   militaryStats?: MilitaryStats;
   // Ve starších uloženích chybí, doplní ji normalizace
   map?: MapState;
+  // Průzkum mapy; ve starších uloženích chybí. Není v `map`, aby neměnil její referenci
+  exploration?: ExplorationState;
   // Herní sekundy do dalšího barbarského nájezdu; null = žádné sídlo ještě není ohrožené
   nextBarbariansIn?: number | null;
   // Tábory banditů na mapě; ve starších uloženích chybí
   banditCamps?: BanditCamp[];
   // Herní sekundy do vzniku dalšího tábora banditů; chybí = ještě nenaplánováno
   nextCampIn?: number;
+  // Městská událost čekající na rozhodnutí; nejvýš jedna v celé hře
+  cityEvent?: ActiveCityEvent;
+  // Herní sekundy do další městské události; chybí = nenaplánováno
+  nextCityEventIn?: number;
+  // Předchozí událost, aby nepřišla dvakrát po sobě
+  lastCityEventId?: CityEventId;
   // Zda hráč už dostal zprávu o nevyplaceném žoldu
   unpaidReported?: boolean;
   selectedSettlementId: string | null;

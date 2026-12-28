@@ -1,5 +1,6 @@
 import type { GameState } from "@/core/types/game";
 import { UNITS } from "@/config/military";
+import { getBuildingName } from "@/features/buildings/utils/configUtils";
 import { countVici } from "@/features/vici/utils/vicusBonusUtils";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 import type { QuestObjective } from "../types";
@@ -7,8 +8,10 @@ import {
   checkObjectiveMet,
   countBattlesWon,
   countBuildings,
+  countCityFocuses,
   countStationedGarrisons,
   countUnits,
+  getCapitalSatisfaction,
   getCapitalSecurity,
   getTotalPopulation,
 } from "../utils/questUtils";
@@ -23,7 +26,7 @@ function describeObjective(
   switch (obj.type) {
     case "build":
       return {
-        label: `Postav ${obj.buildingKey} (úroveň ≥${obj.minLevel}) × ${obj.count}`,
+        label: `Postav: ${getBuildingName(obj.buildingKey)} (úroveň ≥${obj.minLevel}) × ${obj.count}`,
         progress: `${countBuildings(gameState, obj.buildingKey, obj.minLevel)}/${obj.count}`,
       };
     case "have_resource":
@@ -91,6 +94,31 @@ function describeObjective(
             ? `Vici na mapě (úroveň ≥${obj.minLevel}): ${obj.count}`
             : `Vici na mapě: ${obj.count}`,
         progress: `${countVici(gameState.settlements, obj.minLevel)}/${obj.count}`,
+      };
+    case "trades":
+      return {
+        label: `Nákup nebo prodej na tržišti: ${obj.count}`,
+        progress: `${gameState.tradesDone ?? 0}/${obj.count}`,
+      };
+    case "explored":
+      return {
+        label: `Prozkoumaná pole na mapě: ${obj.count}`,
+        progress: `${gameState.exploration?.explored.length ?? 0}/${obj.count}`,
+      };
+    case "purchase_agreement":
+      return {
+        label: `Obchodní dohoda na nákup: ${RESOURCE_LABELS[obj.resource]}`,
+        progress: checkObjectiveMet(obj, gameState) ? "běží" : "neběží",
+      };
+    case "city_focus":
+      return {
+        label: `Města se zvoleným zaměřením: ${obj.count}`,
+        progress: `${countCityFocuses(gameState)}/${obj.count}`,
+      };
+    case "satisfaction":
+      return {
+        label: `Spokojenost všech tříd hlavního sídla ≥ ${obj.amount}`,
+        progress: `${Math.floor(getCapitalSatisfaction(gameState))}/${obj.amount}`,
       };
     case "security":
       return {

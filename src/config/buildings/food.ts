@@ -13,13 +13,14 @@ export default {
       { level: 1, multiplierBonus: 0.25, cost: { drevo: 100, zelezo: 5 } },
       {
         level: 2,
-        workers: { otroci: 2, plebejci: 2, patricijove: 0 },
         settlementRequires: [{ buildingKey: "vesnickydum", minCount: 3, minLevel: 1 }],
+        workers: { otroci: 2, plebejci: 2, patricijove: 0 },
         multiplierBonus: 0.7,
         cost: { drevo: 400, kamen: 100, zelezo: 20 },
       },
       {
         level: 3,
+        settlementRequires: [{ buildingKey: "sypka", minCount: 1, minLevel: 1 }],
         workers: { otroci: 2, plebejci: 3, patricijove: 0 },
         multiplierBonus: 0.9,
         cost: { drevo: 1000, kamen: 200, zelezo: 50 },
@@ -34,7 +35,7 @@ export default {
     affects: ["jidlo"],
     workers: { otroci: 2, plebejci: 0, patricijove: 0 },
     minAge: "Osada",
-    maxLevelByAge: { Osada: 2, Vesnice: 3, Město: 4 },
+    maxLevelByAge: { Osada: 2, Vesnice: 3 },
     levels: [
       { level: 1, multiplierBonus: 0.2, cost: { drevo: 100, kamen: 50 } },
       {
@@ -47,6 +48,7 @@ export default {
       {
         level: 3,
         workers: { otroci: 5, plebejci: 2, patricijove: 0 },
+        settlementRequires: [{ buildingKey: "dum", minCount: 3, minLevel: 2 }],
         multiplierBonus: 0.7,
         cost: { drevo: 600, kamen: 300, zelezo: 150 },
       },
@@ -61,18 +63,23 @@ export default {
     workers: { otroci: 3, plebejci: 1, patricijove: 0 },
     minAge: "Osada",
     maxLevelByAge: { Osada: 2, Vesnice: 3, Město: 4, Provincie: 5 },
+    buildTimeMultiplier: 1.2,
     levels: [
       { level: 1, multiplierBonus: 0.4, cost: { drevo: 200, kamen: 50 } },
       {
         level: 2,
         workers: { otroci: 6, plebejci: 2, patricijove: 0 },
-        requires: [["oltar", "malychram", "chram"]],
         multiplierBonus: 0.5,
         cost: { drevo: 400, kamen: 120, zelezo: 15 },
       },
       {
         level: 3,
         workers: { otroci: 10, plebejci: 3, patricijove: 0 },
+        settlementRequires: [
+          { buildingKey: "oltar", minCount: 1, minLevel: 2 },
+          { buildingKey: "sypka", minCount: 1, minLevel: 1 },
+          { buildingKey: "vesnickydum", minCount: 4, minLevel: 2 },
+        ],
         multiplierBonus: 1.2,
         cost: { drevo: 800, kamen: 300, zelezo: 50 },
       },
@@ -104,7 +111,10 @@ export default {
       { level: 1, multiplierBonus: 0.4, cost: { drevo: 200, kamen: 5 } },
       {
         level: 2,
-        settlementRequires: [{ buildingKey: "vesnickydum", minCount: 2, minLevel: 3 }],
+        settlementRequires: [
+          { buildingKey: "vesnickydum", minCount: 4, minLevel: 3 },
+          { buildingKey: "farma", minCount: 5, minLevel: 3 },
+        ],
         multiplierBonus: 0.6,
         cost: { drevo: 400, kamen: 150, zelezo: 50 },
       },

@@ -60,6 +60,18 @@ export function countBuildingsWithPending(
   return built + pending;
 }
 
+// Kolik dalších budov daného druhu lze v sídle při jeho současném věku ještě postavit
+export function getRemainingBuildCount(
+  buildingKey: string,
+  settlement: Settlement,
+  constructions: Construction[]
+): number {
+  const config = getBuildingConfig(buildingKey);
+  if (!config) return 0;
+  const count = countBuildingsWithPending(buildingKey, settlement, constructions);
+  return Math.max(0, getMaxPerSettlement(config, settlement.age) - count);
+}
+
 // Nabídka staveb: budovy pro daný věk, které v sídle ještě nedosáhly maximálního počtu.
 // Obsahuje i budovy s nesplněnými předpoklady — ty ověřuje isBuildingUnlocked
 export function getOfferedBuildingKeys(
@@ -67,12 +79,9 @@ export function getOfferedBuildingKeys(
   constructions: Construction[],
   playerAge: PlayerAge
 ): string[] {
-  return getBuildingKeysForAge(settlement, playerAge).filter((key) => {
-    const config = getBuildingConfig(key);
-    if (!config) return false;
-    const count = countBuildingsWithPending(key, settlement, constructions);
-    return count < getMaxPerSettlement(config, settlement.age);
-  });
+  return getBuildingKeysForAge(settlement, playerAge).filter(
+    (key) => getRemainingBuildCount(key, settlement, constructions) > 0
+  );
 }
 
 // Vyhodnocení možnosti vylepšit konkrétní budovu

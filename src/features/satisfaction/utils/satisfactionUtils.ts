@@ -71,7 +71,7 @@ export function isClassNeed(key: NeedKey, cls: PopulationClass): boolean {
 }
 
 // Hodnoty 0–100, ke kterým spokojenost tříd směřuje; hlad nejde vyvážit jinými potřebami.
-// Bonus (např. z oslav triumfu) se přičte až nakonec.
+// Bonus (např. z oslav triumfu) se přičte až nakonec a může být i záporný.
 export function getTargetSatisfaction(needs: NeedStatus[], bonus = 0): Population {
   return mapPopulation((cls) => {
     const classNeeds = needs.filter(({ key }) => isClassNeed(key, cls));
@@ -80,7 +80,7 @@ export function getTargetSatisfaction(needs: NeedStatus[], bonus = 0): Populatio
       classNeeds.reduce((sum, { key, fulfilment }) => sum + NEEDS[key].weight * fulfilment, 0) /
       totalWeight;
     const food = classNeeds.find(({ key }) => key === "jidlo")?.fulfilment ?? 1;
-    return Math.min(100, 100 * Math.min(average, food) + bonus);
+    return Math.max(0, Math.min(100, 100 * Math.min(average, food) + bonus));
   });
 }
 

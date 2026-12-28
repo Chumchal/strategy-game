@@ -119,10 +119,11 @@ export function getExpeditionMessage(
     };
   }
   const reward = formatResourceAmounts(result.reward);
+  const { gloria } = EXPEDITIONS[id];
   const captives = result.population.otroci ? ` Zajatci v sídle: ${result.population.otroci}.` : "";
   return {
     title: `Výprava ze sídla ${settlement.name} uspěla`,
-    text: `${label}: ${strength}${losses}${reward ? ` Kořist: ${reward}.` : ""}${captives} Sláva +${EXPEDITIONS[id].gloria}.`,
+    text: `${label}: ${strength}${losses}${reward ? ` Kořist: ${reward}.` : ""}${captives}${gloria > 0 ? ` Sláva +${gloria}.` : ""}`,
     autoOpen: false,
   };
 }

@@ -86,8 +86,9 @@ export interface MilitaryEffects {
 }
 
 /**
- * Sečte vojenské účinky budov sídla. Bonusy funkčních budov upravuje sousedství, z opevnění
- * se počítá jen nejsilnější a ze snížení ztrát nejvyšší hodnota.
+ * Sečte vojenské účinky budov sídla. Bonusy funkčních budov upravuje sousedství; obrana
+ * z opevnění (palisáda kolem sídla, hradby kolem centra) se sčítá, ze snížení ztrát se bere
+ * nejvyšší hodnota.
  * @param {Settlement} settlement - Posuzované sídlo.
  * @returns {MilitaryEffects} - Kapacity jednotek a bonusy obrany.
  */
@@ -105,7 +106,6 @@ export function getMilitaryEffects(settlement: Settlement): MilitaryEffects {
     barbarianDefenseBonus: 0,
     barbarianDelay: 0,
   };
-  let wallBonus = 0;
 
   for (const building of settlement.buildings) {
     const config = getBuildingConfig(building.buildingKey);
@@ -119,13 +119,8 @@ export function getMilitaryEffects(settlement: Settlement): MilitaryEffects {
     if (!isBuildingActive(building)) continue;
 
     const factor = 1 + getAdjacencyBonus(settlement, building);
-    const defense = (military.defenseBonus ?? 0) * factor;
-    if (config.isWall) {
-      wallBonus = Math.max(wallBonus, defense);
-      effects.hasWall = true;
-    } else {
-      effects.defenseBonus += defense;
-    }
+    effects.defenseBonus += (military.defenseBonus ?? 0) * factor;
+    if (config.isWall) effects.hasWall = true;
     effects.unitStrengthBonus += (military.unitStrengthBonus ?? 0) * factor;
     effects.warningBonus += military.warningBonus ?? 0;
     effects.securityBonus += military.securityBonus ?? 0;
@@ -135,7 +130,6 @@ export function getMilitaryEffects(settlement: Settlement): MilitaryEffects {
     effects.barbarianDelay = Math.max(effects.barbarianDelay, military.barbarianDelay ?? 0);
   }
 
-  effects.defenseBonus += wallBonus;
   return effects;
 }
 
@@ -199,6 +193,38 @@ export function getStationedGarrisons(hostId: string, settlements: Settlement[])
 // Mobilizovaný podíl plebejců sídla (0–1)
 export function getMobilizationShare(settlement: Settlement): number {
   return settlement.military.mobilization ?? 0;
+}
+
+// Hráčem zvolená úroveň mobilizace (0–1), ke které se skutečný podíl blíží
+export function getMobilizationTarget(settlement: Settlement): number {
+  return settlement.military.mobilizationTarget ?? getMobilizationShare(settlement);
+}
+
+// Změna mobilizovaného podílu za jednu herní sekundu: kladná při mobilizaci, záporná při propouštění
+function getMobilizationRate(share: number, target: number): number {
+  if (target > share) return 0.1 / MOBILIZATION.mobilizeSecondsPer10Percent;
+  if (target < share) return -0.1 / MOBILIZATION.demobilizeSecondsPer10Percent;
+  return 0;
+}
+
+/**
+ * Posune mobilizovaný podíl o uplynulý herní čas směrem ke zvolené úrovni.
+ * @param {Settlement} settlement - Sídlo.
+ * @param {number} gameSeconds - Uplynulé herní sekundy.
+ * @returns {number} - Nový mobilizovaný podíl.
+ */
+export function advanceMobilizationShare(settlement: Settlement, gameSeconds: number): number {
+  const share = getMobilizationShare(settlement);
+  const target = getMobilizationTarget(settlement);
+  const next = share + getMobilizationRate(share, target) * gameSeconds;
+  return target > share ? Math.min(target, next) : Math.max(target, next);
+}
+
+// Herní sekundy do dokončení mobilizace nebo propuštění; 0 = podíl odpovídá zvolené úrovni
+export function getMobilizationSecondsLeft(settlement: Settlement): number {
+  const share = getMobilizationShare(settlement);
+  const rate = getMobilizationRate(share, getMobilizationTarget(settlement));
+  return rate === 0 ? 0 : (getMobilizationTarget(settlement) - share) / rate;
 }
 
 // Počet mobilizovaných plebejců

@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { useLocalStorage } from "@/core/hooks/useLocalStorage";
 import * as buildings from "@/core/state/buildings";
+import * as cityEvents from "@/core/state/cityEvents";
+import * as exploration from "@/core/state/exploration";
 import { applyResourceDelta, createNewGame } from "@/core/state/gameState";
 import * as map from "@/core/state/map";
 import * as messages from "@/core/state/messages";
@@ -14,6 +16,7 @@ import * as quests from "@/core/state/quests";
 import * as satisfaction from "@/core/state/satisfaction";
 import * as settlements from "@/core/state/settlements";
 import { normalizeGameState } from "@/core/state/stateHelpers";
+import * as townHall from "@/core/state/townHall";
 import * as trading from "@/core/state/trading";
 import * as vici from "@/core/state/vici";
 import type { GameState, Settlement } from "@/core/types/game";
@@ -76,10 +79,24 @@ function createActions(update: (transition: (state: GameState) => GameState) => 
     buildRoad: action(map.buildRoad),
     completeRoads: action(map.completeRoads),
 
+    startExploration: action(exploration.startExploration),
+    completeExploration: action(exploration.completeExploration),
+
     foundVicus: action(vici.foundVicus),
     upgradeVicus: action(vici.upgradeVicus),
     demolishVicus: action(vici.demolishVicus),
     completeVici: action(vici.completeVici),
+
+    updateCityEvents: action(cityEvents.updateCityEvents),
+    resolveCityEvent: action(cityEvents.resolveCityEvent),
+
+    setCityFocus: action(townHall.setCityFocus),
+    hireSteward: action(townHall.hireSteward),
+    dismissSteward: action(townHall.dismissSteward),
+    setStewardOptions: action(townHall.setStewardOptions),
+    setStewardDrawShare: action(townHall.setStewardDrawShare),
+    allocateToSteward: action(townHall.allocateToSteward),
+    runStewards: action(townHall.runStewards),
 
     activateQuest: action(quests.activateQuest),
     completeQuest: action(quests.completeQuest),
@@ -87,6 +104,7 @@ function createActions(update: (transition: (state: GameState) => GameState) => 
     deleteMessage: action(messages.deleteMessage),
     markMessageRead: action(messages.markMessageRead),
 
+    trade: action(trading.trade),
     setTradeAgreement: action(trading.setTradeAgreement),
     addDebt: action(trading.addDebt),
     repayDebt: action(trading.repayDebt),

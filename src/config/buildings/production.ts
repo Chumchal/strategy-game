@@ -36,6 +36,7 @@ export default {
   pila: {
     name: "Pila",
     requires: ["drevorubec", ["dum", "insula"]],
+    buildTimeMultiplier: 1.5,
     description: "Zvyšuje těžbu dřeva",
     maxPerSettlementByAge: { Vesnice: 2, Město: 3 },
     affects: ["drevo"],
@@ -66,6 +67,7 @@ export default {
   lom: {
     name: "Lom",
     requires: [["dum", "insula"], "farma"],
+    buildTimeMultiplier: 1.5,
     description: "Zvyšuje těžbu kamene a železa",
     maxPerSettlementByAge: { Osada: 2, Vesnice: 3, Město: 4 },
     affects: ["kamen", "zelezo"],
@@ -94,6 +96,7 @@ export default {
   },
   sklad: {
     name: "Sklad",
+    buildTimeMultiplier: 1.5,
     requires: [["pila", "lom"], "mlyn"],
     description: "Mírně zvyšuje produkci jídla, dřeva i kamene",
     maxPerSettlementByAge: { Vesnice: 1, Město: 2 },
@@ -117,6 +120,7 @@ export default {
   },
   sypka: {
     name: "Sýpka",
+    buildTimeMultiplier: 1.5,
     requires: ["farma", "sklad"],
     description: "Skladiště obilí zvyšující produkci jídla.",
     maxPerSettlementByAge: { Vesnice: 1, Město: 2 },
@@ -128,6 +132,10 @@ export default {
       { level: 1, multiplierBonus: 0.6, cost: { drevo: 300, kamen: 100 } },
       {
         level: 2,
+        settlementRequires: [
+          { buildingKey: "mlyn", minCount: 2, minLevel: 1 },
+          { buildingKey: "farma", minCount: 4, minLevel: 3 },
+        ],
         workers: { otroci: 4, plebejci: 1, patricijove: 0 },
         multiplierBonus: 0.9,
         cost: { drevo: 600, kamen: 200, zelezo: 20 },
@@ -142,8 +150,9 @@ export default {
   },
   hrncir: {
     name: "Hrnčíř",
+    buildTimeMultiplier: 2,
     requires: ["lom", "sklad"],
-    description: "Hrnčíři zpracovávají kámen a šíří vliv sídla.",
+    description: "Hrnčíři zpracovávají kámen a prodejem keramiky vydělávají stříbro.",
     maxPerSettlementByAge: { Vesnice: 1, Město: 2, Provincie: 3 },
     affects: ["kamen", "stribro"],
     workers: { otroci: 2, plebejci: 1, patricijove: 0 },
@@ -152,25 +161,26 @@ export default {
     levels: [
       {
         level: 1,
-        multiplierBonus: { kamen: 0.3, vliv: 0.1 },
+        multiplierBonus: { kamen: 0.3, stribro: 0.1 },
         cost: { drevo: 300, kamen: 100 },
       },
       {
         level: 2,
         workers: { otroci: 4, plebejci: 2, patricijove: 0 },
-        multiplierBonus: { kamen: 0.6, vliv: 0.2 },
+        multiplierBonus: { kamen: 0.6, stribro: 0.2 },
         cost: { drevo: 500, kamen: 200, zelezo: 50 },
       },
       {
         level: 3,
         workers: { otroci: 6, plebejci: 3, patricijove: 0 },
-        multiplierBonus: { kamen: 0.8, vliv: 0.35 },
+        multiplierBonus: { kamen: 0.8, stribro: 0.35 },
         cost: { drevo: 1000, kamen: 400, zelezo: 100 },
       },
     ],
   },
   kovarna: {
     name: "Kovárna",
+    buildTimeMultiplier: 2.5,
     requires: ["lom"],
     description: "Kováři taví rudu a vyrábějí nástroje ze železa.",
     maxPerSettlementByAge: { Vesnice: 2, Město: 3, Provincie: 4, Říše: 5 },
@@ -200,6 +210,7 @@ export default {
   },
   pristav: {
     name: "Přístav",
+    buildTimeMultiplier: 5,
     requires: ["cesta", "sklad"],
     description: "Přístav umožňuje obchod po moři, přináší stříbro a jídlo.",
     maxPerSettlementByAge: { Město: 1 },

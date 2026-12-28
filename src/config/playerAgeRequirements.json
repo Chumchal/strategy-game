@@ -15,7 +15,7 @@
     }
   },
   "Konzul": {
-    "resources": { "jidlo": 120000, "drevo": 10000, "kamen": 4000, "zelezo": 1500, "vliv": 5000 },
+    "resources": { "jidlo": 50000, "drevo": 10000, "kamen": 4000, "zelezo": 1000, "vliv": 3000 },
     "totalPopulation": { "otroci": 220, "plebejci": 100, "patricijove": 4 },
     "buildings": {
       "sklad": { "count": 1, "minLevel": 1 },
@@ -35,9 +35,9 @@
   "Prokonzul": {
     "resources": {
       "jidlo": 50000,
-      "stribro": 10000,
-      "zlato": 3000,
-      "vliv": 30000
+      "stribro": 7000,
+      "zlato": 2000,
+      "vliv": 20000
     },
     "totalPopulation": { "otroci": 500, "plebejci": 200, "patricijove": 24 },
     "buildings": {
@@ -46,7 +46,7 @@
       "malychram": { "count": 1, "minLevel": 2 }
     },
     "settlements": { "Vesnice": 3 },
-    "vici": { "count": 1 },
+    "vici": { "count": 2 },
     "message": {
       "title": "Prokonzul Říma!",
       "text": "Senát ti svěřil správu celé provincie jako Prokonzulovi. Tvé impérium se rozpíná a vliv Říma sahá stále dál za obzor.",

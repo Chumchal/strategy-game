@@ -1,6 +1,6 @@
 "use client";
 
-import { VICUS, VICUS_KINDS, VICUS_LEVELS, VICUS_LIMITS } from "@/config/vici";
+import { VICUS, VICUS_KINDS, VICUS_LEVELS, VICUS_LIMITS, VICUS_MIN_AGE } from "@/config/vici";
 import { useGame } from "@/core/contexts/GameContext";
 import type { GameState, HexCoord, MapState } from "@/core/types/game";
 import { formatCountdown } from "@/features/military/utils/formatUtils";
@@ -44,7 +44,7 @@ export function VicusOffers({ state, map, coord }: VicusOffersProps) {
       )}
       {candidates.length === 0 ? (
         <p className="text-roman-stone/50 text-xs">
-          Vicus tu založí sídlo od věku Město vzdálené nejvýš {VICUS.maxDistance} pole.
+          Vicus tu založí sídlo od věku {VICUS_MIN_AGE} vzdálené nejvýš {VICUS.maxDistance} pole.
         </p>
       ) : (
         <p className="text-roman-stone/60 text-xs">

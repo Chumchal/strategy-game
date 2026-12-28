@@ -25,6 +25,7 @@ import { canAfford, getBuildingName } from "@/features/buildings/utils/buildingU
 import { getTerritoryRadius } from "@/features/map/utils/territoryUtils";
 import { pickBarbarianTarget } from "@/features/map/utils/threatMapUtils";
 import {
+  advanceMobilizationShare,
   EMPTY_MILITARY_STATS,
   getActiveArmy,
   getArmyUpkeep,
@@ -270,6 +271,7 @@ function advanceSettlement(
       revoltPressure: advanceRevoltPressure(s, ctx),
       triumphSeconds: countDown(s.military.triumphSeconds, ctx.gameSpeed),
       triumphCooldown: countDown(s.military.triumphCooldown, ctx.gameSpeed),
+      mobilization: advanceMobilizationShare(s, ctx.gameSpeed),
     },
   };
   settlement = advanceExpedition(settlement, ctx);

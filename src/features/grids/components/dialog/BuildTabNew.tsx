@@ -13,6 +13,7 @@ interface BuildTabNewProps {
   available: WorkerRequirement;
   slotsUsed: number;
   maxSlots: number;
+  getRemainingCount: (key: string) => number;
   getPlacement: (key: string) => PlacementPreview;
   onBuild: (key: string) => void;
 }
@@ -30,6 +31,7 @@ export function BuildTabNew({
   available,
   slotsUsed,
   maxSlots,
+  getRemainingCount,
   getPlacement,
   onBuild,
 }: BuildTabNewProps) {
@@ -64,6 +66,7 @@ export function BuildTabNew({
               available={available}
               slotsUsed={slotsUsed}
               maxSlots={maxSlots}
+              remainingCount={getRemainingCount(key)}
               placement={getPlacement(key)}
               onBuild={onBuild}
             />

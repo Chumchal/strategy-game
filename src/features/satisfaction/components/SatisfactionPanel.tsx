@@ -6,6 +6,7 @@ import { POPULATION_CLASSES } from "@/core/utils/population";
 import { POPULATION_LABELS } from "@/shared/constants/labels";
 import { formatPercentChange, formatWholeNumber } from "@/shared/utils/format";
 import { getTriumphSatisfactionBonus } from "@/features/military/utils/triumphUtils";
+import { getEffectsSatisfactionBonus } from "@/features/townHall/utils/cityBonusUtils";
 import { getSatisfactionEffect } from "../utils/satisfactionEffects";
 import {
   getFoodFulfilment,
@@ -52,7 +53,10 @@ interface SatisfactionPanelProps {
 export function SatisfactionPanel({ settlement, gameState }: SatisfactionPanelProps) {
   const needs = getNeedStatuses(settlement, getFoodFulfilment(gameState));
   const triumphBonus = getTriumphSatisfactionBonus(settlement);
-  const target = getTargetSatisfaction(needs, triumphBonus);
+  const target = getTargetSatisfaction(
+    needs,
+    triumphBonus + getEffectsSatisfactionBonus(settlement)
+  );
   const classes = POPULATION_CLASSES.filter(
     (cls) => settlement.population[cls] + settlement.departed[cls] > 0
   );
@@ -64,6 +68,15 @@ export function SatisfactionPanel({ settlement, gameState }: SatisfactionPanelPr
       {triumphBonus > 0 && (
         <p className="text-roman-gold text-xs">Oslavy triumfu: spokojenost +{triumphBonus}</p>
       )}
+
+      {(settlement.effects ?? [])
+        .filter((effect) => effect.satisfaction)
+        .map(({ label, satisfaction = 0 }) => (
+          <p key={label} className="text-roman-gold text-xs">
+            {label}: spokojenost {satisfaction > 0 && "+"}
+            {satisfaction}
+          </p>
+        ))}
 
       {/* Třídy */}
       {classes.map((cls) => {

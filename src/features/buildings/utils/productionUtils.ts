@@ -3,6 +3,7 @@ import { MOBILIZATION } from "@/config/military";
 import type { Population, ProductionMultipliers, Settlement } from "@/core/types/game";
 import { getAdjacencyBonus } from "@/features/grids/utils/adjacencyUtils";
 import { getBuildingSatisfactionEffect } from "@/features/satisfaction/utils/satisfactionEffects";
+import { getCityProductionBonus } from "@/features/townHall/utils/cityBonusUtils";
 import { getViciBonus } from "@/features/vici/utils/vicusBonusUtils";
 import { getBuildingConfig, getLevelConfig } from "./configUtils";
 
@@ -13,7 +14,7 @@ export function getMobilizationFactor(settlement: Settlement): number {
 }
 
 // Základ sídla plus bonusy budov upravené sousedstvím a spokojeností lidí, snížené mobilizací
-// a zvýšené přínosem vici
+// a zvýšené přínosem vici; nakonec zaměření města a účinky událostí
 export function getEffectiveMultipliers(settlement: Settlement): ProductionMultipliers {
   const result = { ...settlement.productionMultipliers };
   for (const building of settlement.buildings) {
@@ -33,7 +34,11 @@ export function getEffectiveMultipliers(settlement: Settlement): ProductionMulti
   }
   const mobilization = getMobilizationFactor(settlement);
   for (const key of Object.keys(result) as (keyof ProductionMultipliers)[]) {
-    result[key] = (result[key] ?? 1) * mobilization * (1 + getViciBonus(settlement, key));
+    result[key] =
+      (result[key] ?? 1) *
+      mobilization *
+      (1 + getViciBonus(settlement, key)) *
+      (1 + getCityProductionBonus(settlement, key));
   }
   return result;
 }

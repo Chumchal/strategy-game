@@ -1,6 +1,6 @@
 "use client";
 
-import { VICUS_KINDS, VICUS_LIMITS } from "@/config/vici";
+import { VICUS_KINDS, VICUS_LIMITS, VICUS_MIN_AGE } from "@/config/vici";
 import type { HexCoord, Settlement } from "@/core/types/game";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 import { formatPercentChange } from "@/shared/utils/format";
@@ -45,7 +45,7 @@ export function ViciSection({ settlement, onSelect }: ViciSectionProps) {
       )}
       {count === 0 && (
         <p className="text-roman-stone/50 text-xs">
-          Malé osady zvyšující produkci lze zakládat od věku Město.
+          Malé osady zvyšující produkci lze zakládat od věku {VICUS_MIN_AGE}.
         </p>
       )}
     </section>

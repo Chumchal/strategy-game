@@ -8,14 +8,56 @@ import { formatWholeNumber } from "@/shared/utils/format";
 import {
   getMilitaryEffects,
   getMilitiaStrength,
+  getMobilizationSecondsLeft,
   getMobilizationShare,
+  getMobilizationTarget,
   getMobilizedCount,
 } from "../utils/armyUtils";
+import { formatCountdown } from "../utils/formatUtils";
+
+// Průběh mobilizace nebo propouštění: pruh od dosavadního podílu ke zvolené úrovni a zbývající čas
+function MobilizationProgress({
+  share,
+  target,
+  secondsLeft,
+}: {
+  share: number;
+  target: number;
+  secondsLeft: number;
+}) {
+  const isMobilizing = target > share;
+  const maxLevel = MOBILIZATION.levels[MOBILIZATION.levels.length - 1];
+  return (
+    <div className="flex flex-col gap-1 rounded border border-orange-800/50 bg-orange-950/20 px-2 py-1.5">
+      <div className="flex justify-between text-xs">
+        <span className={isMobilizing ? "text-orange-300" : "text-roman-stone"}>
+          {isMobilizing ? "Probíhá mobilizace" : "Propouštění do práce"} {Math.round(share * 100)} %
+          → {Math.round(target * 100)} %
+        </span>
+        <span className="text-roman-stone/70">zbývá {formatCountdown(secondsLeft)}</span>
+      </div>
+      <div className="bg-roman-stone-dark/40 relative h-1.5 overflow-hidden rounded">
+        <div
+          className={`absolute inset-y-0 left-0 transition-[width] duration-1000 ease-linear ${
+            isMobilizing ? "bg-orange-500" : "bg-roman-stone/60"
+          }`}
+          style={{ width: `${(share / maxLevel) * 100}%` }}
+        />
+        <div
+          className="bg-roman-gold absolute inset-y-0 w-0.5"
+          style={{ left: `calc(${(target / maxLevel) * 100}% - 1px)` }}
+        />
+      </div>
+    </div>
+  );
+}
 
 // Volba mobilizace plebejců: síla do obrany sídla za cenu nižší produkce
 export function MobilizationSection({ settlement }: { settlement: Settlement }) {
   const { setMobilization } = useGame();
   const share = getMobilizationShare(settlement);
+  const target = getMobilizationTarget(settlement);
+  const secondsLeft = getMobilizationSecondsLeft(settlement);
   const count = getMobilizedCount(settlement);
   const strength = getMilitiaStrength(getMilitaryEffects(settlement));
   const penalty = Math.round((1 - getMobilizationFactor(settlement)) * 100);
@@ -24,7 +66,7 @@ export function MobilizationSection({ settlement }: { settlement: Settlement }) 
     <div className="flex flex-col gap-1.5">
       <div className="flex gap-1">
         {MOBILIZATION.levels.map((level) => {
-          const isActive = level === share;
+          const isActive = level === target;
           return (
             <button
               key={level}
@@ -42,6 +84,9 @@ export function MobilizationSection({ settlement }: { settlement: Settlement }) 
           );
         })}
       </div>
+      {secondsLeft > 0 && (
+        <MobilizationProgress share={share} target={target} secondsLeft={secondsLeft} />
+      )}
       <div className="flex justify-between text-xs">
         <span className="text-roman-stone/70">Mobilizovaní plebejci</span>
         <span className="text-roman-stone">
@@ -65,7 +110,9 @@ export function MobilizationSection({ settlement }: { settlement: Settlement }) 
       <p className="text-roman-stone/50 text-[11px]">
         Mobilizovaní plebejci brání jen své sídlo, každý silou {strength.toFixed(1)}
         {` (${Math.round(MOBILIZATION.strengthRatio * 100)} % síly strážce).`} Žold nedostávají, ale
-        po dobu mobilizace chybí v práci.
+        po dobu mobilizace chybí v práci. Svolání 10 % plebejců trvá{" "}
+        {formatCountdown(MOBILIZATION.mobilizeSecondsPer10Percent)}, propuštění{" "}
+        {formatCountdown(MOBILIZATION.demobilizeSecondsPer10Percent)} (herní čas).
       </p>
     </div>
   );

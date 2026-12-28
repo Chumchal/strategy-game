@@ -22,6 +22,16 @@ export type QuestObjective =
   | { type: "leader_defeated"; count: number }
   // Dokončené vici alespoň dané úrovně ve všech sídlech
   | { type: "vici"; minLevel: number; count: number }
+  // Nákupy a prodeje na tržišti; obchodní dohody se nepočítají
+  | { type: "trades"; count: number }
+  // Pole mapy prozkoumaná zvědy
+  | { type: "explored"; count: number }
+  // Běžící obchodní dohoda na nákup suroviny
+  | { type: "purchase_agreement"; resource: ResourceKey }
+  // Města se zvoleným zaměřením
+  | { type: "city_focus"; count: number }
+  // Spokojenost nejméně spokojené třídy hlavního sídla
+  | { type: "satisfaction"; amount: number }
   // Bezpečnost hlavního sídla
   | { type: "security"; amount: number };
 

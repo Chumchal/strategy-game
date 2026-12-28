@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useGame } from "@/core/contexts/GameContext";
 import type { HexCoord } from "@/core/types/game";
+import { CityEventBanner } from "@/features/cityEvents";
 import { MessageDialog } from "@/features/events/components/MessageDialog";
 import { useOpenMessage } from "@/features/events/hooks/useOpenMessage";
 import { getVicusSites } from "@/features/vici/utils/vicusUtils";
@@ -46,6 +47,7 @@ export function MapLayout() {
   return (
     <div className="bg-roman-dark flex h-screen flex-col overflow-hidden">
       <GameHeader playerName={gameState.playerName} age={gameState.age} />
+      <CityEventBanner />
 
       {/* Návrat do hry a vrstvy */}
       <div className="border-roman-stone-dark/40 flex shrink-0 flex-wrap items-center gap-4 border-b px-4 py-2">

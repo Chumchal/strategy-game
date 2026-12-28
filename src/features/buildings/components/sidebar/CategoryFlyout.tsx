@@ -15,6 +15,7 @@ interface CategoryFlyoutProps {
   resources: Resources;
   settlementBuildings: SettlementBuilding[];
   available: WorkerRequirement;
+  getRemainingCount: (key: string) => number;
   onBuild: (key: string) => void;
   onClose: () => void;
 }
@@ -26,6 +27,7 @@ export function CategoryFlyout({
   resources,
   settlementBuildings,
   available,
+  getRemainingCount,
   onBuild,
   onClose,
 }: CategoryFlyoutProps) {
@@ -62,6 +64,7 @@ export function CategoryFlyout({
               available={available}
               slotsUsed={0}
               maxSlots={99}
+              remainingCount={getRemainingCount(key)}
               onBuild={onBuild}
             />
           ))

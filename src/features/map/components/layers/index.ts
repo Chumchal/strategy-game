@@ -1,6 +1,7 @@
 import { BorderLayer, LimesLayer } from "./BorderLayers";
 import { CampLayer } from "./CampLayer";
 import { DefenseLayer } from "./DefenseLayer";
+import { ExplorationLayer } from "./ExplorationLayer";
 import { GarrisonLayer } from "./GarrisonLayer";
 import { MissionLayer } from "./MissionLayer";
 import { MobilizationLayer } from "./MobilizationLayer";
@@ -24,6 +25,7 @@ export const MAP_LAYERS: MapLayer[] = [
     toggleable: true,
     inPicker: true,
   },
+  { id: "exploration", label: "Průzkum", Component: ExplorationLayer, toggleable: true },
   { id: "roads", label: "Cesty", Component: RoadLayer, toggleable: true, inPicker: true },
   { id: "vici", label: "Vici", Component: VicusLayer, toggleable: true, inPicker: true },
   { id: "camps", label: "Tábory banditů", Component: CampLayer, toggleable: true, inPicker: true },
