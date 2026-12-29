@@ -23,6 +23,8 @@ import {
   getMaxConcurrentSlots,
   getSettlementConstructions,
 } from "@/features/construction/utils/constructionUtils";
+import { applyCostDiscount, getBuildDiscounts } from "@/features/townHall/utils/buildModifierUtils";
+import type { BuildDiscounts } from "@/features/townHall/utils/buildModifierUtils";
 import { findSettlement, mapSettlement, patchState } from "./stateHelpers";
 
 // ---- Výstavba ----
@@ -34,46 +36,52 @@ function hasFreeConstructionSlot(state: GameState, settlementId: string): boolea
   return active < getMaxConcurrentSlots(settlement.age);
 }
 
-// Zaplatí úroveň budovy a zařadí stavbu do fronty
+// Zaplatí úroveň budovy po slevě a zařadí stavbu do fronty
 function startConstruction(
   state: GameState,
   level: number,
+  discounts: BuildDiscounts,
   data: Omit<Construction, "id" | "startedAt" | "duration" | "type"> & { type: "build" | "upgrade" }
 ): GameState {
   const construction: Construction = {
     id: crypto.randomUUID(),
     ...data,
     startedAt: new Date().toISOString(),
-    duration: getConstructionDuration(data.buildingKey, data.type, level),
+    duration: getConstructionDuration(data.buildingKey, data.type, level) * (1 - discounts.time),
   };
+  const cost = applyCostDiscount(getBuildCost(data.buildingKey, level), discounts.cost);
   return patchState(state, {
-    resources: subtractResources(state.resources, getBuildCost(data.buildingKey, level)),
+    resources: subtractResources(state.resources, cost),
     constructions: [...state.constructions, construction],
   });
 }
 
-// Předpoklady budovy (requires, settlementRequires, minPlayerAge) ověřuje UI
+// Předpoklady budovy (requires, settlementRequires, minPlayerAge) ověřuje UI.
+// Bez zadaných slev platí ty, které má v sídle hráč; správce předává vlastní
 export function buildBuilding(
   state: GameState,
   settlementId: string,
   buildingKey: string,
   gridPosition?: number,
-  gridId: GridId = "main"
+  gridId: GridId = "main",
+  stewardDiscounts?: BuildDiscounts
 ): GameState {
   const config = getBuildingConfig(buildingKey);
   const settlement = findSettlement(state, settlementId);
   if (!config || !settlement) return state;
+  const discounts = stewardDiscounts ?? getBuildDiscounts(state, settlement);
   if (getMaxBuildingLevel(config, settlement.age) === 0) return state;
 
   const count = countBuildingsWithPending(buildingKey, settlement, state.constructions);
   if (count >= getMaxPerSettlement(config, settlement.age)) return state;
   if (!hasFreeConstructionSlot(state, settlementId)) return state;
-  if (!canAfford(state.resources, getBuildCost(buildingKey, 1))) return state;
+  const cost = applyCostDiscount(getBuildCost(buildingKey, 1), discounts.cost);
+  if (!canAfford(state.resources, cost)) return state;
 
   const available = getAvailableWorkers(settlement, state.constructions);
   if (!hasEnoughWorkers(available, getEffectiveBuildingWorkers(config, 1))) return state;
 
-  return startConstruction(state, 1, {
+  return startConstruction(state, 1, discounts, {
     settlementId,
     buildingKey,
     type: "build",
@@ -85,18 +93,21 @@ export function buildBuilding(
 export function upgradeBuilding(
   state: GameState,
   settlementId: string,
-  buildingInstanceId: string
+  buildingInstanceId: string,
+  stewardDiscounts?: BuildDiscounts
 ): GameState {
   const settlement = findSettlement(state, settlementId);
   const instance = settlement?.buildings.find((b) => b.id === buildingInstanceId);
   const config = instance && getBuildingConfig(instance.buildingKey);
   if (!settlement || !instance || !config) return state;
+  const discounts = stewardDiscounts ?? getBuildDiscounts(state, settlement);
 
   const nextLevel = instance.level + 1;
   if (nextLevel > getMaxBuildingLevel(config, settlement.age)) return state;
   if (state.constructions.some((c) => c.buildingInstanceId === buildingInstanceId)) return state;
   if (!hasFreeConstructionSlot(state, settlementId)) return state;
-  if (!canAfford(state.resources, getBuildCost(instance.buildingKey, nextLevel))) return state;
+  const cost = applyCostDiscount(getBuildCost(instance.buildingKey, nextLevel), discounts.cost);
+  if (!canAfford(state.resources, cost)) return state;
 
   const available = getAvailableWorkers(settlement, state.constructions);
   if (!hasEnoughWorkers(available, getExtraUpgradeWorkers(config, instance.level))) return state;
@@ -107,7 +118,7 @@ export function upgradeBuilding(
     return state;
   }
 
-  return startConstruction(state, nextLevel, {
+  return startConstruction(state, nextLevel, discounts, {
     settlementId,
     buildingKey: instance.buildingKey,
     buildingInstanceId,

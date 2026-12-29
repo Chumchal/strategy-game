@@ -1,5 +1,6 @@
 "use client";
 
+import { getBuildDiscounts } from "@/features/townHall/utils/buildModifierUtils";
 import { ChevronsUp } from "lucide-react";
 import type {
   GameState,
@@ -108,6 +109,7 @@ export function BuildingUpgradeSection({
     isUpgrading: upgradeConstruction !== undefined,
     hasFreeSlot: slotsUsed < maxSlots,
     playerAge,
+    costDiscount: getBuildDiscounts(gameState, settlement).cost,
   });
 
   if (upgradeConstruction) {

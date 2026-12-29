@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Flag, Landmark } from "lucide-react";
+import { Flag, DraftingCompass, Landmark } from "lucide-react";
 import { useGame } from "@/core/contexts/GameContext";
 import { nextAge } from "@/core/types/game";
 import type { GameState, Population, Settlement } from "@/core/types/game";
@@ -29,8 +29,10 @@ import { getSettlementProduction } from "@/features/resources/utils/resourceRate
 import { getSatisfactionColor } from "@/features/satisfaction/components/satisfactionColors";
 import { SatisfactionPanel } from "@/features/satisfaction/components/SatisfactionPanel";
 import { TownHallDialog } from "@/features/townHall";
+import type { TownHallTab } from "@/features/townHall";
 import { hasTownHall } from "@/features/townHall/utils/cityBonusUtils";
 import { getStewardPlan } from "@/features/townHall/utils/stewardPlanUtils";
+import { getArchitectIdleReason } from "@/features/townHall/utils/townHallUtils";
 import { POPULATION_LABELS } from "@/shared/constants/labels";
 import { formatWholeNumber } from "@/shared/utils/format";
 import { AgeIcon, PopIcon, ProdIcon, SatisfactionIcon, SettlementChip } from "./SettlementChip";
@@ -90,9 +92,17 @@ function StewardState({ settlement, gameState }: { settlement: Settlement; gameS
   return plan.budgetSpent ? <span className="text-red-400">chybí suroviny</span> : "čeká";
 }
 
+// Stav architekta jedním slovem
+function ArchitectState({ gameState }: { gameState: GameState }) {
+  if ((gameState.architect?.secondsLeft ?? 0) > 0) return "na cestě";
+  if (getArchitectIdleReason(gameState)) return <span className="text-red-400">nepracuje</span>;
+  return gameState.architect?.rebuild ? "přestavuje" : "dohlíží";
+}
+
 export function SettlementPanel() {
   const { gameState, selectedSettlement } = useGame();
-  const [isTownHallOpen, setIsTownHallOpen] = useState(false);
+  // Otevřená záložka okna Radnice, null = okno je zavřené
+  const [townHallTab, setTownHallTab] = useState<TownHallTab | null>(null);
   const [openPanel, setOpenPanel] = useState<PanelKey | null>(null);
   const [panelStyle, setPanelStyle] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const [prevSettlementId, setPrevSettlementId] = useState(selectedSettlement?.id);
@@ -143,8 +153,8 @@ export function SettlementPanel() {
 
   return (
     <>
-      {/* Chipy v řádku */}
-      <div ref={chipsRef} className="grid auto-cols-auto grid-flow-col gap-2">
+      {/* Chipy v řádku; co se nevejde, přejde na další */}
+      <div ref={chipsRef} className="flex min-w-0 flex-wrap gap-2">
         {ageDetails !== null && (
           <SettlementChip
             icon={<AgeIcon />}
@@ -192,8 +202,17 @@ export function SettlementPanel() {
                 <StewardState settlement={selectedSettlement} gameState={gameState} />
               )
             }
-            isOpen={isTownHallOpen}
-            onToggle={() => setIsTownHallOpen(true)}
+            isOpen={townHallTab !== null && townHallTab !== "architect"}
+            onToggle={() => setTownHallTab(selectedSettlement.steward ? "stewards" : "overview")}
+          />
+        )}
+        {gameState.architect?.settlementId === selectedSettlement.id && (
+          <SettlementChip
+            icon={<DraftingCompass size={18} />}
+            label="Architekt"
+            subline={<ArchitectState gameState={gameState} />}
+            isOpen={townHallTab === "architect"}
+            onToggle={() => setTownHallTab("architect")}
           />
         )}
         <SettlementChip
@@ -204,10 +223,11 @@ export function SettlementPanel() {
         />
       </div>
 
-      {isTownHallOpen && (
+      {townHallTab !== null && (
         <TownHallDialog
           settlementId={selectedSettlement.id}
-          onClose={() => setIsTownHallOpen(false)}
+          initialTab={townHallTab}
+          onClose={() => setTownHallTab(null)}
         />
       )}
 

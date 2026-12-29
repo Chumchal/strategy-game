@@ -11,11 +11,14 @@ import type {
   Steward,
 } from "@/core/types/game";
 import { addResources, getResourceEntries, subtractResources } from "@/core/utils/resources";
+import { getBuildDiscounts } from "@/features/townHall/utils/buildModifierUtils";
 import { getStewardPlan } from "@/features/townHall/utils/stewardPlanUtils";
 import {
   getCityFocusBlocker,
   getHireBlocker,
+  getStewardCandidates,
   getStewardFunds,
+  getStewardTrait,
   isAutoDrawing,
   isAutoDrawUnlocked,
 } from "@/features/townHall/utils/townHallUtils";
@@ -55,19 +58,28 @@ function patchSteward(
   );
 }
 
-export function hireSteward(state: GameState, settlementId: string): GameState {
+// Najme do podsídla jednoho z nabízených kandidátů
+export function hireSteward(
+  state: GameState,
+  settlementId: string,
+  candidateIndex: number
+): GameState {
   const settlement = findSettlement(state, settlementId);
-  if (!settlement || getHireBlocker(state, settlement)) return state;
+  const candidate = getStewardCandidates(state, settlementId)[candidateIndex];
+  if (!settlement || !candidate || getHireBlocker(state, settlement)) return state;
   const steward: Steward = {
     budget: EMPTY_BUDGET,
     upgrade: true,
     build: false,
     paused: false,
     hiredAt: new Date().toISOString(),
+    ...candidate,
+    experience: 0,
   };
   return patchState(state, {
     resources: subtractResources(state.resources, STEWARD.hireCost),
     settlements: mapSettlement(state.settlements, settlementId, (s) => ({ ...s, steward })),
+    stewardsHired: (state.stewardsHired ?? 0) + 1,
   });
 }
 
@@ -168,10 +180,18 @@ function runSteward(state: GameState, settlementId: string): GameState {
   // Přechody staveb platí ze surovin stavu, proto se na chvíli nahradí prostředky správce
   const funds = getStewardFunds(state, steward);
   const funded = { ...state, resources: funds };
+  const discounts = getBuildDiscounts(state, settlement, true);
   const result =
     plan.type === "build"
-      ? buildBuilding(funded, settlementId, plan.buildingKey, plan.spot.cell, plan.spot.gridId)
-      : upgradeBuilding(funded, settlementId, plan.buildingId);
+      ? buildBuilding(
+          funded,
+          settlementId,
+          plan.buildingKey,
+          plan.spot.cell,
+          plan.spot.gridId,
+          discounts
+        )
+      : upgradeBuilding(funded, settlementId, plan.buildingId, discounts);
   if (result === funded) return state;
   const drawn: ResourceAmounts = {};
   const budget = { ...steward.budget };
@@ -186,6 +206,7 @@ function runSteward(state: GameState, settlementId: string): GameState {
     resources: subtractResources(state.resources, drawn),
     settlements: patchSteward(result.settlements, settlementId, {
       budget,
+      experience: (steward.experience ?? 0) + (getStewardTrait(steward)?.experienceRate ?? 1),
       constructionId: result.constructions.at(-1)?.id,
     }),
   };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCostDiscount } from "@/features/townHall/hooks/useCostDiscount";
 import type { Construction, PlayerAge, Resources, SettlementBuilding } from "@/core/types/game";
 import { BuildingImage } from "@/features/buildings/components/BuildingImage";
 import { MissingRequirements } from "@/features/buildings/components/MissingRequirements";
@@ -59,6 +60,7 @@ export function BuildingCard({
   onDemolish,
   onTogglePaused,
 }: BuildingCardProps) {
+  const costDiscount = useCostDiscount();
   const buildConstructions = activeConstructions.filter((c) => c.type === "build");
   const buildConstruction = buildConstructions.at(0);
   const count = instances.length + buildConstructions.length;
@@ -165,6 +167,7 @@ export function BuildingCard({
             isUpgrading: upgradeConstruction !== undefined,
             hasFreeSlot: slotsUsed < maxSlots,
             playerAge,
+            costDiscount,
           });
           return (
             <BuildingInstanceRow

@@ -1,4 +1,4 @@
-import type { Construction, GridId, SettlementBuilding } from "@/core/types/game";
+import type { GridId, PlacedBuilding } from "@/core/types/game";
 import { getBuildingConfig } from "@/features/buildings/utils/configUtils";
 import type { IGridConfig } from "@/features/grids/types";
 
@@ -24,7 +24,7 @@ export function canPlaceBuildingOnCell(
 }
 
 // Budovy nebo stavby umístěné v dané mřížce podle čísla buňky
-export function mapByGridPosition<T extends SettlementBuilding | Construction>(
+export function mapByGridPosition<T extends Pick<PlacedBuilding, "gridId" | "gridPosition">>(
   items: T[],
   gridId: GridId
 ): Map<number, T> {

@@ -21,6 +21,7 @@ import {
   getPlacementLabel,
   hasPlacementEffect,
 } from "@/features/grids/utils/placementLabels";
+import { getBuildDiscounts } from "@/features/townHall/utils/buildModifierUtils";
 import { ChevronsUp, CirclePause, Hammer } from "lucide-react";
 import type { SettlementBuilding, Construction, Settlement, GameState } from "@/core/types/game";
 import type { GridMerge, GridCellRule } from "@/features/grids/types";
@@ -144,7 +145,8 @@ export function GridCell({
               upgradeConstruction,
               slotsUsed,
               maxSlots,
-              gameState.age
+              gameState.age,
+              getBuildDiscounts(gameState, settlement).cost
             ) && (
               <ChevronsUp
                 className="absolute top-1 right-1 text-green-900 drop-shadow"

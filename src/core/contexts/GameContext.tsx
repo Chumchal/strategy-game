@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { useLocalStorage } from "@/core/hooks/useLocalStorage";
+import * as architect from "@/core/state/architect";
 import * as buildings from "@/core/state/buildings";
 import * as cityEvents from "@/core/state/cityEvents";
 import * as exploration from "@/core/state/exploration";
@@ -97,6 +98,15 @@ function createActions(update: (transition: (state: GameState) => GameState) => 
     setStewardDrawShare: action(townHall.setStewardDrawShare),
     allocateToSteward: action(townHall.allocateToSteward),
     runStewards: action(townHall.runStewards),
+
+    hireArchitect: action(architect.hireArchitect),
+    dismissArchitect: action(architect.dismissArchitect),
+    assignArchitect: action(architect.assignArchitect),
+    setArchitectRebuild: action(architect.setArchitectRebuild),
+    setArchitectPlan: action(architect.setArchitectPlan),
+    saveCityPlan: action(architect.saveCityPlan),
+    deleteCityPlan: action(architect.deleteCityPlan),
+    updateArchitect: action(architect.updateArchitect),
 
     activateQuest: action(quests.activateQuest),
     completeQuest: action(quests.completeQuest),

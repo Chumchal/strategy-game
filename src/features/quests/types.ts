@@ -30,6 +30,8 @@ export type QuestObjective =
   | { type: "purchase_agreement"; resource: ResourceKey }
   // Města se zvoleným zaměřením
   | { type: "city_focus"; count: number }
+  // Najatý architekt říše
+  | { type: "architect" }
   // Spokojenost nejméně spokojené třídy hlavního sídla
   | { type: "satisfaction"; amount: number }
   // Bezpečnost hlavního sídla

@@ -1,9 +1,7 @@
-import { cityGridConfig } from "@/config/buildings/cityGrid";
-import { mainGridConfig } from "@/config/buildings/grid";
 import settlementAgeRequirements from "@/config/settlementAgeRequirements.json";
 import { STEWARD } from "@/config/steward";
 import { nextAge } from "@/core/types/game";
-import type { GameState, GridId, ResourceAmounts, Resources, Settlement } from "@/core/types/game";
+import type { GameState, ResourceAmounts, Resources, Settlement } from "@/core/types/game";
 import { countPeople } from "@/core/utils/population";
 import { getResourceEntries } from "@/core/utils/resources";
 import type { BuildingConditions, SettlementAgeRequirementConditions } from "@/features/age/types";
@@ -29,76 +27,32 @@ import {
   getMaxConcurrentSlots,
   getSettlementConstructions,
 } from "@/features/construction/utils/constructionUtils";
-import {
-  canPlaceBuildingOnCell,
-  getVisibleCells,
-  mapByGridPosition,
-} from "@/features/grids/utils/gridCellUtils";
-import { hashNumber } from "@/features/map/utils/terrainUtils";
 import { getDisplayedRate } from "@/features/resources/utils/resourceRateUtils";
 import { formatResourceAmounts } from "@/shared/utils/format";
-import { getStewardFunds, getWorkingStewards, isAutoDrawing } from "./townHallUtils";
-
-const GRID_CONFIGS = { main: mainGridConfig, city: cityGridConfig };
-
-export interface GridSpot {
-  gridId: GridId;
-  cell: number;
-}
+import { applyCostDiscount, getBuildDiscounts } from "./buildModifierUtils";
+import { getFreeSpots, pickBuildingSpot } from "./layoutUtils";
+import type { GridSpot } from "./layoutUtils";
+import {
+  getStewardFunds,
+  getStewardSalary,
+  getWorkingStewards,
+  isAutoDrawing,
+} from "./townHallUtils";
 
 // Co správce udělá teď: postaví, vylepší, nebo čeká a proč
 export type StewardPlan =
   | { type: "build"; buildingKey: string; spot: GridSpot }
   | { type: "upgrade"; buildingKey: string; buildingId: string; level: number }
   // budgetSpent = brání mu jen vyčerpaný příděl nebo povolený podíl pokladny
-  | { type: "wait"; reason: string; budgetSpent?: boolean };
+  // needsPlayer = stojí a rozjede ho jen zásah hráče
+  | { type: "wait"; reason: string; budgetSpent?: boolean; needsPlayer?: boolean };
 
 // Možná stavba nebo vylepšení; nižší rank má přednost
 interface Option {
-  plan: Exclude<StewardPlan, { type: "wait" }>;
+  // Místo nové budovy se hledá, až když ji správce opravdu zvolí
+  plan: { type: "build"; buildingKey: string } | Extract<StewardPlan, { type: "upgrade" }>;
   cost: ResourceAmounts;
   rank: number[];
-}
-
-function getSettlementSeed(id: string): number {
-  return [...id].reduce((hash, char) => (Math.imul(hash, 31) + char.charCodeAt(0)) | 0, 7);
-}
-
-/**
- * Vybere pro budovu pseudonáhodnou volnou buňku; na sousedství nehledí.
- * @param {GameState} state - Stav hry; rozestavěné stavby své buňky blokují.
- * @param {Settlement} settlement - Sídlo, ve kterém se staví.
- * @param {string} buildingKey - Umisťovaná budova.
- * @returns {GridSpot | null} - Mřížka a buňka, nebo null, když pro budovu není místo.
- */
-export function pickBuildingSpot(
-  state: GameState,
-  settlement: Settlement,
-  buildingKey: string
-): GridSpot | null {
-  const constructions = getSettlementConstructions(state.constructions, settlement.id);
-  const hasCityCenter = settlement.buildings.some((b) => b.buildingKey === "cityCenter");
-  const grids: GridId[] = hasCityCenter ? ["main", "city"] : ["main"];
-
-  for (const gridId of grids) {
-    const gridConfig = GRID_CONFIGS[gridId];
-    const { cols, rows } = gridConfig.getGridSize(settlement.age);
-    const absorbed = gridConfig.getAbsorbedCells();
-    const built = mapByGridPosition(settlement.buildings, gridId);
-    const pending = mapByGridPosition(constructions, gridId);
-    const free = getVisibleCells(cols, rows, gridConfig.getGridMaxCols()).filter(
-      (cell) =>
-        !absorbed.has(cell) &&
-        !built.has(cell) &&
-        !pending.has(cell) &&
-        canPlaceBuildingOnCell(buildingKey, gridConfig, cell)
-    );
-    if (free.length === 0) continue;
-    const order = settlement.buildings.length + constructions.length;
-    const random = hashNumber(getSettlementSeed(settlement.id), order, 17);
-    return { gridId, cell: free[Math.floor(random * free.length)] };
-  }
-  return null;
 }
 
 // Jídlo ubývá a zásoba dlouho nevydrží
@@ -179,16 +133,17 @@ function describeMissing({ plan }: Option, missing: ResourceAmounts, autoDraw: b
  */
 export function getStewardPlan(state: GameState, settlement: Settlement): StewardPlan {
   const wait = (reason: string): StewardPlan => ({ type: "wait", reason });
+  const stop = (reason: string): StewardPlan => ({ type: "wait", reason, needsPlayer: true });
   const { steward } = settlement;
   if (!steward) return wait("Sídlo nemá správce");
   if (steward.paused) return wait("Správce má volno");
   if (!getWorkingStewards(state.settlements).some((s) => s.id === settlement.id)) {
-    return wait("Radnice na tolik správců nestačí nebo nefunguje");
+    return stop("Radnice na tolik správců nestačí nebo nefunguje");
   }
-  if (getResourceEntries(STEWARD.salary).some(([key]) => state.resources[key] <= 0)) {
-    return wait("V pokladně není zlato na jeho plat");
+  if (getResourceEntries(getStewardSalary(steward)).some(([key]) => state.resources[key] <= 0)) {
+    return stop("V pokladně není zlato na jeho plat");
   }
-  if (!steward.build && !steward.upgrade) return wait("Nemá povoleno stavět ani vylepšovat");
+  if (!steward.build && !steward.upgrade) return stop("Nemá povoleno stavět ani vylepšovat");
   if (state.constructions.some((c) => c.id === steward.constructionId)) {
     return wait("Dohlíží na stavbu");
   }
@@ -199,6 +154,7 @@ export function getStewardPlan(state: GameState, settlement: Settlement): Stewar
 
   const available = getAvailableWorkers(settlement, state.constructions);
   const funds = getStewardFunds(state, steward);
+  const costDiscount = getBuildDiscounts(state, settlement, true).cost;
   const foodShort = isFoodShort(state);
   const required = getRequiredBuildings(settlement);
   let workersShort = false;
@@ -223,14 +179,13 @@ export function getStewardPlan(state: GameState, settlement: Settlement): Stewar
         workersShort = true;
         return;
       }
-      const spot = pickBuildingSpot(state, settlement, key);
-      if (!spot) {
+      if (getFreeSpots(state, settlement, key).length === 0) {
         spaceShort = true;
         return;
       }
       builds.push({
-        plan: { type: "build", buildingKey: key, spot },
-        cost: getBuildCost(key, 1),
+        plan: { type: "build", buildingKey: key },
+        cost: applyCostDiscount(getBuildCost(key, 1), costDiscount),
         rank: [
           foodShort && config.category === "food" ? 0 : 1,
           isHousing ? 0 : 1,
@@ -257,6 +212,7 @@ export function getStewardPlan(state: GameState, settlement: Settlement): Stewar
         available,
         isUpgrading: getInstanceConstruction(state.constructions, building.id) !== undefined,
         hasFreeSlot: true,
+        costDiscount,
         playerAge: state.age,
       });
       const isOpen =
@@ -308,7 +264,12 @@ export function getStewardPlan(state: GameState, settlement: Settlement): Stewar
   };
   const options = [...builds.sort(compare), ...upgrades.sort(compare)];
   const affordable = options.find(({ cost }) => canAfford(funds, cost));
-  if (affordable) return affordable.plan;
+  if (affordable) {
+    const { plan } = affordable;
+    if (plan.type === "upgrade") return plan;
+    const spot = pickBuildingSpot(state, settlement, plan.buildingKey);
+    if (spot) return { ...plan, spot };
+  }
 
   if (options.length > 0) {
     const [cheapest] = [...options].sort(

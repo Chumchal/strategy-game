@@ -111,6 +111,8 @@ export function checkObjectiveMet(obj: QuestObjective, gameState: GameState): bo
       return (gameState.tradeAgreements?.[obj.resource] ?? 0) > 0;
     case "city_focus":
       return countCityFocuses(gameState) >= obj.count;
+    case "architect":
+      return gameState.architect !== undefined;
     case "satisfaction":
       return getCapitalSatisfaction(gameState) >= obj.amount;
     case "security":

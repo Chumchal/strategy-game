@@ -93,14 +93,16 @@ features/
   tech-tree/      – strom budov
   vici/           – malé osady sídel na mapě: utils/ (vicusUtils, vicusBonusUtils), hooks/useVicusConstruction.ts,
                     components/ (části panelu mapy)
-  townHall/       – okno Radnice: zaměření města a správci podsídel; utils/ (cityBonusUtils, townHallUtils,
-                    stewardPlanUtils), hooks/useStewards.ts, TownHallDialog
+  townHall/       – okno Radnice: zaměření města, architekt a správci podsídel; utils/ (cityBonusUtils,
+                    townHallUtils, buildModifierUtils, layoutUtils, stewardPlanUtils), hooks/ (useStewards,
+                    useArchitect, useCostDiscount), TownHallDialog
+                    (záložky Přehled, Architekt, Správci)
   trading/        – config/tradingConfig.ts, components/trade/ (řádky tržiště), obchod, úplatky, půjčky, obchodní dohody
 
 shared/
   constants/    – labels.ts (RESOURCE_LABELS, CATEGORY_LABELS), layout.ts (rozměry postranního panelu)
   utils/        – format.ts (výpis surovin, obyvatel a čísel)
-  ui/           – Modal, AccordionSection, NavButton, ResourceBadges, Button, Slider, resourceIcons/…
+  ui/           – Modal, Tabs, AccordionSection, NavButton, ResourceBadges, Button, Slider, resourceIcons/…
   layout/       – GameHeader.tsx, PlayerSidebar.tsx, SidebarNav.tsx, SidebarFlyout.tsx
   menu/         – MainMenu.tsx, SettingsPanel.tsx, ConfirmModal.tsx
 
@@ -111,7 +113,8 @@ config/
   vici.ts       – druhy vici podle terénu, limity podle věku, úrovně (bonus, cena, doba), naleziště
   cityEvents.ts – městské události, jejich volby a následky, intervaly
   cityFocus.ts  – zaměření města, cena a prodleva změny
-  steward.ts    – počet správců podle radnice, cena, plat, přidělitelné suroviny
+  steward.ts    – počet správců podle radnice, cena, plat, přidělitelné suroviny, povahy, stupně zkušenosti
+  architect.ts  – cena, slevy a přestavba architekta, nejvyšší součet slev
   exploration.ts – cena a doba průzkumu, nálezy podle terénu, násobiče podle vzdálenosti
   map.ts        – terén, velikost území, sousedé, cestování, úrovně cest, vliv polohy na barbary
   military.ts   – jednotky, hrozby, povstání, pravidla bitvy, bezpečnost, dezerce, výpravy, tábory banditů,
@@ -149,9 +152,10 @@ Hooky spouští `useGameLoops` (`src/core/hooks/useGameLoops.ts`), který volaj�
 | `useExploration` | 1 s | návrat zvědů z průzkumu mapy |
 | `useCityEvents` | 1 s | městské události, dočasné účinky, prodleva změny zaměření |
 | `useStewards` | 5 s | stavby správců podsídel |
+| `useArchitect` | 1 s | cesta architekta a přestavba sídla podle vzoru |
 | `useConstructionQueue` | 500 ms | dokončování staveb |
 
-První tři, `useSatisfaction`, `useMilitary` a `useCityEvents` násobí `gameSpeed`; první tři si zlomky střádají přes `useWholeAmounts`. Na stavby a odemykání úkolů rychlost hry vliv nemá.
+První tři, `useSatisfaction`, `useMilitary`, `useCityEvents` a `useArchitect` násobí `gameSpeed`; první tři si zlomky střádají přes `useWholeAmounts`. Na stavby a odemykání úkolů rychlost hry vliv nemá.
 
 ### Produkce surovin
 
@@ -273,7 +277,7 @@ Kategorie budov `military` (od věku Vesnice). Původní návrh je v `docs/milit
 - Zda na poli může stát sídlo, rozhoduje vždy `getPlacementBlocker`. Přesun sídla je zdarma, zapíná se v nastavení a ruší cesty, které v sídle končí, i jeho vici
 - **Cesty mezi sídly** (`ROAD_LEVELS`, 3 úrovně): cenu, trasu i úsporu počítá `getRoadOffer`, překážky `getRoadBlocker`. Staví se v reálném čase mimo frontu sídel, zároveň nejvýš `MAX_ROAD_CONSTRUCTIONS`. Platí se jen úseky bez cesty dané úrovně
 - Dobu cesty počítej přes `getTravelRoute` / `getSettlementRoute`; u posádek přes `getGarrisonTravelTime`, který přidá bonus cest v sídlech
-- Vrstvy pro tábory a oddíly: `CampLayer`, `MissionLayer`; útok z tábora kreslí `ThreatLayer` po trase `getTravelRoute`, bod na trase dává `getPointOnPath` (`travelUtils.ts`)
+- Vrstvy pro tábory a oddíly: `CampLayer`, `MissionLayer`; útok z tábora kreslí `ThreatLayer` po trase `getTravelRoute`, bod na trase dává `getPointOnPath` (`travelUtils.ts`). Architekta kreslí `ArchitectLayer` podle `getArchitectJourney`
 - Nová vrstva mapy = komponenta s `MapLayerProps` a položka v `MAP_LAYERS` (`components/layers/index.ts`); velikost značek násob `markerScale`
 - `features/military` smí z mapy importovat jen `map/utils`; komponenty mapy smí používat `military`
 
@@ -293,11 +297,15 @@ Od věku Město. Obsah je v `config/cityEvents.ts` jako čistá data, přechody 
 - Dočasné účinky jsou v `settlement.effects` (změna produkce, body cílové spokojenosti), čas běží v herních sekundách
 - Na stránce miniher události i odpočet na rozhodnutí stojí, účinky dobíhají
 
-### Radnice: zaměření a správci
+### Radnice: zaměření, správci a architekt
 
 - **Zaměření** (`settlement.focus`): mění produkci sídla, dokud má funkční radnici. První volba je zdarma
 - **Správce** (`settlement.steward`): jeden na podsídlo, počet podle nejvyšší funkční radnice (`getStewardLimit`), plat je součástí `getTotalOperatingCosts`. Staví z `steward.budget`; přidělené suroviny nejsou v `resources`, takže se nepočítají do podmínek povýšení
 - O dalším kroku rozhoduje `getStewardPlan`: nejdřív nové budovy (volba `build`), potom vylepšení (`upgrade`), přednost má to, co vyžaduje další věk sídla. Vojenské budovy staví, jen když jsou k postupu potřeba. Místo vybírá `pickBuildingSpot` pseudonáhodně
+- **Povaha a zkušenost**: `steward.trait` (`STEWARD_TRAITS`) mění plat, slevy nebo spokojenost, `steward.experience` (počet zadaných staveb) určuje stupeň (`STEWARD_RANKS`). Kandidáty počítá `getStewardCandidates` ze sídla a `stewardsHired`, neukládají se
+- **Architekt** (`gameState.architect`, přechody `core/state/architect.ts`): jediný v říši, od funkční radnice úrovně `ARCHITECT.townHallLevel`. Zda v sídle pracuje, rozhoduje `isArchitectWorkingIn`. Cestuje z `travelFrom`; vyslaný znovu během cesty pokračuje z místa, kde právě je (`getArchitectPosition`). Najímá se ze tří kandidátů (`getArchitectCandidates`); slevy, plat, cestu a přestavbu ber vždy přes `getArchitectStats`, protože je mění odbornost (`ARCHITECT_SPECIALTIES`). Správce tam staví podle vzoru (`getArchitectTemplate`: uložený plán z `cityPlans`, jinak sídlo s nejvyšší radnicí); jinde náhodně. Budova jde na buňku, kde ve vzoru stojí stejná, jinak na místo s nejlepším sousedstvím; buňky určené jiným budovám se obsazují až naposled
+- **Přestavba** (`architect.rebuild`): `getRebuildStep` vrací jeden přesun a každý musí přidat správně stojící budovu, jinak by přestavba neskončila
+- **Slevy na stavbu**: cenu vždy počítej přes `applyCostDiscount(getBuildCost(…), sleva)`, slevu dává `getBuildDiscounts` (v komponentách `useCostDiscount`). Slevy správce platí jen na jeho stavby. Součet omezuje `MAX_BUILD_DISCOUNT`; cena musí zůstat nad 50 % kvůli náhradě za demolici
 - **Čerpání z pokladny** (`steward.autoDraw`, od radnice úrovně `STEWARD.autoDrawLevel`): na jednu stavbu smí správce odčerpat nejvýš `drawShares[surovina]` (0–1) aktuální zásoby. Nejdřív utratí příděl, z pokladny bere až při zadání stavby. Prostředky vždy počítej přes `getStewardFunds`
 - `runStewards` volá `buildBuilding` / `upgradeBuilding` nad stavem se surovinami nahrazenými prostředky správce, pravidla stavby se tak neduplikují
 - `cityBonusUtils` smí importovat jen konfiguraci, jinak vznikne cyklus s produkcí

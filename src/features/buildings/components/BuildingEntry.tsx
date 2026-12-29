@@ -15,6 +15,8 @@ import { MissingRequirements } from "@/features/buildings/components/MissingRequ
 import { ProvidedNeeds } from "@/features/buildings/components/ProvidedNeeds";
 import { PlacementBonus } from "@/features/grids/components/PlacementBonus";
 import type { PlacementPreview } from "@/features/grids/utils/adjacencyUtils";
+import { useCostDiscount } from "@/features/townHall/hooks/useCostDiscount";
+import { applyCostDiscount } from "@/features/townHall/utils/buildModifierUtils";
 import { RESOURCE_LABELS } from "@/shared/constants/labels";
 import type { Resources, SettlementBuilding } from "@/core/types/game";
 import type { WorkerRequirement } from "@/features/buildings/utils/buildingUtils";
@@ -48,7 +50,7 @@ export function BuildingEntry({
   onBuild,
 }: BuildingEntryProps) {
   const config = getBuildingConfig(buildingKey)!;
-  const cost = getBuildCost(buildingKey, 1);
+  const cost = applyCostDiscount(getBuildCost(buildingKey, 1), useCostDiscount());
   const workersOk = hasEnoughWorkers(available, config.workers);
   const affordable = canAfford(resources, cost);
   const noSlots = slotsUsed >= maxSlots;

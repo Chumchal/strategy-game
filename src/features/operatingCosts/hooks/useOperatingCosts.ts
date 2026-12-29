@@ -12,9 +12,10 @@ export function useOperatingCosts() {
   const { updateResources } = useGame();
   const takeWhole = useWholeAmounts();
 
-  useGameTick(({ settlements }, gameSpeed) => {
+  useGameTick(({ settlements, architect }, gameSpeed) => {
     const delta: ResourceAmounts = {};
-    for (const [key, costPerMinute] of getResourceEntries(getTotalOperatingCosts(settlements))) {
+    const costs = getTotalOperatingCosts(settlements, architect);
+    for (const [key, costPerMinute] of getResourceEntries(costs)) {
       // Konfigurační hodnoty jsou za minutu, smyčka běží po sekundách
       const whole = takeWhole(key, (costPerMinute / 60) * gameSpeed);
       if (whole !== 0) delta[key] = -whole;

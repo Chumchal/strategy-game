@@ -1,3 +1,4 @@
+import { ArchitectLayer } from "./ArchitectLayer";
 import { BorderLayer, LimesLayer } from "./BorderLayers";
 import { CampLayer } from "./CampLayer";
 import { DefenseLayer } from "./DefenseLayer";
@@ -31,6 +32,7 @@ export const MAP_LAYERS: MapLayer[] = [
   { id: "camps", label: "Tábory banditů", Component: CampLayer, toggleable: true, inPicker: true },
   { id: "settlements", label: "Sídla", Component: SettlementLayer, inPicker: true },
   { id: "mobilization", label: "Mobilizace", Component: MobilizationLayer, toggleable: true },
+  { id: "architect", label: "Architekt", Component: ArchitectLayer, toggleable: true },
   { id: "missions", label: "Oddíly", Component: MissionLayer, toggleable: true },
   { id: "garrisons", label: "Posádky", Component: GarrisonLayer, toggleable: true },
   { id: "threats", label: "Útoky", Component: ThreatLayer, toggleable: true },

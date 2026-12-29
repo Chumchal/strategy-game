@@ -115,6 +115,11 @@ function describeObjective(
         label: `Města se zvoleným zaměřením: ${obj.count}`,
         progress: `${countCityFocuses(gameState)}/${obj.count}`,
       };
+    case "architect":
+      return {
+        label: "Najmi v radnici architekta říše",
+        progress: gameState.architect ? "najatý" : "nenajatý",
+      };
     case "satisfaction":
       return {
         label: `Spokojenost všech tříd hlavního sídla ≥ ${obj.amount}`,

@@ -8,6 +8,7 @@ import type {
 } from "@/core/types/game";
 import { subtractPopulation } from "@/core/utils/population";
 import type { BuildingConfigEntry, BuildingLevelConfig, WorkerRequirement } from "../types";
+import { applyCostDiscount } from "@/features/townHall/utils/buildModifierUtils";
 import {
   BUILDING_KEYS,
   getBuildCost,
@@ -110,6 +111,8 @@ interface UpgradeStatusInput {
   isUpgrading: boolean;
   hasFreeSlot: boolean;
   playerAge?: PlayerAge;
+  // Sleva z ceny platná v sídle (0.1 = −10 %)
+  costDiscount?: number;
 }
 
 export function getUpgradeStatus({
@@ -122,6 +125,7 @@ export function getUpgradeStatus({
   isUpgrading,
   hasFreeSlot,
   playerAge,
+  costDiscount = 0,
 }: UpgradeStatusInput): UpgradeStatus {
   const nextLevel = building.level + 1;
   const isMaxAbsolute = building.level >= config.levels.length;
@@ -129,7 +133,9 @@ export function getUpgradeStatus({
   const isMaxLevel = isMaxAbsolute || isMaxForAge;
 
   const nextLevelConfig = isMaxLevel ? undefined : getLevelConfig(config, nextLevel);
-  const cost = isMaxLevel ? {} : getBuildCost(building.buildingKey, nextLevel);
+  const cost = isMaxLevel
+    ? {}
+    : applyCostDiscount(getBuildCost(building.buildingKey, nextLevel), costDiscount);
   const workersDiff = subtractPopulation(
     getEffectiveBuildingWorkers(config, nextLevel),
     getEffectiveBuildingWorkers(config, building.level)
@@ -174,7 +180,8 @@ export function canUpgradeSettlementBuilding(
   upgradeConstruction: Construction | undefined,
   slotsUsed: number,
   maxSlots: number,
-  playerAge?: PlayerAge
+  playerAge?: PlayerAge,
+  costDiscount?: number
 ): boolean {
   const config = getBuildingConfig(building.buildingKey);
   if (!config) return false;
@@ -188,5 +195,6 @@ export function canUpgradeSettlementBuilding(
     isUpgrading: upgradeConstruction !== undefined,
     hasFreeSlot: slotsUsed < maxSlots,
     playerAge,
+    costDiscount,
   }).canUpgrade;
 }

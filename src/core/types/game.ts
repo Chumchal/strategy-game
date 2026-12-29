@@ -252,6 +252,8 @@ export interface SettlementEffect {
   satisfaction?: number;
 }
 
+export type StewardTraitId = "thrifty" | "diligent" | "popular" | "modest" | "studious";
+
 // Správce, který za hráče staví v jednom podsídle z přidělených surovin
 export interface Steward {
   // Přidělené suroviny, které ještě neprostavěl
@@ -261,6 +263,10 @@ export interface Steward {
   build: boolean;
   paused: boolean;
   hiredAt: string;
+  // Jméno, povaha a zkušenost; u správců ze starších verzí chybí
+  name?: string;
+  trait?: StewardTraitId;
+  experience?: number;
   // Poslední stavba, kterou zadal; dokud běží, další nezačne
   constructionId?: string;
   // Zda na stavby čerpá i z pokladny; ve starších uloženích chybí
@@ -269,6 +275,38 @@ export interface Steward {
   drawShares?: Partial<Record<ResourceKey, number>>;
   // Zda hráč už dostal zprávu o vyčerpaném přídělu
   reported?: boolean;
+}
+
+// Budova v mřížce bez ohledu na sídlo a úroveň; tak je popsané rozložení města
+export type PlacedBuilding = Pick<SettlementBuilding, "buildingKey" | "gridPosition" | "gridId">;
+
+// Rozložení města, které si hráč uložil jako vzor pro architekta
+export interface CityPlan {
+  id: string;
+  name: string;
+  buildings: PlacedBuilding[];
+}
+
+export type ArchitectSpecialtyId = "builder" | "economist" | "urbanist" | "traveler";
+
+// Jediný architekt říše; pracuje v sídle, ke kterému je přidělený
+export interface Architect {
+  settlementId: string;
+  // Jméno a odbornost; u architektů ze starších verzí chybí
+  name?: string;
+  specialty?: ArchitectSpecialtyId;
+  // Herní sekundy do příjezdu, 0 = je na místě
+  secondsLeft: number;
+  // Odkud vyrazil a kolik herních sekund cesta trvá celkem; má smysl jen během cesty
+  travelFrom?: HexCoord;
+  travelTotal?: number;
+  // Uložený plán, podle kterého staví; chybí = sídlo s nejvyšší radnicí
+  planId?: string;
+  // Zda přesouvá postavené budovy a za kolik herních sekund smí další
+  rebuild: boolean;
+  nextMoveIn: number;
+  // Zda hráč už dostal zprávu o dokončené přestavbě
+  rebuildReported?: boolean;
 }
 
 export type CityEventId =
@@ -427,6 +465,14 @@ export interface GameState {
   nextCityEventIn?: number;
   // Předchozí událost, aby nepřišla dvakrát po sobě
   lastCityEventId?: CityEventId;
+  // Architekt říše; chybí, dokud ho hráč nenajme
+  architect?: Architect;
+  // Počet dosud najatých architektů; určuje další kandidáty
+  architectsHired?: number;
+  // Uložená rozložení měst
+  cityPlans?: CityPlan[];
+  // Počet dosud najatých správců; určuje další kandidáty
+  stewardsHired?: number;
   // Zda hráč už dostal zprávu o nevyplaceném žoldu
   unpaidReported?: boolean;
   selectedSettlementId: string | null;

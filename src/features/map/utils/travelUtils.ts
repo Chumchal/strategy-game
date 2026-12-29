@@ -78,6 +78,7 @@ export function getSettlementRoute(
 
 // Bod na trase v daném podílu její délky (0–1)
 export function getPointOnPath(path: HexCoord[], share: number): Point {
+  if (path.length < 2) return hexToPoint(path[0]);
   const position = Math.min(1, Math.max(0, share)) * (path.length - 1);
   const index = Math.min(Math.floor(position), path.length - 2);
   const a = hexToPoint(path[index]);

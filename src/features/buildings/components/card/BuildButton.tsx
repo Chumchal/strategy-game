@@ -10,6 +10,8 @@ import type {
   BuildingConfigEntry,
   WorkerRequirement,
 } from "@/features/buildings/utils/buildingUtils";
+import { useCostDiscount } from "@/features/townHall/hooks/useCostDiscount";
+import { applyCostDiscount } from "@/features/townHall/utils/buildModifierUtils";
 import { formatPopulationShort, formatResourceAmounts } from "@/shared/utils/format";
 
 interface BuildButtonProps {
@@ -36,7 +38,7 @@ export function BuildButton({
   maxSlots,
   onBuild,
 }: BuildButtonProps) {
-  const cost = getBuildCost(buildingKey, 1);
+  const cost = applyCostDiscount(getBuildCost(buildingKey, 1), useCostDiscount());
   const costLabel = formatResourceAmounts(cost);
   const workersLabel = formatPopulationShort(config.workers);
   const workersOk = hasEnoughWorkers(available, config.workers);

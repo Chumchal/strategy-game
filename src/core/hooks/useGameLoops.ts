@@ -12,7 +12,7 @@ import { useOperatingCosts } from "@/features/operatingCosts";
 import { useQuestProgress } from "@/features/quests/hooks/useQuestProgress";
 import { useResourceProduction } from "@/features/resources/hooks/useResourceProduction";
 import { useSatisfaction } from "@/features/satisfaction/hooks/useSatisfaction";
-import { useStewards } from "@/features/townHall";
+import { useArchitect, useStewards } from "@/features/townHall";
 import { useDebtDrain } from "@/features/trading";
 import { useVicusConstruction } from "@/features/vici/hooks/useVicusConstruction";
 
@@ -43,6 +43,7 @@ export function useGameLoops(pauseThreats = false): boolean {
   useExploration();
   useCityEvents(pauseThreats);
   useStewards();
+  useArchitect();
 
   useEffect(() => {
     if (mounted && !hasActiveGame) {

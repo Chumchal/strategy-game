@@ -125,7 +125,7 @@ export default {
     affects: ["vliv", "stribro"],
     workers: { otroci: 0, plebejci: 1, patricijove: 1 },
     minAge: "Město",
-    maxLevelByAge: { Město: 1, Provincie: 2, Říše: 3 },
+    maxLevelByAge: { Město: 1, Provincie: 3 },
     levels: [
       {
         level: 1,
@@ -142,7 +142,7 @@ export default {
       {
         level: 3,
         multiplierBonus: { vliv: 2.0, stribro: 0.4 },
-        cost: { drevo: 150, kamen: 100, zelezo: 40, stribro: 15, zlato: 5 },
+        cost: { drevo: 6000, kamen: 5000, zelezo: 2500, stribro: 1500, zlato: 400 },
         operatingCost: { stribro: 20 },
       },
     ],

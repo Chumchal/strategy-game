@@ -9,6 +9,7 @@ import {
 } from "@/features/satisfaction/utils/satisfactionUtils";
 import { getTriumphSatisfactionBonus } from "@/features/military/utils/triumphUtils";
 import { getEffectsSatisfactionBonus } from "@/features/townHall/utils/cityBonusUtils";
+import { getStewardSatisfactionBonus } from "@/features/townHall/utils/townHallUtils";
 import { appendMessage, patchState } from "./stateHelpers";
 
 function moveTowards(value: number, target: number, step: number): number {
@@ -37,7 +38,10 @@ export function updateSatisfaction(state: GameState, gameSpeed: number): GameSta
   let messages = state.messages;
 
   const settlements = state.settlements.map((s) => {
-    const bonus = getTriumphSatisfactionBonus(s) + getEffectsSatisfactionBonus(s);
+    const bonus =
+      getTriumphSatisfactionBonus(s) +
+      getEffectsSatisfactionBonus(s) +
+      getStewardSatisfactionBonus(s, state.settlements);
     const target = getTargetSatisfaction(getNeedStatuses(s, food), bonus);
     const satisfaction = mapPopulation((cls) =>
       moveTowards(s.satisfaction[cls], target[cls], step)

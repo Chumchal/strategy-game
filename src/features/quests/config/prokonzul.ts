@@ -53,6 +53,20 @@ export const PROKONZUL_QUESTS: QuestConfig[] = [
     reward: { vliv: 20000 },
   },
   {
+    id: "provincie_architekt",
+    age: "Prokonzul",
+    title: "Architekt říše",
+    description: "Najmi architekta a svěř mu jedno ze svých sídel.",
+    unlockCondition: [{ type: "build", buildingKey: "radnice", minLevel: 3, count: 1 }],
+    objectives: [{ type: "architect" }],
+    reward: { stribro: 300, vliv: 500 },
+    message: {
+      autoOpen: false,
+      title: "Nový úkol: Architekt říše",
+      text: "Radnice je dost velká, aby zaměstnala architekta. V okně Radnice ho přiděl k sídlu: stavby tam budou levnější a rychlejší a město poroste podle vzoru, který určíš.",
+    },
+  },
+  {
     id: "provincie_voj_1",
     age: "Prokonzul",
     title: "Legie",
