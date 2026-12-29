@@ -89,9 +89,19 @@ export function getNeighborEffects(
   return spot ? getEffectsOnSpot(settlement.buildings, building.buildingKey, spot) : [];
 }
 
+// Bonusy podle seznamu budov sídla; ten se mění jen se stavbami, objekt sídla každou sekundu
+const bonusCache = new WeakMap<SettlementBuilding[], Map<SettlementBuilding, number>>();
+
 // Poměrná změna bonusu budovy díky sousedům, omezená na ADJACENCY_LIMIT
 export function getAdjacencyBonus(settlement: Settlement, building: SettlementBuilding): number {
-  return sumEffects(getNeighborEffects(settlement, building));
+  const bonuses = bonusCache.get(settlement.buildings) ?? new Map<SettlementBuilding, number>();
+  bonusCache.set(settlement.buildings, bonuses);
+  let bonus = bonuses.get(building);
+  if (bonus === undefined) {
+    bonus = sumEffects(getNeighborEffects(settlement, building));
+    bonuses.set(building, bonus);
+  }
+  return bonus;
 }
 
 export interface PlacementPreview {

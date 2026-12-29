@@ -13,8 +13,14 @@ export function getSaveSlot(id: SaveSlotId): SaveSlot | null {
   }
 }
 
-export function writeSaveSlot(id: SaveSlotId, slot: SaveSlot): void {
-  localStorage.setItem(`${SAVE_KEY_PREFIX}${id}`, JSON.stringify(slot));
+// Vrací false, když je úložiště plné nebo blokované; předchozí obsah slotu pak zůstává
+export function writeSaveSlot(id: SaveSlotId, slot: SaveSlot): boolean {
+  try {
+    localStorage.setItem(`${SAVE_KEY_PREFIX}${id}`, JSON.stringify(slot));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function deleteSaveSlot(id: SaveSlotId): void {

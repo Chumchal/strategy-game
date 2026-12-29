@@ -135,6 +135,8 @@ Přistupuje se přes `useGame()` z `GameContext`, veškerá mutace stavu jde vý
 
 Klíče v `localStorage`: `roma-game-state` (rozehraná hra), `roma-save-1` až `roma-save-3` (sloty), `roma-settings`, `roma-player`, `buildings-view-mode`, `grid-view-mode`, `messages-unread-only`.
 
+`roma-game-state` se zapisuje nejvýš jednou za 5 s a při opuštění nebo skrytí stránky (`saveDelayMs` v `useLocalStorage`); aktuální stav proto čti jen přes `useGame()`, ne z úložiště. Selhání zápisu hlásí `saveFailed` (`SaveFailedBanner`), `saveGame` při neúspěchu vrací false. Zpráv se drží nejvýš `MAX_MESSAGES`, přidávej je vždy přes `appendMessage`.
+
 Při přidání pole do `GameState` doplň výchozí hodnotu pro staré hry do `normalizeGameState` (`src/core/state/stateHelpers.ts`); volá se při čtení stavu i před každou mutací. Formát slotů se migruje v `migrateSlot` (`savesUtils.ts`).
 
 **Část pravidel hlídá jen UI, ne mutace**: `buildBuilding` nekontroluje `requires`, `settlementRequires` ani `minPlayerAge`, `foundSettlement` nekontroluje podmínky založení (polohu ano), `moveSettlement` nekontroluje nastavení `settlementMovingEnabled` a `upgradePlayerAge` nekontroluje úkoly. Při volání z nového místa je ověř.
@@ -161,10 +163,13 @@ Hooky spouští `useGameLoops` (`src/core/hooks/useGameLoops.ts`), který volaj�
 
 První tři, `useSatisfaction`, `useMilitary`, `useCityEvents` a `useArchitect` násobí `gameSpeed`; první tři si zlomky střádají přes `useWholeAmounts`. Na stavby a odemykání úkolů rychlost hry vliv nemá.
 
+Smyčky spouštěj přes `useGameTick`: smyčky se stejným intervalem sdílejí jeden časovač a jejich změny se vykreslí najednou. V jednom taktu proto všechny dostanou stav z jeho začátku; přechody už počítají s aktuálním.
+
 ### Produkce surovin
 
 - Produkce = `baseRate × effectiveMultiplier × gameSpeed`, sčítá se přes všechna sídla
 - `effectiveMultiplier` = `productionMultipliers` sídla + součet `multiplierBonus` nepozastavených budov, každý vynásobený vlivem sousedství a spokojenosti (`getEffectiveMultipliers`); výsledek snižuje mobilizace, zvyšují vici a mění zaměření města a dočasné účinky (`getCityProductionBonus`)
+- `getEffectiveMultipliers` a `getAdjacencyBonus` si výsledky pamatují podle reference sídla, resp. pole `buildings`. Stav proto nikdy neměň na místě a výpočet nesmí záviset na ničem mimo sídlo a konfiguraci
 - **Zlato a stříbro**: výchozí multiplier = 0 → produkují se jen díky budovám, které je mají v `affects` (vila, dům, tržnice, přístav…)
 - Spotřeba jídla: otrok 0.1/s, plebejec 0.2/s, patricij 0.5/s
 - `operatingCost` budov je **za minutu**; platí hodnota z nejvyššího dosaženého levelu, který ji uvádí, jinak z kořene budovy

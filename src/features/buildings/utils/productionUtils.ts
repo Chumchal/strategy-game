@@ -15,9 +15,20 @@ export function getMobilizationFactor(settlement: Settlement): number {
   return Math.max(0, 1 - share * penalty);
 }
 
+// Výsledky podle objektu sídla; stav se nemění na místě, změněné sídlo je vždy nový objekt
+const multipliersCache = new WeakMap<Settlement, Readonly<ProductionMultipliers>>();
+
 // Základ sídla plus bonusy budov upravené sousedstvím a spokojeností lidí, snížené mobilizací
 // a zvýšené přínosem vici; nakonec zaměření města a účinky událostí
-export function getEffectiveMultipliers(settlement: Settlement): ProductionMultipliers {
+export function getEffectiveMultipliers(settlement: Settlement): Readonly<ProductionMultipliers> {
+  const cached = multipliersCache.get(settlement);
+  if (cached) return cached;
+  const multipliers = computeEffectiveMultipliers(settlement);
+  multipliersCache.set(settlement, multipliers);
+  return multipliers;
+}
+
+function computeEffectiveMultipliers(settlement: Settlement): ProductionMultipliers {
   const result = { ...settlement.productionMultipliers };
   for (const building of settlement.buildings) {
     if (building.paused || building.damaged) continue;

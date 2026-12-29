@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo } from "react";
-import { useLocalStorage } from "@/core/hooks/useLocalStorage";
+import { useLocalStorage, useSaveFailed } from "@/core/hooks/useLocalStorage";
 import * as architect from "@/core/state/architect";
 import * as buildings from "@/core/state/buildings";
 import * as cityEvents from "@/core/state/cityEvents";
@@ -134,21 +134,33 @@ function createActions(update: (transition: (state: GameState) => GameState) => 
 interface GameContextValue extends ReturnType<typeof createActions> {
   gameState: GameState | null;
   hasActiveGame: boolean;
+  // Průběžné ukládání selhalo, nejspíš je plné úložiště prohlížeče
+  saveFailed: boolean;
   selectedSettlement: Settlement | null;
   canUpgradePlayerAge: boolean;
   canFound: (parentId: string) => boolean;
   canUpgradeSettlement: (settlementId: string) => boolean;
   startNewGame: (playerName: string) => void;
   resetGame: () => void;
-  saveGame: (slotId: SaveSlotId) => void;
+  // Vrací false, když se uložení nepodařilo
+  saveGame: (slotId: SaveSlotId) => boolean;
   loadSave: (slotId: SaveSlotId) => void;
   deleteSave: (slotId: SaveSlotId) => void;
 }
 
+const GAME_STATE_KEY = "roma-game-state";
+// Stav se mění několikrát za sekundu a zapisuje se celý, proto se ukládá jen občas
+const SAVE_DELAY_MS = 5000;
+
 const GameContext = createContext<GameContextValue | null>(null);
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
-  const [storedState, setStoredState] = useLocalStorage<GameState | null>("roma-game-state", null);
+  const [storedState, setStoredState] = useLocalStorage<GameState | null>(
+    GAME_STATE_KEY,
+    null,
+    SAVE_DELAY_MS
+  );
+  const saveFailed = useSaveFailed(GAME_STATE_KEY);
 
   const gameState = useMemo(
     () => (storedState ? normalizeGameState(storedState) : null),
@@ -202,9 +214,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const resetGame = useCallback(() => setStoredState(null), [setStoredState]);
 
   const saveGame = useCallback(
-    (slotId: SaveSlotId) => {
-      if (gameState) writeSaveSlot(slotId, buildSaveSlot(gameState));
-    },
+    (slotId: SaveSlotId) =>
+      gameState !== null && writeSaveSlot(slotId, buildSaveSlot(gameState)),
     [gameState]
   );
 
@@ -222,6 +233,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         ...actions,
         gameState,
         hasActiveGame: gameState !== null,
+        saveFailed,
         selectedSettlement,
         canUpgradePlayerAge,
         canFound,

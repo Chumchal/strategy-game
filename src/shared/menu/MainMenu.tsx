@@ -97,7 +97,7 @@ export function MainMenu() {
         <SavesDialog
           hasActiveGame={hasActiveGame}
           onClose={() => setSavesOpen(false)}
-          onSave={(id) => { saveGame(id); }}
+          onSave={saveGame}
           onLoad={handleLoadSave}
           onDelete={(id) => { deleteSave(id); }}
         />

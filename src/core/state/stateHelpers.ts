@@ -1,12 +1,15 @@
 import { EXPEDITIONS } from "@/config/military";
 import { SATISFACTION } from "@/config/satisfaction";
-import type { GameState, MessageConfig, Settlement } from "@/core/types/game";
+import type { GameMessage, GameState, MessageConfig, Settlement } from "@/core/types/game";
 import { EMPTY_POPULATION, mapPopulation } from "@/core/utils/population";
 import { createMessage } from "@/features/events/utils/messageUtils";
 import { EMPTY_EXPLORATION } from "@/features/exploration/utils/explorationUtils";
 import { normalizeMap } from "@/features/map/utils/placementUtils";
 import { createMilitaryState, EMPTY_MILITARY_STATS } from "@/features/military/utils/armyUtils";
 import { initQuestsForAge } from "@/features/quests/utils/questUtils";
+
+// Zprávy tvoří většinu velikosti uložené hry, bez omezení by úložiště časem zaplnily
+const MAX_MESSAGES = 200;
 
 // Výchozí hodnoty spokojenosti nového sídla
 export function createSatisfactionState(): Pick<
@@ -101,9 +104,19 @@ export function mapSettlement(
   return settlements.map((s) => (s.id === settlementId ? update(s) : s));
 }
 
+// Ponechá nejvýš MAX_MESSAGES zpráv: nejdřív ubírá nejstarší přečtené, potom nejstarší nepřečtené
+function limitMessages(messages: GameMessage[]): GameMessage[] {
+  const excess = messages.length - MAX_MESSAGES;
+  if (excess <= 0) return messages;
+  const removed = new Set(
+    [...messages.filter((m) => m.read), ...messages.filter((m) => !m.read)].slice(0, excess)
+  );
+  return messages.filter((m) => !removed.has(m));
+}
+
 export function appendMessage(
   messages: GameState["messages"] = [],
   config: MessageConfig | undefined
 ): GameState["messages"] {
-  return config ? [...messages, createMessage(config)] : messages;
+  return config ? limitMessages([...messages, createMessage(config)]) : messages;
 }
