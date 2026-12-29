@@ -14,6 +14,7 @@ import {
   getMobilizedCount,
 } from "../utils/armyUtils";
 import { formatCountdown } from "../utils/formatUtils";
+import { getMobilizationSpeed } from "../utils/legateBonusUtils";
 
 // Průběh mobilizace nebo propouštění: pruh od dosavadního podílu ke zvolené úrovni a zbývající čas
 function MobilizationProgress({
@@ -53,13 +54,21 @@ function MobilizationProgress({
 }
 
 // Volba mobilizace plebejců: síla do obrany sídla za cenu nižší produkce
-export function MobilizationSection({ settlement }: { settlement: Settlement }) {
+export function MobilizationSection({
+  settlement,
+  isManaged,
+}: {
+  settlement: Settlement;
+  // Mobilizaci řídí legát, volba je zamčená
+  isManaged: boolean;
+}) {
   const { setMobilization } = useGame();
   const share = getMobilizationShare(settlement);
   const target = getMobilizationTarget(settlement);
   const secondsLeft = getMobilizationSecondsLeft(settlement);
   const count = getMobilizedCount(settlement);
   const strength = getMilitiaStrength(getMilitaryEffects(settlement));
+  const speed = getMobilizationSpeed(settlement);
   const penalty = Math.round((1 - getMobilizationFactor(settlement)) * 100);
 
   return (
@@ -71,7 +80,8 @@ export function MobilizationSection({ settlement }: { settlement: Settlement }) 
             <button
               key={level}
               onClick={() => setMobilization(settlement.id, level)}
-              className={`flex-1 rounded border px-1 py-1 text-xs transition-colors ${
+              disabled={isManaged}
+              className={`flex-1 rounded border px-1 py-1 text-xs transition-colors disabled:cursor-not-allowed ${isManaged && !isActive ? "opacity-50" : ""} ${
                 isActive
                   ? level > 0
                     ? "border-red-700 bg-red-950/50 text-red-300"
@@ -84,6 +94,9 @@ export function MobilizationSection({ settlement }: { settlement: Settlement }) 
           );
         })}
       </div>
+      {isManaged && (
+        <p className="text-roman-gold/80 text-xs">Mobilizaci řídí legát. Vypneš to v okně Kůrie.</p>
+      )}
       {secondsLeft > 0 && (
         <MobilizationProgress share={share} target={target} secondsLeft={secondsLeft} />
       )}
@@ -111,8 +124,8 @@ export function MobilizationSection({ settlement }: { settlement: Settlement }) 
         Mobilizovaní plebejci brání jen své sídlo, každý silou {strength.toFixed(1)}
         {` (${Math.round(MOBILIZATION.strengthRatio * 100)} % síly strážce).`} Žold nedostávají, ale
         po dobu mobilizace chybí v práci. Svolání 10 % plebejců trvá{" "}
-        {formatCountdown(MOBILIZATION.mobilizeSecondsPer10Percent)}, propuštění{" "}
-        {formatCountdown(MOBILIZATION.demobilizeSecondsPer10Percent)} (herní čas).
+        {formatCountdown(MOBILIZATION.mobilizeSecondsPer10Percent / speed)}, propuštění{" "}
+        {formatCountdown(MOBILIZATION.demobilizeSecondsPer10Percent / speed)} (herní čas).
       </p>
     </div>
   );

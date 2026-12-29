@@ -21,9 +21,11 @@ import {
 } from "../utils/armyUtils";
 import { getExpectedThreat, getTargetSecurity, isThreatened } from "../utils/threatUtils";
 import { formatCountdown, formatDecimalAmounts } from "../utils/formatUtils";
+import { isManagedByLegate } from "../utils/legateUtils";
 import { BanditCampsSection } from "./BanditCampsSection";
 import { ExpeditionSection } from "./ExpeditionSection";
 import { GarrisonGuests, GarrisonSection } from "./GarrisonSection";
+import { LegateSummary } from "./LegateSummary";
 import { MobilizationSection } from "./MobilizationSection";
 import { TriumphSection } from "./TriumphSection";
 import { PatrolSection } from "./PatrolSection";
@@ -296,6 +298,8 @@ export function MilitaryPanel({ onClose }: { onClose: () => void }) {
             </>
           )}
 
+          <LegateSummary settlement={settlement} gameState={gameState} />
+
           <div>
             <SectionTitle>Jednotky</SectionTitle>
             <UnitTable settlement={settlement} />
@@ -324,11 +328,17 @@ export function MilitaryPanel({ onClose }: { onClose: () => void }) {
             <>
               <div>
                 <SectionTitle>Mobilizace plebejců</SectionTitle>
-                <MobilizationSection settlement={settlement} />
+                <MobilizationSection
+                  settlement={settlement}
+                  isManaged={isManagedByLegate(settlement, gameState.settlements, "mobilize")}
+                />
               </div>
               <div>
                 <SectionTitle>Hlídky</SectionTitle>
-                <PatrolSection settlement={settlement} />
+                <PatrolSection
+                  settlement={settlement}
+                  isManaged={isManagedByLegate(settlement, gameState.settlements, "patrol")}
+                />
               </div>
               <div>
                 <SectionTitle>Tábory banditů</SectionTitle>

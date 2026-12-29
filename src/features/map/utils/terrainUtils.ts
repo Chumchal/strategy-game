@@ -20,6 +20,14 @@ export function hashNumber(seed: number, x: number, y: number): number {
   return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
 }
 
+// Pseudonáhodné pořadí, které je pro stejný seed a kolo vždy stejné
+export function shuffleBySeed<T>(items: T[], seed: number, round: number): T[] {
+  return items
+    .map((item, i) => ({ item, order: hashNumber(seed, round, i) }))
+    .sort((a, b) => a.order - b.order)
+    .map(({ item }) => item);
+}
+
 // Plynulý šum 0–1: hodnoty rohů mřížky s vyhlazeným přechodem mezi nimi
 function getNoise(seed: number, x: number, y: number): number {
   const x0 = Math.floor(x);

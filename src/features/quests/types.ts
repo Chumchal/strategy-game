@@ -32,6 +32,7 @@ export type QuestObjective =
   | { type: "city_focus"; count: number }
   // Najatý architekt říše
   | { type: "architect" }
+  | { type: "legate" }
   // Spokojenost nejméně spokojené třídy hlavního sídla
   | { type: "satisfaction"; amount: number }
   // Bezpečnost hlavního sídla

@@ -15,42 +15,16 @@ import {
   getArchitectTravelTime,
   isArchitectUnlocked,
 } from "../utils/townHallUtils";
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./buttonClasses";
-import { CandidateCard } from "./CandidateCard";
+import { SettlementSelect } from "@/features/settlements/components/SettlementSelect";
+import { PRIMARY_BUTTON, SECONDARY_BUTTON, SELECT_CLASSES } from "@/shared/ui/buttonClasses";
+import { CandidateCard } from "@/shared/ui/CandidateCard";
 import { CityPlans } from "./CityPlans";
-import { HelpNote } from "./HelpNote";
-import { OptionToggle } from "./OptionToggle";
-import { SettlementLink } from "./SettlementLink";
-
-const SELECT_CLASSES =
-  "border-roman-stone-dark/50 bg-roman-dark text-roman-stone min-w-0 flex-1 border px-1 py-1 text-xs";
+import { HelpNote } from "@/shared/ui/HelpNote";
+import { OptionToggle } from "@/shared/ui/OptionToggle";
+import { SettlementLink } from "@/features/settlements/components/SettlementLink";
 
 function describeDiscounts({ costDiscount, timeDiscount }: ReturnType<typeof getArchitectStats>) {
   return `Cena staveb ${formatPercentChange(-costDiscount)}, doba ${formatPercentChange(-timeDiscount)}`;
-}
-
-interface SettlementSelectProps {
-  label: string;
-  settlements: Settlement[];
-  value: string;
-  onChange: (settlementId: string) => void;
-}
-
-function SettlementSelect({ label, settlements, value, onChange }: SettlementSelectProps) {
-  return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={SELECT_CLASSES}
-    >
-      {settlements.map((s) => (
-        <option key={s.id} value={s.id}>
-          {s.name} ({s.age})
-        </option>
-      ))}
-    </select>
-  );
 }
 
 interface ArchitectCardProps {

@@ -4,6 +4,7 @@ import type {
   Army,
   Expedition,
   ExpeditionId,
+  Legate,
   Population,
   ResourceAmounts,
   Settlement,
@@ -17,6 +18,7 @@ import {
   getMilitaryEffects,
   mapArmy,
 } from "./armyUtils";
+import { getLeadingLegate, getLegateAttackBonus } from "./legateBonusUtils";
 import { getRoadReduction } from "./roadUtils";
 import { getLossRate } from "./threatUtils";
 import type { Rng } from "./threatUtils";
@@ -64,8 +66,14 @@ export function getExpeditionDuration(
   return Math.round(EXPEDITIONS[id].duration * cavalry * (1 - getRoadReduction(settlement)));
 }
 
-export function getUnitsStrength(settlement: Settlement, units: Army): number {
-  return getDetachmentStrength(units, getMilitaryEffects(settlement));
+// Síla oddílu ze sídla; s legátem, který ho vede, je vyšší
+export function getUnitsStrength(
+  settlement: Settlement,
+  units: Army,
+  leader: Legate | null = null
+): number {
+  const strength = getDetachmentStrength(units, getMilitaryEffects(settlement));
+  return strength * (1 + getLegateAttackBonus(leader).strength);
 }
 
 export interface ExpeditionResult {
@@ -91,12 +99,14 @@ export function resolveExpedition(
 ): ExpeditionResult {
   const config = EXPEDITIONS[expedition.id];
   const effects = getMilitaryEffects(settlement);
-  const strength = getDetachmentStrength(expedition.units, effects);
+  const leader = getLeadingLegate(settlement, "expedition");
+  const strength = getUnitsStrength(settlement, expedition.units, leader);
   const [min, max] = EXPEDITION.randomness;
   const difficulty = Math.round(config.difficulty * (min + (max - min) * rng()));
   const ratio = strength / difficulty;
   const success = ratio >= 1;
-  const lossRate = getLossRate(success, ratio, rng) * (1 - effects.lossReduction);
+  const lossReduction = effects.lossReduction + getLegateAttackBonus(leader).lossReduction;
+  const lossRate = getLossRate(success, ratio, rng) * (1 - lossReduction);
   const losses = mapArmy((unit) => Math.round(expedition.units[unit] * lossRate));
 
   if (!success) return { success, strength, difficulty, losses, reward: {}, population: {} };

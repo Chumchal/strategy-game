@@ -120,6 +120,11 @@ function describeObjective(
         label: "Najmi v radnici architekta říše",
         progress: gameState.architect ? "najatý" : "nenajatý",
       };
+    case "legate":
+      return {
+        label: "Najmi v Kůrii legáta",
+        progress: gameState.settlements.some((s) => s.military.legate) ? "najatý" : "nenajatý",
+      };
     case "satisfaction":
       return {
         label: `Spokojenost všech tříd hlavního sídla ≥ ${obj.amount}`,

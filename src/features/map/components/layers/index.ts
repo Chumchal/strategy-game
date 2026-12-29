@@ -4,6 +4,7 @@ import { CampLayer } from "./CampLayer";
 import { DefenseLayer } from "./DefenseLayer";
 import { ExplorationLayer } from "./ExplorationLayer";
 import { GarrisonLayer } from "./GarrisonLayer";
+import { LegateLayer } from "./LegateLayer";
 import { MissionLayer } from "./MissionLayer";
 import { MobilizationLayer } from "./MobilizationLayer";
 import { RoadLayer } from "./RoadLayer";
@@ -34,6 +35,7 @@ export const MAP_LAYERS: MapLayer[] = [
   { id: "mobilization", label: "Mobilizace", Component: MobilizationLayer, toggleable: true },
   { id: "architect", label: "Architekt", Component: ArchitectLayer, toggleable: true },
   { id: "missions", label: "Oddíly", Component: MissionLayer, toggleable: true },
+  { id: "legate", label: "Legát", Component: LegateLayer, toggleable: true },
   { id: "garrisons", label: "Posádky", Component: GarrisonLayer, toggleable: true },
   { id: "threats", label: "Útoky", Component: ThreatLayer, toggleable: true },
   { id: "defense", label: "Obrana", Component: DefenseLayer, toggleable: true },

@@ -113,6 +113,8 @@ export function checkObjectiveMet(obj: QuestObjective, gameState: GameState): bo
       return countCityFocuses(gameState) >= obj.count;
     case "architect":
       return gameState.architect !== undefined;
+    case "legate":
+      return gameState.settlements.some((s) => s.military.legate);
     case "satisfaction":
       return getCapitalSatisfaction(gameState) >= obj.amount;
     case "security":

@@ -9,7 +9,14 @@ import { getRoadSafety, getTradeBonus } from "../utils/threatUtils";
 const STEP = 10;
 
 // Posuvník podílu jednotek na hlídkách a jeho vliv na cesty a obchod
-export function PatrolSection({ settlement }: { settlement: Settlement }) {
+export function PatrolSection({
+  settlement,
+  isManaged,
+}: {
+  settlement: Settlement;
+  // Hlídky řídí legát, posuvník je zamčený
+  isManaged: boolean;
+}) {
   const { setPatrolShare } = useGame();
   const percent = Math.round(settlement.military.patrolShare * 100);
   const patrolCount = countArmy(getPatrolArmy(settlement));
@@ -31,10 +38,14 @@ export function PatrolSection({ settlement }: { settlement: Settlement }) {
         max={100}
         step={STEP}
         value={percent}
+        disabled={isManaged}
         onChange={(e) => setPatrolShare(settlement.id, Number(e.target.value) / 100)}
-        className="bg-roman-stone-dark accent-roman-gold h-2 w-full cursor-pointer appearance-none rounded"
+        className="bg-roman-stone-dark accent-roman-gold h-2 w-full cursor-pointer appearance-none rounded disabled:cursor-not-allowed disabled:opacity-50"
         aria-label="Podíl jednotek na hlídkách"
       />
+      {isManaged && (
+        <p className="text-roman-gold/80 text-xs">Hlídky řídí legát. Vypneš to v okně Kůrie.</p>
+      )}
       <p className="text-roman-stone/50 text-[11px]">
         Hlídky brání sídlo jen z {Math.round(PATROL.defenseShare * 100)} % síly, ale chrání cesty.
         Jezdci hlídkují {PATROL.cavalryMultiplier}× účinněji.

@@ -6,6 +6,8 @@ import type {
   ExpeditionId,
   GameState,
   Garrison,
+  Legate,
+  Settlement,
   UnitKey,
 } from "@/core/types/game";
 import { mapPopulation } from "@/core/utils/population";
@@ -29,6 +31,7 @@ import {
   getGarrisonTargets,
   getGarrisonTravelTime,
 } from "@/features/military/utils/garrisonUtils";
+import { getHomeLegate } from "@/features/military/utils/legateBonusUtils";
 import { getTriumphMessage } from "@/features/military/utils/militaryMessages";
 import { getRepairBlocker } from "@/features/military/utils/repairUtils";
 import { getRepairCost, isThreatened } from "@/features/military/utils/threatUtils";
@@ -71,19 +74,27 @@ export function repairBuilding(
   });
 }
 
+// Legát v čele oddílu; když v sídle nepůsobí, zůstává, jak je
+function sendLegate(settlement: Settlement, slot: Legate["leading"]): Legate | undefined {
+  const legate = getHomeLegate(settlement);
+  return legate ? { ...legate, leading: slot } : settlement.military.legate;
+}
+
 /**
  * Vyšle oddíl ze sídla na výpravu. Počty jednotek se omezí na ty, které jsou doma ve službě.
  * @param {GameState} state - Aktuální stav hry.
  * @param {string} settlementId - Sídlo, ze kterého oddíl vychází.
  * @param {ExpeditionId} id - Druh výpravy.
  * @param {Partial<Army>} requested - Požadované počty jednotek.
+ * @param {boolean} led - Oddíl povede legát, pokud v sídle působí.
  * @returns {GameState} - Nový stav, nebo tentýž, pokud výpravu nelze vyslat.
  */
 export function startExpedition(
   state: GameState,
   settlementId: string,
   id: ExpeditionId,
-  requested: Partial<Army>
+  requested: Partial<Army>,
+  led = false
 ): GameState {
   const settlement = findSettlement(state, settlementId);
   if (!settlement || getExpeditionBlocker(settlement, id)) return state;
@@ -97,6 +108,7 @@ export function startExpedition(
       military: {
         ...s.military,
         expedition: { id, units, duration, secondsLeft: duration },
+        legate: led ? sendLegate(s, "expedition") : s.military.legate,
         expeditionCooldowns: { ...s.military.expeditionCooldowns, [id]: EXPEDITIONS[id].cooldown },
       },
     })),
@@ -111,6 +123,7 @@ export function startExpedition(
  * @param {CampMissionKind} kind - Druh akce.
  * @param {Partial<Army>} requested - Požadované počty jednotek.
  * @param {string} campId - Cílový tábor; u průzkumu okolí se vynechá.
+ * @param {boolean} led - Útok povede legát, pokud v sídle působí; průzkumy nevede.
  * @returns {GameState} - Nový stav, nebo tentýž, pokud akci nelze vyslat.
  */
 export function startCampMission(
@@ -118,7 +131,8 @@ export function startCampMission(
   settlementId: string,
   kind: CampMissionKind,
   requested: Partial<Army>,
-  campId?: string
+  campId?: string,
+  led = false
 ): GameState {
   const settlement = findSettlement(state, settlementId);
   if (!settlement || !state.map) return state;
@@ -136,6 +150,7 @@ export function startCampMission(
       ...s,
       military: {
         ...s.military,
+        legate: led && kind === "raid" ? sendLegate(s, "mission") : s.military.legate,
         mission: {
           kind,
           campId: camp?.id,

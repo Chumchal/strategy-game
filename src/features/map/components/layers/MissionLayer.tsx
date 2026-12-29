@@ -1,12 +1,10 @@
-import {
-  countArmy,
-  getDetachmentStrength,
-  getMilitaryEffects,
-} from "@/features/military/utils/armyUtils";
+import { countArmy } from "@/features/military/utils/armyUtils";
 import { CAMP_MISSION_LABELS, getSurveyRadius } from "@/features/military/utils/banditCampUtils";
+import { getUnitsStrength } from "@/features/military/utils/expeditionUtils";
+import { getLeadingLegate } from "@/features/military/utils/legateBonusUtils";
 import { formatCountdown } from "@/features/military/utils/formatUtils";
 import { HEX_SIZE, hexToPoint } from "../../utils/hexUtils";
-import { getPointOnPath, getTravelRoute } from "../../utils/travelUtils";
+import { getMissionPoint } from "./missionPosition";
 import type { MapLayerProps } from "./types";
 
 const COLORS = { raid: "#a81d12", recon: "#9a7a1e", survey: "#9a7a1e" };
@@ -20,7 +18,7 @@ export function MissionLayer({ state, map, markerScale }: MapLayerProps) {
     if (!mission || !home) return null;
     const color = COLORS[mission.kind];
     const strength = Math.floor(
-      getDetachmentStrength(mission.units, getMilitaryEffects(settlement))
+      getUnitsStrength(settlement, mission.units, getLeadingLegate(settlement, "mission"))
     );
     const phase = mission.resolved ? "návrat" : "na cestě";
     const label = `${CAMP_MISSION_LABELS[mission.kind]} ze sídla ${settlement.name} (${phase}): síla ${strength}, ${countArmy(mission.units)} jednotek`;
@@ -63,12 +61,11 @@ export function MissionLayer({ state, map, markerScale }: MapLayerProps) {
       );
     }
 
-    const route = getTravelRoute(map, home, mission.target);
-    const elapsed = 1 - mission.secondsLeft / Math.max(1, mission.duration);
-    const share = elapsed < 0.5 ? elapsed * 2 : (1 - elapsed) * 2;
+    const point = getMissionPoint(settlement, map);
+    if (!point) return null;
+    const { x, y } = point;
     // Praporek se rozšíří pro delší číslo síly
     const flagWidth = Math.max(22, String(strength).length * 7 + 10);
-    const { x, y } = getPointOnPath(route.path, share);
     return (
       <g
         key={settlement.id}

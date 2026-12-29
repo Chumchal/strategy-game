@@ -1,3 +1,4 @@
+import { LEGATE } from "@/config/legate";
 import {
   BATTLE,
   CAMPS,
@@ -35,6 +36,12 @@ import {
 } from "@/features/military/utils/armyUtils";
 import type { MilitaryEffects } from "@/features/military/utils/armyUtils";
 import { applyRaidOutcome, getCampsNear } from "@/features/military/utils/banditCampUtils";
+import {
+  getHomeLegate,
+  getLeadingLegate,
+  getLegateRecruitSpeed,
+} from "@/features/military/utils/legateBonusUtils";
+import { canPayLegate, isActivityUnlocked } from "@/features/military/utils/legateUtils";
 import { resolveExpedition } from "@/features/military/utils/expeditionUtils";
 import {
   getBattleMessage,
@@ -53,6 +60,7 @@ import {
 } from "@/features/military/utils/threatUtils";
 import type { Rng } from "@/features/military/utils/threatUtils";
 import { advanceCamps, advanceMission, updateHarassment } from "./banditCamps";
+import { advanceLegate, applyLegateBattle, runLegate } from "./legate";
 import { replaceCamp } from "./militaryContext";
 import type { TickContext } from "./militaryContext";
 import { appendMessage, patchState } from "./stateHelpers";
@@ -123,6 +131,7 @@ function updateArmy(
   }
 
   const recruitProgress: Partial<Record<UnitKey, number>> = {};
+  const recruitSpeed = 1 + effects.recruitSpeedBonus + getLegateRecruitSpeed(settlement);
   let remaining = resources;
   for (const unit of UNIT_KEYS) {
     if (army[unit] >= effects.capacity[unit]) continue;
@@ -134,8 +143,7 @@ function updateArmy(
     }
     const { recruitSeconds, recruitCost } = UNITS[unit];
     let progress =
-      (military.recruitProgress[unit] ?? 0) +
-      ((1 + effects.recruitSpeedBonus) * gameSpeed) / recruitSeconds;
+      (military.recruitProgress[unit] ?? 0) + (recruitSpeed * gameSpeed) / recruitSeconds;
     while (progress >= 1 && army[unit] < effects.capacity[unit]) {
       // Bez surovin nábor čeká hotový, dokud na rekruta nebude
       if (!canAfford(remaining, recruitCost)) {
@@ -184,7 +192,7 @@ function advanceExpedition(settlement: Settlement, ctx: TickContext): Settlement
     };
   }
 
-  return {
+  const returned: Settlement = {
     ...updated,
     population: addPopulation(updated.population, { ...EMPTY_POPULATION, ...result.population }),
     military: {
@@ -193,6 +201,10 @@ function advanceExpedition(settlement: Settlement, ctx: TickContext): Settlement
       expedition: undefined,
     },
   };
+  if (!getLeadingLegate(updated, "expedition")) return returned;
+  const points = LEGATE.noExperience.includes(expedition.id) ? 0 : LEGATE.points.normal;
+  const ratio = result.strength / result.difficulty;
+  return applyLegateBattle(returned, { won: result.success, ratio, points }, ctx);
 }
 
 // Cesty posádek tam a zpět; posádka bez hostitele se vrací domů okamžitě
@@ -274,6 +286,7 @@ function advanceSettlement(
       mobilization: advanceMobilizationShare(s, ctx.gameSpeed),
     },
   };
+  settlement = advanceLegate(settlement, ctx);
   settlement = advanceExpedition(settlement, ctx);
   settlement = advanceMission(settlement, ctx);
   return advanceGarrisons(settlement, settlements, ctx.gameSpeed);
@@ -387,7 +400,7 @@ function resolveThreat(
         Math.max(0, settlement.satisfaction[cls] - BATTLE.satisfactionPenalty)
       );
 
-  return {
+  const resolved: Settlement = {
     ...settlement,
     population: {
       ...settlement.population,
@@ -408,6 +421,10 @@ function resolveThreat(
       threat: undefined,
     },
   };
+  if (!getHomeLegate(settlement)) return resolved;
+  const points = threat.kind === "barbarians" ? LEGATE.points.major : LEGATE.points.normal;
+  const ratio = result.defense / result.attack;
+  return applyLegateBattle(resolved, { won: result.won, ratio, points }, ctx);
 }
 
 /**
@@ -545,6 +562,8 @@ export interface MilitaryTickOptions {
   // Násobiče tempa a síly útoků banditů a barbarů (úroveň útoků v nastavení); výchozí 1
   frequency?: number;
   strength?: number;
+  // Smí legát sám vyrazit na tábor banditů; výchozí ano
+  legateRaids?: boolean;
 }
 
 /**
@@ -575,6 +594,8 @@ export function updateMilitary(
     newThreats: options.newThreats && (options.frequency ?? 1) > 0,
     frequency: options.frequency ?? 1,
     strength: options.strength ?? 1,
+    legateReady: canPayLegate(state),
+    legateMobilizes: isActivityUnlocked(state.settlements, "mobilize"),
   };
 
   let unpaidReported = state.unpaidReported ?? false;
@@ -595,7 +616,7 @@ export function updateMilitary(
     advanceThreats(s, barbarians.settlements, ctx, garrisonLosses)
   );
 
-  return patchState(state, {
+  const next = patchState(state, {
     settlements: updateHarassment(applyGarrisonLosses(withThreats, garrisonLosses), ctx),
     banditCamps: ctx.camps,
     nextCampIn,
@@ -605,4 +626,5 @@ export function updateMilitary(
     nextBarbariansIn: barbarians.nextBarbariansIn,
     unpaidReported,
   });
+  return runLegate(next, options.legateRaids ?? true);
 }

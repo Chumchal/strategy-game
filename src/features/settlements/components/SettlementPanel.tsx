@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Flag, DraftingCompass, Landmark } from "lucide-react";
+import { Flag, DraftingCompass, Landmark, Swords } from "lucide-react";
 import { useGame } from "@/core/contexts/GameContext";
 import { nextAge } from "@/core/types/game";
 import type { GameState, Population, Settlement } from "@/core/types/game";
@@ -22,12 +22,14 @@ import {
   getMobilizationShare,
   getMobilizedCount,
 } from "@/features/military/utils/armyUtils";
+import { getCuriaLevel } from "@/features/military/utils/legateUtils";
 import { PopulationPanel } from "@/features/population/components/PopulationPanel";
 import { ProductionPanel } from "@/features/production/components/ProductionPanel";
 import { MinigamesChip } from "@/features/minigames";
 import { getSettlementProduction } from "@/features/resources/utils/resourceRateUtils";
 import { getSatisfactionColor } from "@/features/satisfaction/components/satisfactionColors";
 import { SatisfactionPanel } from "@/features/satisfaction/components/SatisfactionPanel";
+import { CuriaDialog } from "@/features/military";
 import { TownHallDialog } from "@/features/townHall";
 import type { TownHallTab } from "@/features/townHall";
 import { hasTownHall } from "@/features/townHall/utils/cityBonusUtils";
@@ -99,10 +101,21 @@ function ArchitectState({ gameState }: { gameState: GameState }) {
   return gameState.architect?.rebuild ? "přestavuje" : "dohlíží";
 }
 
+// Stav legáta jedním slovem
+function LegateState({ settlement }: { settlement: Settlement }) {
+  const { legate } = settlement.military;
+  if (!legate) return null;
+  if (legate.secondsLeft > 0) return "na cestě";
+  if (legate.injuredFor > 0) return <span className="text-red-400">zraněný</span>;
+  if (!legate.ready) return <span className="text-red-400">nepůsobí</span>;
+  return legate.leading ? "vede oddíl" : "velí";
+}
+
 export function SettlementPanel() {
   const { gameState, selectedSettlement } = useGame();
   // Otevřená záložka okna Radnice, null = okno je zavřené
   const [townHallTab, setTownHallTab] = useState<TownHallTab | null>(null);
+  const [isCuriaOpen, setIsCuriaOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState<PanelKey | null>(null);
   const [panelStyle, setPanelStyle] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const [prevSettlementId, setPrevSettlementId] = useState(selectedSettlement?.id);
@@ -129,6 +142,7 @@ export function SettlementPanel() {
   if (!gameState || !selectedSettlement) return null;
 
   const { population } = selectedSettlement;
+  const hasCuria = getCuriaLevel([selectedSettlement]) > 0;
   const employedWorkers = getSettlementEmployedWorkers(selectedSettlement);
 
   // Podmínky postupu zobrazujeme, jen pokud mu nebrání hodnost hráče nebo věk rodiče
@@ -215,6 +229,17 @@ export function SettlementPanel() {
             onToggle={() => setTownHallTab("architect")}
           />
         )}
+        {(selectedSettlement.military.legate || hasCuria) && (
+          <SettlementChip
+            icon={<Swords size={18} />}
+            label={selectedSettlement.military.legate ? "Legát" : "Kůrie"}
+            subline={
+              selectedSettlement.military.legate && <LegateState settlement={selectedSettlement} />
+            }
+            isOpen={isCuriaOpen}
+            onToggle={() => setIsCuriaOpen(true)}
+          />
+        )}
         <SettlementChip
           icon={<ProdIcon />}
           label="Produkce"
@@ -223,6 +248,9 @@ export function SettlementPanel() {
         />
       </div>
 
+      {isCuriaOpen && (
+        <CuriaDialog settlementId={selectedSettlement.id} onClose={() => setIsCuriaOpen(false)} />
+      )}
       {townHallTab !== null && (
         <TownHallDialog
           settlementId={selectedSettlement.id}

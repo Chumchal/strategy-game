@@ -2,6 +2,7 @@ import gameDefaults from "@/config/gameDefaults.json";
 import { MOBILIZATION } from "@/config/military";
 import type { Population, ProductionMultipliers, Settlement } from "@/core/types/game";
 import { getAdjacencyBonus } from "@/features/grids/utils/adjacencyUtils";
+import { getMobilizationPenaltyFactor } from "@/features/military/utils/legateBonusUtils";
 import { getBuildingSatisfactionEffect } from "@/features/satisfaction/utils/satisfactionEffects";
 import { getCityProductionBonus } from "@/features/townHall/utils/cityBonusUtils";
 import { getViciBonus } from "@/features/vici/utils/vicusBonusUtils";
@@ -10,7 +11,8 @@ import { getBuildingConfig, getLevelConfig } from "./configUtils";
 // Násobič produkce sídla podle mobilizace plebejců (0.6 = −40 %)
 export function getMobilizationFactor(settlement: Settlement): number {
   const share = settlement.military.mobilization ?? 0;
-  return Math.max(0, 1 - share * MOBILIZATION.productionPenaltyRatio);
+  const penalty = MOBILIZATION.productionPenaltyRatio * getMobilizationPenaltyFactor(settlement);
+  return Math.max(0, 1 - share * penalty);
 }
 
 // Základ sídla plus bonusy budov upravené sousedstvím a spokojeností lidí, snížené mobilizací

@@ -67,6 +67,20 @@ export const PROKONZUL_QUESTS: QuestConfig[] = [
     },
   },
   {
+    id: "provincie_legat",
+    age: "Prokonzul",
+    title: "Legát říše",
+    description: "Najmi legáta a svěř mu obranu jednoho ze svých sídel.",
+    unlockCondition: [{ type: "build", buildingKey: "kurie", minLevel: 1, count: 1 }],
+    objectives: [{ type: "legate" }],
+    reward: { stribro: 300, vliv: 500 },
+    message: {
+      autoOpen: false,
+      title: "Nový úkol: Legát říše",
+      text: "Senát ti dovolil jmenovat legáta. Najdeš ho v okně Kůrie: posílí obranu sídla i oddíly, které povede, a správce tam bude moci stavět vojenské budovy.",
+    },
+  },
+  {
     id: "provincie_voj_1",
     age: "Prokonzul",
     title: "Legie",

@@ -152,6 +152,33 @@ export interface Garrison {
 }
 
 // Vojenský stav sídla
+export type LegateSpecialtyId = "defender" | "conqueror" | "organizer" | "guardian";
+
+// Činnosti, které legát umí řídit za hráče
+export type LegateActivity = "patrol" | "mobilize" | "raid";
+export type LegateOrders = Record<LegateActivity, boolean>;
+
+// Jediný vojenský velitel říše; je uložený u sídla, ke kterému je přidělený
+export interface Legate {
+  name: string;
+  specialty: LegateSpecialtyId;
+  // Body za vítězství, u kterých byl; určují hodnost
+  victories: number;
+  // Herní sekundy do příjezdu, 0 = je na místě
+  secondsLeft: number;
+  // Odkud vyrazil a kolik herních sekund cesta trvá celkem; má smysl jen během cesty
+  travelFrom?: HexCoord;
+  travelTotal?: number;
+  // Herní sekundy do uzdravení
+  injuredFor: number;
+  // Oddíl sídla, který právě vede
+  leading?: "expedition" | "mission";
+  // Zda ho má kdo platit a jmenovat (zlato a Kůrie); každou sekundu nastavuje vojenská smyčka
+  ready: boolean;
+  // Činnosti, které má řídit sám
+  orders: LegateOrders;
+}
+
 export interface SettlementMilitary {
   // Jednotky, které sídlo má; počítají se odděleně od obyvatel
   army: Army;
@@ -179,6 +206,8 @@ export interface SettlementMilitary {
   mission?: CampMission;
   // Obtěžování tábory v okolí; ve starších uloženích chybí
   harassment?: Harassment;
+  // Legát přidělený k sídlu; v celé říši nejvýš jeden
+  legate?: Legate;
   // Herní sekundy, než lze výpravu daného druhu zopakovat
   expeditionCooldowns: Partial<Record<ExpeditionId, number>>;
   // Posádky sídla v jiných sídlech, do každého nejvýš jedna
@@ -469,6 +498,8 @@ export interface GameState {
   architect?: Architect;
   // Počet dosud najatých architektů; určuje další kandidáty
   architectsHired?: number;
+  // Počet dosud najatých legátů; určuje další kandidáty
+  legatesHired?: number;
   // Uložená rozložení měst
   cityPlans?: CityPlan[];
   // Počet dosud najatých správců; určuje další kandidáty

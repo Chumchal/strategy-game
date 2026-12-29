@@ -86,3 +86,41 @@ export function getPointOnPath(path: HexCoord[], share: number): Point {
   const t = position - index;
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
 }
+
+// Postava na cestě do sídla: kolik herních sekund zbývá, odkud vyrazila a jak dlouhá cesta je
+export interface Traveller {
+  secondsLeft: number;
+  travelFrom?: HexCoord;
+  travelTotal?: number;
+}
+
+export interface Journey {
+  path: HexCoord[];
+  // Uražený podíl cesty (0–1)
+  share: number;
+}
+
+// Trasa postavy do cílového sídla; null, když necestuje
+export function getJourney(
+  map: MapState | undefined,
+  targetId: string,
+  { secondsLeft, travelFrom, travelTotal }: Traveller
+): Journey | null {
+  const target = map?.positions[targetId];
+  if (!map || !target || secondsLeft <= 0 || !travelFrom) return null;
+  return {
+    path: getTravelRoute(map, travelFrom, target).path,
+    share: 1 - secondsLeft / Math.max(1, travelTotal ?? secondsLeft),
+  };
+}
+
+// Pole, na kterém postava právě je; na cestě nejbližší pole trasy
+export function getTravellerPosition(
+  map: MapState | undefined,
+  targetId: string,
+  traveller: Traveller
+): HexCoord | null {
+  const journey = getJourney(map, targetId, traveller);
+  if (journey) return journey.path[Math.round(journey.share * (journey.path.length - 1))];
+  return map?.positions[targetId] ?? null;
+}

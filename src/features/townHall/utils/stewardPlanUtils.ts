@@ -4,6 +4,7 @@ import { nextAge } from "@/core/types/game";
 import type { GameState, ResourceAmounts, Resources, Settlement } from "@/core/types/game";
 import { countPeople } from "@/core/utils/population";
 import { getResourceEntries } from "@/core/utils/resources";
+import { isSettlementAdvanceAllowed } from "@/features/age/utils/settlementAgeUtils";
 import type { BuildingConditions, SettlementAgeRequirementConditions } from "@/features/age/types";
 import {
   canAfford,
@@ -27,6 +28,7 @@ import {
   getMaxConcurrentSlots,
   getSettlementConstructions,
 } from "@/features/construction/utils/constructionUtils";
+import { getHomeLegate } from "@/features/military/utils/legateBonusUtils";
 import { getDisplayedRate } from "@/features/resources/utils/resourceRateUtils";
 import { formatResourceAmounts } from "@/shared/utils/format";
 import { applyCostDiscount, getBuildDiscounts } from "./buildModifierUtils";
@@ -53,6 +55,8 @@ interface Option {
   plan: { type: "build"; buildingKey: string } | Extract<StewardPlan, { type: "upgrade" }>;
   cost: ResourceAmounts;
   rank: number[];
+  // Vojenská budova, kterou postup nevyžaduje; přijde na řadu poslední
+  isOptional: boolean;
 }
 
 // Jídlo ubývá a zásoba dlouho nevydrží
@@ -118,6 +122,36 @@ function getMissing(funds: Resources, cost: ResourceAmounts): ResourceAmounts {
   );
 }
 
+// Vojenské budovy správce staví a vylepšuje jen v sídle, kde působí legát
+function isMilitaryAllowed(settlement: Settlement): boolean {
+  return getHomeLegate(settlement) !== null;
+}
+
+/**
+ * Upozornění, že správci k povýšení sídla chybějí už jen vojenské budovy, které bez legáta nestaví.
+ * @param {GameState} state - Aktuální stav hry.
+ * @param {Settlement} settlement - Podsídlo se správcem.
+ * @returns {string | null} - Text pro hráče, nebo null, když není co řešit.
+ */
+export function getMilitaryNote(state: GameState, settlement: Settlement): string | null {
+  if (!settlement.steward || isMilitaryAllowed(settlement)) return null;
+  if (!isSettlementAdvanceAllowed(settlement, state.age, state.settlements)) return null;
+  const constructions = getSettlementConstructions(state.constructions, settlement.id);
+  const missing = Object.entries(getRequiredBuildings(settlement)).filter(
+    ([key, { count, minLevel = 1 }]) =>
+      countMatchingBuildings(settlement.buildings, key, minLevel) +
+        constructions.filter((c) => c.buildingKey === key && c.type !== "repair").length <
+      count
+  );
+  const isMilitary = (key: string) => getBuildingConfig(key)?.category === "military";
+  if (missing.length === 0 || !missing.every(([key]) => isMilitary(key))) return null;
+  const names = missing.map(
+    ([key, { minLevel = 1 }]) =>
+      `${getBuildingName(key)}${minLevel > 1 ? ` úrovně ${minLevel}` : ""}`
+  );
+  return `K povýšení chybí už jen vojenské stavby: ${names.join(", ")}. Bez legáta je správce nestaví, postav je sám, nebo sem pošli legáta.`;
+}
+
 function describeMissing({ plan }: Option, missing: ResourceAmounts, autoDraw: boolean): string {
   const name = getBuildingName(plan.buildingKey);
   const source = autoDraw ? "Povolený podíl zásob" : "Příděl";
@@ -126,7 +160,7 @@ function describeMissing({ plan }: Option, missing: ResourceAmounts, autoDraw: b
 
 /**
  * Rozhodne o dalším kroku správce podsídla. Stavba nové budovy má přednost před vylepšením;
- * bez volných pracovníků jdou napřed obydlí, při nedostatku jídla budovy, které ho vyrábějí.
+ * vojenské budovy jen s legátem v sídle; bez volných pracovníků jdou napřed obydlí, při nedostatku jídla budovy, které ho vyrábějí.
  * @param {GameState} state - Aktuální stav hry.
  * @param {Settlement} settlement - Podsídlo se správcem.
  * @returns {StewardPlan} - Stavba, na kterou má správce suroviny, nebo důvod čekání.
@@ -169,7 +203,8 @@ export function getStewardPlan(state: GameState, settlement: Settlement): Stewar
       if (!config || !isBuildingUnlocked(config, settlement.buildings)) return;
       const count = countBuildingsWithPending(key, settlement, state.constructions);
       const isRequired = count < (required[key]?.count ?? 0);
-      if (config.category === "military" && !isRequired) return;
+      const isMilitary = config.category === "military";
+      if (isMilitary && !isMilitaryAllowed(settlement)) return;
       const isHousing = addsPeople(config, 1);
       if (isHousing && foodShort) {
         foodBlocked = true;
@@ -193,6 +228,7 @@ export function getStewardPlan(state: GameState, settlement: Settlement): Stewar
           count,
           index,
         ],
+        isOptional: isMilitary && !isRequired,
       });
     });
   }
@@ -203,6 +239,8 @@ export function getStewardPlan(state: GameState, settlement: Settlement): Stewar
     for (const building of settlement.buildings) {
       const config = getBuildingConfig(building.buildingKey);
       if (!config || building.paused || building.damaged) continue;
+      const isMilitary = config.category === "military";
+      if (isMilitary && !isMilitaryAllowed(settlement)) continue;
       const status = getUpgradeStatus({
         building,
         config,
@@ -250,6 +288,7 @@ export function getStewardPlan(state: GameState, settlement: Settlement): Stewar
           building.level,
           sumCost(status.cost),
         ],
+        isOptional: isMilitary && !isRequired,
       });
     }
   }
@@ -262,7 +301,9 @@ export function getStewardPlan(state: GameState, settlement: Settlement): Stewar
     }
     return 0;
   };
-  const options = [...builds.sort(compare), ...upgrades.sort(compare)];
+  const options = [...builds.sort(compare), ...upgrades.sort(compare)].sort(
+    (a, b) => Number(a.isOptional) - Number(b.isOptional)
+  );
   const affordable = options.find(({ cost }) => canAfford(funds, cost));
   if (affordable) {
     const { plan } = affordable;

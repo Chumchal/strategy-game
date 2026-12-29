@@ -6,6 +6,7 @@ import {
 } from "@/features/townHall/utils/townHallUtils";
 import { hexToPoint } from "../../utils/hexUtils";
 import { getPointOnPath } from "../../utils/travelUtils";
+import { TravellerRoute } from "./TravellerRoute";
 import type { MapLayerProps } from "./types";
 
 const INK = "#3a2a17";
@@ -27,22 +28,7 @@ export function ArchitectLayer({ state, map, markerScale }: MapLayerProps) {
 
   return (
     <>
-      {journey && (
-        <polyline
-          points={journey.path
-            .map(hexToPoint)
-            .map((p) => `${p.x},${p.y}`)
-            .join(" ")}
-          fill="none"
-          stroke={COLOR}
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray="14 10"
-          className="animate-map-march"
-          pointerEvents="none"
-        />
-      )}
+      {journey && <TravellerRoute journey={journey} color={COLOR} />}
       <g
         className="transition-transform duration-1000 ease-linear motion-reduce:transition-none"
         style={{ transform: `translate(${x}px, ${y}px) scale(${markerScale})` }}

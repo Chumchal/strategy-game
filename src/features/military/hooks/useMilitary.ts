@@ -17,6 +17,11 @@ export function useMilitary(pauseThreats = false) {
   const newThreats = !pauseThreats && frequency > 0;
 
   useGameTick((_, gameSpeed) => {
-    updateMilitary(gameSpeed, Math.random, { newThreats, frequency, strength });
+    updateMilitary(gameSpeed, Math.random, {
+      newThreats,
+      frequency,
+      strength,
+      legateRaids: !pauseThreats,
+    });
   });
 }

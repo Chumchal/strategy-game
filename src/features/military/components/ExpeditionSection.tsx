@@ -17,7 +17,9 @@ import {
   hasUnits,
 } from "../utils/expeditionUtils";
 import { formatCountdown } from "../utils/formatUtils";
+import { getHomeLegate } from "../utils/legateBonusUtils";
 import { getRoadReduction } from "../utils/roadUtils";
+import { LegateLeadToggle } from "./LegateLeadToggle";
 import { RoadNote } from "./RoadNote";
 
 // Odměna výpravy jako text včetně losované části a zajatců
@@ -69,12 +71,14 @@ function ExpeditionPlanner({ settlement, id, onDone }: PlannerProps) {
   const available = getAvailableForExpedition(settlement);
   const [requested, setRequested] = useState<Partial<Army>>({});
   const units = clampDetachment(requested, available);
-  const strength = getUnitsStrength(settlement, units);
+  const [led, setLed] = useState(false);
+  const legate = led ? getHomeLegate(settlement) : null;
+  const strength = getUnitsStrength(settlement, units, legate);
   const difficulty = EXPEDITIONS[id].difficulty;
   const offered = UNIT_KEYS.filter((unit) => available[unit] > 0);
 
   function send() {
-    startExpedition(settlement.id, id, units);
+    startExpedition(settlement.id, id, units, legate !== null);
     onDone();
   }
 
@@ -114,6 +118,7 @@ function ExpeditionPlanner({ settlement, id, onDone }: PlannerProps) {
           Obtížnost kolísá o ±20 %, se slabším oddílem hrozí neúspěch a větší ztráty.
         </p>
       )}
+      <LegateLeadToggle settlement={settlement} checked={led} onChange={setLed} />
       <div className="flex gap-2">
         <button
           onClick={send}

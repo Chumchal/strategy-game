@@ -19,6 +19,7 @@ import {
   getStationedGarrisons,
   mapArmy,
 } from "./armyUtils";
+import { getLegateDefenseBonus } from "./legateBonusUtils";
 
 // Náhodné číslo 0–1; předává se zvenku, aby přechody stavu zůstaly čisté
 export type Rng = () => number;
@@ -216,7 +217,8 @@ export function resolveBattle(
   const defense = getDefenseStrength(settlement, settlements, threat.kind);
   const ratio = defense / threat.strength;
   const won = ratio >= 1;
-  const lossRate = getLossRate(won, ratio, rng) * (1 - effects.lossReduction);
+  const lossReduction = effects.lossReduction + getLegateDefenseBonus(settlement).lossReduction;
+  const lossRate = getLossRate(won, ratio, rng) * (1 - lossReduction);
   const applyRate = (units: Army) => mapArmy((unit) => Math.round(units[unit] * lossRate));
   // Bojují jen jednotky doma a posádky; oddíl na výpravě útok nezasáhne
   const losses = applyRate(getHomeArmy(settlement, effects));

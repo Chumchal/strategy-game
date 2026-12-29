@@ -18,8 +18,9 @@ import type {
   StewardTraitId,
 } from "@/core/types/game";
 import { addResources, getResourceEntries } from "@/core/utils/resources";
-import { hashNumber, hashText } from "@/features/map/utils/terrainUtils";
-import { getTravelRoute } from "@/features/map/utils/travelUtils";
+import { hashText, shuffleBySeed } from "@/features/map/utils/terrainUtils";
+import { getJourney, getTravellerPosition, getTravelRoute } from "@/features/map/utils/travelUtils";
+import type { Journey } from "@/features/map/utils/travelUtils";
 import { formatResourceAmounts } from "@/shared/utils/format";
 import { hasTownHall } from "./cityBonusUtils";
 
@@ -130,14 +131,6 @@ export function getStewardSatisfactionBonus(
   return getWorkingStewards(settlements).some((s) => s.id === settlement.id) ? bonus : 0;
 }
 
-// Pseudonáhodné pořadí, které je pro stejný seed a kolo najímání vždy stejné
-function shuffle<T>(items: T[], seed: number, round: number): T[] {
-  return items
-    .map((item, i) => ({ item, order: hashNumber(seed, round, i) }))
-    .sort((a, b) => a.order - b.order)
-    .map(({ item }) => item);
-}
-
 export interface StewardCandidate {
   name: string;
   trait: StewardTraitId;
@@ -154,12 +147,12 @@ export function getStewardCandidates(state: GameState, settlementId: string): St
   const seed = hashText(settlementId);
   const round = state.stewardsHired ?? 0;
   const used = new Set(state.settlements.map((s) => s.steward?.name));
-  const names = shuffle(
+  const names = shuffleBySeed(
     STEWARD_NAMES.filter((name) => !used.has(name)),
     seed + 1,
     round
   );
-  return shuffle(Object.keys(STEWARD_TRAITS) as StewardTraitId[], seed + 2, round)
+  return shuffleBySeed(Object.keys(STEWARD_TRAITS) as StewardTraitId[], seed + 2, round)
     .slice(0, STEWARD.candidates)
     .map((trait, i) => ({ trait, name: names[i] }));
 }
@@ -211,8 +204,12 @@ export interface ArchitectCandidate {
 export function getArchitectCandidates(state: GameState): ArchitectCandidate[] {
   const seed = hashText(state.createdAt);
   const round = state.architectsHired ?? 0;
-  const names = shuffle(ARCHITECT_NAMES, seed + 1, round);
-  return shuffle(Object.keys(ARCHITECT_SPECIALTIES) as ArchitectSpecialtyId[], seed + 2, round)
+  const names = shuffleBySeed(ARCHITECT_NAMES, seed + 1, round);
+  return shuffleBySeed(
+    Object.keys(ARCHITECT_SPECIALTIES) as ArchitectSpecialtyId[],
+    seed + 2,
+    round
+  )
     .slice(0, ARCHITECT.candidates)
     .map((specialty, i) => ({ specialty, name: names[i] }));
 }
@@ -251,22 +248,13 @@ export function getArchitectHireBlocker(state: GameState): string | null {
 }
 
 // Trasa architekta na cestě a její uražený podíl (0–1); null, když necestuje
-export function getArchitectJourney(state: GameState): { path: HexCoord[]; share: number } | null {
-  const { architect, map } = state;
-  const target = architect && map?.positions[architect.settlementId];
-  if (!map || !target || architect.secondsLeft <= 0 || !architect.travelFrom) return null;
-  const total = Math.max(1, architect.travelTotal ?? architect.secondsLeft);
-  return {
-    path: getTravelRoute(map, architect.travelFrom, target).path,
-    share: 1 - architect.secondsLeft / total,
-  };
+export function getArchitectJourney({ architect, map }: GameState): Journey | null {
+  return architect ? getJourney(map, architect.settlementId, architect) : null;
 }
 
 // Pole, na kterém architekt právě je; na cestě nejbližší pole trasy
-export function getArchitectPosition(state: GameState): HexCoord | null {
-  const journey = getArchitectJourney(state);
-  if (journey) return journey.path[Math.round(journey.share * (journey.path.length - 1))];
-  return state.map?.positions[state.architect?.settlementId ?? ""] ?? null;
+export function getArchitectPosition({ architect, map }: GameState): HexCoord | null {
+  return architect ? getTravellerPosition(map, architect.settlementId, architect) : null;
 }
 
 // Herní sekundy cesty architekta do jiného sídla z místa, kde právě je; cesty na mapě ji zkracují

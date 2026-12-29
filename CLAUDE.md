@@ -74,10 +74,12 @@ features/
   military/       – vojsko: utils/armyUtils.ts (kapacita, síla obrany, hlídky, žold), utils/threatUtils.ts
                     (útoky, bitvy, bezpečnost, bezpečnost cest, oprava), utils/expeditionUtils.ts (výpravy),
                     utils/banditCampUtils.ts (tábory banditů, akce oddílů, obtěžování),
-                    utils/garrisonUtils.ts, utils/triumphUtils.ts, utils/militaryMessages.ts (zprávy),
+                    utils/garrisonUtils.ts, utils/legateUtils.ts a legateBonusUtils.ts (legát),
+                    utils/triumphUtils.ts, utils/militaryMessages.ts (zprávy),
                     utils/tradeBonusUtils.ts, hooks/useMilitary.ts, MilitaryPanel (+ PatrolSection, MobilizationSection,
                     BanditCampsSection, ExpeditionSection, GarrisonSection, TriumphSection), UnitSliders,
-                    ThreatBanner, RepairButton
+                    ThreatBanner, RepairButton, okno Kůrie:
+                    CuriaDialog (+ LegateCard), LegateSummary, LegateLeadToggle
   minigames/      – minihry: config/minigamesConfig.ts (odměny, sázky, cooldowny, věk), registry.ts,
                     games/<id>/ (engine.ts + deska), hooks/useMinigames.ts (jediný most na useGame)
   grids/          – GridPanel, GridCell, components/dialog/ (dialog buňky), utils/gridCellUtils.ts,
@@ -89,7 +91,7 @@ features/
   satisfaction/   – spokojenost obyvatel: utils/satisfactionUtils.ts (potřeby a cíl), utils/satisfactionEffects.ts
                     (vliv na produkci), hooks/useSatisfaction.ts, SatisfactionPanel
   saves/          – 3 ukládací sloty
-  settlements/    – SettlementDetail (hlavní plocha hry), zakládání a přejmenování sídel
+  settlements/    – SettlementDetail (hlavní plocha hry), zakládání a přejmenování sídel, SettlementLink, SettlementSelect
   tech-tree/      – strom budov
   vici/           – malé osady sídel na mapě: utils/ (vicusUtils, vicusBonusUtils), hooks/useVicusConstruction.ts,
                     components/ (části panelu mapy)
@@ -102,7 +104,8 @@ features/
 shared/
   constants/    – labels.ts (RESOURCE_LABELS, CATEGORY_LABELS), layout.ts (rozměry postranního panelu)
   utils/        – format.ts (výpis surovin, obyvatel a čísel)
-  ui/           – Modal, Tabs, AccordionSection, NavButton, ResourceBadges, Button, Slider, resourceIcons/…
+  ui/           – Modal, Tabs, AccordionSection, NavButton, ResourceBadges, Button, Slider, CandidateCard (nabídka kandidáta
+                    k najmutí), OptionToggle, HelpNote, buttonClasses.ts, resourceIcons/…
   layout/       – GameHeader.tsx, PlayerSidebar.tsx, SidebarNav.tsx, SidebarFlyout.tsx
   menu/         – MainMenu.tsx, SettingsPanel.tsx, ConfirmModal.tsx
 
@@ -115,6 +118,7 @@ config/
   cityFocus.ts  – zaměření města, cena a prodleva změny
   steward.ts    – počet správců podle radnice, cena, plat, přidělitelné suroviny, povahy, stupně zkušenosti
   architect.ts  – cena, slevy a přestavba architekta, nejvyšší součet slev
+  legate.ts     – cena, hodnosti, odbornosti a porážka legáta, činnosti podle úrovně Kůrie
   exploration.ts – cena a doba průzkumu, nálezy podle terénu, násobiče podle vzdálenosti
   map.ts        – terén, velikost území, sousedé, cestování, úrovně cest, vliv polohy na barbary
   military.ts   – jednotky, hrozby, povstání, pravidla bitvy, bezpečnost, dezerce, výpravy, tábory banditů,
@@ -146,7 +150,7 @@ Hooky spouští `useGameLoops` (`src/core/hooks/useGameLoops.ts`), který volaj�
 | `useDebtDrain` | 1 s | úbytek vlivu podle dluhu |
 | `useQuestProgress` | 1 s | odemykání úkolů |
 | `useSatisfaction` | 1 s | spokojenost, odchod a návrat obyvatel |
-| `useMilitary` | 1 s | nábor, dezerce, bezpečnost, útoky a povstání, výpravy, posádky |
+| `useMilitary` | 1 s | nábor, dezerce, bezpečnost, útoky a povstání, výpravy, posádky, legát |
 | `useRoadConstruction` | 1 s | dokončování cest na mapě |
 | `useVicusConstruction` | 1 s | dokončování vici |
 | `useExploration` | 1 s | návrat zvědů z průzkumu mapy |
@@ -267,6 +271,12 @@ Kategorie budov `military` (od věku Vesnice). Původní návrh je v `docs/milit
 - **Povstání otroků** (Říše): `military.revoltPressure` roste, dokud je otroků aspoň `REVOLT.minSlaves` a jejich spokojenost pod hranicí; po `firstDelay` se povstání ohlásí. Hradby nepomáhají, pretoriáni mají dvojnásobnou sílu. Po povstání je `revoltPressure` záporné (doba klidu)
 - **Posádky**: `military.garrisons` – jednotky sídla v jiných sídlech, do každého nejvýš jedna; počet podle věku sídla (`GARRISON.maxByAge`), doba přesunu podle trasy na mapě (`getGarrisonTravelTime`). Staré pole `garrison` převádí normalizace. Posily jsou samostatná položka s `reinforces` (id posádky), po příchodu se k ní připojí (`mergeArrivedReinforcements`) a do limitu se nepočítají; odvolání posádky obrátí i její posily Zůstávají v `army` domovského sídla, které platí žold a nese ztráty; po příchodu brání hostitele
 - **Sláva a triumf**: `militaryStats.gloria` přibývá za vítězství a výpravy. Triumf (`TRIUMPH`) vyžaduje Triumfální oblouk, stojí slávu a suroviny, dává vliv a na čas bonus spokojenosti (`getTriumphSatisfactionBonus`, předává se do `getTargetSatisfaction`)
+- **Legát** (`settlement.military.legate`, přechody `core/state/legate.ts`): jediný v říši, jmenuje ho Kůrie. Je uložený v sídle, aby výpočty nepotřebovaly další parametr; přesun ho převede do cílového sídla. Hledej ho přes `findLegate`
+  - Bonus má buď sídlo (`getHomeLegate`), nebo oddíl, který vede (`getLeadingLegate`), nikdy obojí. Nepůsobí na cestě, zraněný, ani když chybí funkční Kůrie nebo plat (`ready`, nastavuje smyčka)
+  - Úroveň nejvyšší funkční Kůrie odemyká činnosti (`LEGATE.activityLevels`): hlídky, mobilizaci, vlastní tažení na tábory. Zda činnost řídí, rozhoduje `isManagedByLegate`; příslušné ruční ovládání je pak zamčené
+  - Rozhoduje jen podle toho, co ví hráč (odhad síly tábora). Na stránce miniher sám nevyráží
+  - Výsledek boje mu zapisuje `applyLegateBattle`: body za vítězství, po porážce zranění, při drtivé i smrt
+  - `legateBonusUtils` smí importovat jen konfiguraci, jinak vznikne cyklus s produkcí
 - **Úroveň útoků**: nastavení `attackLevel` (vypnuté / omezené / normální / zvýšené, `ATTACK_LEVELS`) předává `useMilitary` do `updateMilitary` jako `frequency` (tempo odpočtů banditů a barbarů, vzniku a růstu táborů) a `strength` (síla útoků banditů a barbarů). Volba `newThreats` zastaví odpočty a vznik nových útoků (ohlášené doběhnou); vypíná ji úroveň „vypnuté“ a stránka miniher (`useGameLoops(true)`). Staré nastavení `attacksDisabled` se čte jako „vypnuté“
 - Náhoda se do přechodu `updateMilitary` předává parametrem `rng`
 
@@ -277,7 +287,7 @@ Kategorie budov `military` (od věku Vesnice). Původní návrh je v `docs/milit
 - Zda na poli může stát sídlo, rozhoduje vždy `getPlacementBlocker`. Přesun sídla je zdarma, zapíná se v nastavení a ruší cesty, které v sídle končí, i jeho vici
 - **Cesty mezi sídly** (`ROAD_LEVELS`, 3 úrovně): cenu, trasu i úsporu počítá `getRoadOffer`, překážky `getRoadBlocker`. Staví se v reálném čase mimo frontu sídel, zároveň nejvýš `MAX_ROAD_CONSTRUCTIONS`. Platí se jen úseky bez cesty dané úrovně
 - Dobu cesty počítej přes `getTravelRoute` / `getSettlementRoute`; u posádek přes `getGarrisonTravelTime`, který přidá bonus cest v sídlech
-- Vrstvy pro tábory a oddíly: `CampLayer`, `MissionLayer`; útok z tábora kreslí `ThreatLayer` po trase `getTravelRoute`, bod na trase dává `getPointOnPath` (`travelUtils.ts`). Architekta kreslí `ArchitectLayer` podle `getArchitectJourney`
+- Vrstvy pro tábory a oddíly: `CampLayer`, `MissionLayer`; útok z tábora kreslí `ThreatLayer` po trase `getTravelRoute`, bod na trase dává `getPointOnPath` (`travelUtils.ts`). Architekta kreslí `ArchitectLayer` podle `getArchitectJourney`, legáta `LegateLayer` podle `getLegateJourney`; cesty obou počítá společné `getJourney`
 - Nová vrstva mapy = komponenta s `MapLayerProps` a položka v `MAP_LAYERS` (`components/layers/index.ts`); velikost značek násob `markerScale`
 - `features/military` smí z mapy importovat jen `map/utils`; komponenty mapy smí používat `military`
 
@@ -301,7 +311,7 @@ Od věku Město. Obsah je v `config/cityEvents.ts` jako čistá data, přechody 
 
 - **Zaměření** (`settlement.focus`): mění produkci sídla, dokud má funkční radnici. První volba je zdarma
 - **Správce** (`settlement.steward`): jeden na podsídlo, počet podle nejvyšší funkční radnice (`getStewardLimit`), plat je součástí `getTotalOperatingCosts`. Staví z `steward.budget`; přidělené suroviny nejsou v `resources`, takže se nepočítají do podmínek povýšení
-- O dalším kroku rozhoduje `getStewardPlan`: nejdřív nové budovy (volba `build`), potom vylepšení (`upgrade`), přednost má to, co vyžaduje další věk sídla. Vojenské budovy staví, jen když jsou k postupu potřeba. Místo vybírá `pickBuildingSpot` pseudonáhodně
+- O dalším kroku rozhoduje `getStewardPlan`: nejdřív nové budovy (volba `build`), potom vylepšení (`upgrade`), přednost má to, co vyžaduje další věk sídla. Vojenské budovy staví a vylepšuje jen v sídle, kde působí legát, nepovinné až naposled; když k postupu chybí už jen ony, upozorní na to `getMilitaryNote`. Místo vybírá `pickBuildingSpot` pseudonáhodně
 - **Povaha a zkušenost**: `steward.trait` (`STEWARD_TRAITS`) mění plat, slevy nebo spokojenost, `steward.experience` (počet zadaných staveb) určuje stupeň (`STEWARD_RANKS`). Kandidáty počítá `getStewardCandidates` ze sídla a `stewardsHired`, neukládají se
 - **Architekt** (`gameState.architect`, přechody `core/state/architect.ts`): jediný v říši, od funkční radnice úrovně `ARCHITECT.townHallLevel`. Zda v sídle pracuje, rozhoduje `isArchitectWorkingIn`. Cestuje z `travelFrom`; vyslaný znovu během cesty pokračuje z místa, kde právě je (`getArchitectPosition`). Najímá se ze tří kandidátů (`getArchitectCandidates`); slevy, plat, cestu a přestavbu ber vždy přes `getArchitectStats`, protože je mění odbornost (`ARCHITECT_SPECIALTIES`). Správce tam staví podle vzoru (`getArchitectTemplate`: uložený plán z `cityPlans`, jinak sídlo s nejvyšší radnicí); jinde náhodně. Budova jde na buňku, kde ve vzoru stojí stejná, jinak na místo s nejlepším sousedstvím; buňky určené jiným budovám se obsazují až naposled
 - **Přestavba** (`architect.rebuild`): `getRebuildStep` vrací jeden přesun a každý musí přidat správně stojící budovu, jinak by přestavba neskončila

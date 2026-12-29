@@ -4,9 +4,9 @@ import { STEWARD } from "@/config/steward";
 import type { GameState, Settlement } from "@/core/types/game";
 import { formatResourceAmounts } from "@/shared/utils/format";
 import { getHireBlocker, getStewardedSettlements } from "../utils/townHallUtils";
-import { PRIMARY_BUTTON } from "./buttonClasses";
-import { HelpNote } from "./HelpNote";
-import { SettlementLink } from "./SettlementLink";
+import { PRIMARY_BUTTON } from "@/shared/ui/buttonClasses";
+import { HelpNote } from "@/shared/ui/HelpNote";
+import { SettlementLink } from "@/features/settlements/components/SettlementLink";
 import { StewardCandidates } from "./StewardCandidates";
 import { StewardCard } from "./StewardCard";
 
@@ -42,7 +42,8 @@ export function StewardsSection({
         {STEWARD.autoDrawLevel} může čerpat i sám z pokladny. Najmutí stojí{" "}
         {formatResourceAmounts(STEWARD.hireCost)}, plat za minutu bývá{" "}
         {formatResourceAmounts(STEWARD.salary)}. S každou stavbou získává zkušenost a staví levněji.
-        Přidělené suroviny se nepočítají do podmínek povýšení.
+        Přidělené suroviny se nepočítají do podmínek povýšení. Vojenské budovy staví jen v sídle,
+        kde působí legát z Kůrie.
       </HelpNote>
       {getStewardedSettlements(settlements).map((s) =>
         s.steward ? (

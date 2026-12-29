@@ -7,6 +7,7 @@ import * as buildings from "@/core/state/buildings";
 import * as cityEvents from "@/core/state/cityEvents";
 import * as exploration from "@/core/state/exploration";
 import { applyResourceDelta, createNewGame } from "@/core/state/gameState";
+import * as legate from "@/core/state/legate";
 import * as map from "@/core/state/map";
 import * as messages from "@/core/state/messages";
 import * as military from "@/core/state/military";
@@ -75,6 +76,11 @@ function createActions(update: (transition: (state: GameState) => GameState) => 
     recallGarrison: action(militaryActions.recallGarrison),
     reinforceGarrison: action(militaryActions.reinforceGarrison),
     celebrateTriumph: action(militaryActions.celebrateTriumph),
+
+    hireLegate: action(legate.hireLegate),
+    dismissLegate: action(legate.dismissLegate),
+    assignLegate: action(legate.assignLegate),
+    setLegateOrders: action(legate.setLegateOrders),
 
     moveSettlement: action(map.moveSettlement),
     buildRoad: action(map.buildRoad),

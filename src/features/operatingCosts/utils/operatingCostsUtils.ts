@@ -2,6 +2,7 @@ import { getBuildingConfig } from "@/features/buildings/utils/buildingUtils";
 import type { Architect, ResourceAmounts, Settlement } from "@/core/types/game";
 import { getResourceEntries } from "@/core/utils/resources";
 import { getArmyUpkeep } from "@/features/military/utils/armyUtils";
+import { getLegateSalary } from "@/features/military/utils/legateUtils";
 import { getStaffSalaries } from "@/features/townHall/utils/townHallUtils";
 
 /**
@@ -25,7 +26,7 @@ export function getOperatingCostForBuilding(buildingKey: string, level: number):
   return result ?? {};
 }
 
-// Sečte provozní náklady nepozastavených budov, žold vojska a platy správců i architekta (za minutu)
+// Sečte provozní náklady nepozastavených budov, žold vojska a platy správců, architekta i legáta (za minutu)
 export function getTotalOperatingCosts(
   settlements: Settlement[],
   architect?: Architect
@@ -43,5 +44,6 @@ export function getTotalOperatingCosts(
     add(getArmyUpkeep(settlement));
   }
   add(getStaffSalaries(settlements, architect));
+  add(getLegateSalary(settlements));
   return totals;
 }

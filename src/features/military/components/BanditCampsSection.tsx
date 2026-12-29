@@ -30,8 +30,10 @@ import {
   getUnitsStrength,
 } from "../utils/expeditionUtils";
 import { formatCountdown } from "../utils/formatUtils";
+import { getHomeLegate, getLeadingLegate } from "../utils/legateBonusUtils";
 import { getHarassmentLevel } from "../utils/threatUtils";
 import { getRoadReduction } from "../utils/roadUtils";
+import { LegateLeadToggle } from "./LegateLeadToggle";
 import { RoadNote } from "./RoadNote";
 import { UnitSliders } from "./UnitSliders";
 
@@ -87,7 +89,9 @@ export function CampMissionPlanner({ settlement, map, kind, camp, onDone }: Plan
   const [requested, setRequested] = useState<Partial<Army>>({});
   const units = clampDetachment(requested, available);
   const blocker = getMissionBlocker(settlement, kind, units);
-  const strength = getUnitsStrength(settlement, units);
+  const [led, setLed] = useState(false);
+  const legate = led && kind === "raid" ? getHomeLegate(settlement) : null;
+  const strength = getUnitsStrength(settlement, units, legate);
   const duration = getMissionDuration(settlement, map, kind, units, camp?.position);
 
   return (
@@ -119,13 +123,16 @@ export function CampMissionPlanner({ settlement, map, kind, camp, onDone }: Plan
           Skutečná síla tábora kolísá o ±20 %. Se slabším oddílem hrozí neúspěch a velké ztráty.
         </p>
       )}
+      {kind === "raid" && (
+        <LegateLeadToggle settlement={settlement} checked={led} onChange={setLed} />
+      )}
       {blocker && countArmy(units) > 0 && (
         <p className="text-[11px] text-amber-400/80">{blocker}</p>
       )}
       <div className="flex gap-2">
         <button
           onClick={() => {
-            startCampMission(settlement.id, kind, units, camp?.id);
+            startCampMission(settlement.id, kind, units, camp?.id, legate !== null);
             onDone();
           }}
           disabled={blocker !== null}
@@ -171,8 +178,11 @@ export function ActiveMission({
         </span>
       </div>
       <span className="text-roman-stone/60 text-[11px]">
-        Síla oddílu {Math.floor(getUnitsStrength(settlement, mission.units))} ·{" "}
-        {countArmy(mission.units)} jednotek
+        Síla oddílu{" "}
+        {Math.floor(
+          getUnitsStrength(settlement, mission.units, getLeadingLegate(settlement, "mission"))
+        )}{" "}
+        · {countArmy(mission.units)} jednotek
       </span>
       <div className="bg-roman-stone-dark/30 h-1 overflow-hidden rounded">
         <div

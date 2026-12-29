@@ -360,12 +360,13 @@ export default {
     name: "Kůrie",
     allowedGrids: ["city"],
     requires: ["radnice", "vila"],
-    description: "Senátní budova přinášející vliv a zlato z politické moci.",
+    description:
+      "Senátní budova přinášející vliv a zlato z politické moci. Senát tu jmenuje legáta, vojenského velitele říše.",
     maxPerSettlementByAge: { Provincie: 1, Říše: 1 },
     affects: ["vliv", "zlato"],
     workers: { otroci: 5, plebejci: 5, patricijove: 2 },
     minAge: "Provincie",
-    maxLevelByAge: { Provincie: 1, Říše: 3 },
+    maxLevelByAge: { Provincie: 2, Říše: 3 },
     levels: [
       {
         level: 1,

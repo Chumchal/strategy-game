@@ -1,3 +1,4 @@
+import { LEGATE } from "@/config/legate";
 import { CAMP_MISSIONS, CAMPS } from "@/config/military";
 import type { Army, CampMission, GameState, Settlement } from "@/core/types/game";
 import { addResources } from "@/core/utils/resources";
@@ -27,7 +28,9 @@ import {
   getReconMessage,
   getSurveyMessage,
 } from "@/features/military/utils/militaryMessages";
+import { getLeadingLegate } from "@/features/military/utils/legateBonusUtils";
 import { applyLosses } from "@/features/military/utils/threatUtils";
+import { applyLegateBattle } from "./legate";
 import { replaceCamp } from "./militaryContext";
 import type { TickContext } from "./militaryContext";
 import { appendMessage } from "./stateHelpers";
@@ -146,7 +149,11 @@ function resolveMission(
   } else {
     replaceCamp(ctx, camp.id, weakenCamp(camp, result.strength));
   }
-  return withLosses(result.losses);
+  const returning = withLosses(result.losses);
+  if (!getLeadingLegate(settlement, "mission")) return returning;
+  const points = camp.leader ? LEGATE.points.major : LEGATE.points.normal;
+  const ratio = result.strength / result.campStrength;
+  return applyLegateBattle(returning, { won: result.success, ratio, points }, ctx);
 }
 
 /**

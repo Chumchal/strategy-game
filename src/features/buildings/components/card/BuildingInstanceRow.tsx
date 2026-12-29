@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { CirclePause, CirclePlay, ScrollText } from "lucide-react";
+import { CirclePause, CirclePlay, ScrollText, Swords } from "lucide-react";
 import { useGame } from "@/core/contexts/GameContext";
 import type { Construction, SettlementBuilding } from "@/core/types/game";
 import { UpgradeBlockedReasons } from "@/features/buildings/components/UpgradeBlockedReasons";
 import { getUpgradeTitle } from "@/features/buildings/utils/buildingLabels";
 import type { UpgradeStatus } from "@/features/buildings/utils/buildingUtils";
-import { RepairButton } from "@/features/military";
+import { CuriaDialog, RepairButton } from "@/features/military";
 import { TownHallDialog } from "@/features/townHall";
 import { ConstructionProgress } from "@/features/construction/components/ConstructionProgress";
 import { BuildingDemolishIconBtn } from "./BuildingDemolishIconBtn";
@@ -36,6 +36,7 @@ export function BuildingInstanceRow({
 }: BuildingInstanceRowProps) {
   const { selectedSettlement } = useGame();
   const [isTownHallOpen, setIsTownHallOpen] = useState(false);
+  const [isCuriaOpen, setIsCuriaOpen] = useState(false);
   const { nextLevel, isMaxAbsolute, isMaxForAge, requiresMet, settlementRequiresMet } = status;
   const isUpgradeOffered = !isMaxAbsolute && !isMaxForAge && !upgradeConstruction;
 
@@ -96,6 +97,18 @@ export function BuildingInstanceRow({
           <ScrollText size={14} />
           Zaměření a správci
         </button>
+      )}
+      {building.buildingKey === "kurie" && (
+        <button
+          onClick={() => setIsCuriaOpen(true)}
+          className="text-roman-gold/70 hover:text-roman-gold flex items-center gap-1.5 text-xs transition-colors"
+        >
+          <Swords size={14} />
+          Legát
+        </button>
+      )}
+      {isCuriaOpen && selectedSettlement && (
+        <CuriaDialog settlementId={selectedSettlement.id} onClose={() => setIsCuriaOpen(false)} />
       )}
       {isTownHallOpen && selectedSettlement && (
         <TownHallDialog

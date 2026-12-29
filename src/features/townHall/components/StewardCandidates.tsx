@@ -4,7 +4,7 @@ import { STEWARD, STEWARD_TRAITS } from "@/config/steward";
 import { useGame } from "@/core/contexts/GameContext";
 import type { GameState, Settlement } from "@/core/types/game";
 import { getHireBlocker, getStewardCandidates } from "../utils/townHallUtils";
-import { CandidateCard } from "./CandidateCard";
+import { CandidateCard } from "@/shared/ui/CandidateCard";
 
 interface StewardCandidatesProps {
   settlement: Settlement;

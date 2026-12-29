@@ -4,6 +4,7 @@ import type {
   Army,
   BanditCamp,
   ExpeditionId,
+  Legate,
   MessageConfig,
   Settlement,
   Threat,
@@ -12,6 +13,8 @@ import { formatResourceAmounts } from "@/shared/utils/format";
 import { getCampName } from "./banditCampUtils";
 import type { RaidResult } from "./banditCampUtils";
 import type { ExpeditionResult } from "./expeditionUtils";
+import { formatCountdown } from "./formatUtils";
+import { getLegateRank } from "./legateBonusUtils";
 import { hasLosses } from "./threatUtils";
 import type { BattleResult } from "./threatUtils";
 
@@ -212,5 +215,37 @@ export function getMissingCampMessage(settlement: Settlement): MessageConfig {
     title: `Oddíl ze sídla ${settlement.name} tábor nenašel`,
     text: "Tábor, ke kterému oddíl mířil, už nebyl na místě. Vojáci se vracejí bez boje.",
     autoOpen: false,
+  };
+}
+
+export function getLegatePromotionMessage(
+  legate: Legate,
+  { label, bonus }: ReturnType<typeof getLegateRank>
+): MessageConfig {
+  return {
+    title: `${legate.name} povýšen: ${label}`,
+    text: `Vítězství legáta neušla pozornosti senátu. Obrana sídla, kde velí, i oddíl, který vede, jsou teď silnější o ${Math.round(bonus * 100)} %.`,
+    autoOpen: false,
+  };
+}
+
+export function getLegateInjuryMessage(
+  settlement: Settlement,
+  legate: Legate,
+  seconds: number,
+  hasHospital: boolean
+): MessageConfig {
+  return {
+    title: `Legát ${legate.name} zraněn`,
+    text: `Po porážce vojska sídla ${settlement.name} se legát léčí. Do služby se vrátí za ${formatCountdown(seconds)}${hasHospital ? ", vojenský lazaret mu léčení zkrátil" : "; s vojenským lazaretem by to bylo dřív"}. Přišel také o část zkušenosti.`,
+    autoOpen: false,
+  };
+}
+
+export function getLegateDeathMessage(settlement: Settlement, legate: Legate): MessageConfig {
+  return {
+    title: `Legát ${legate.name} padl`,
+    text: `Vojsko sídla ${settlement.name} utrpělo drtivou porážku a legát v boji zahynul. Nového můžeš najmout v Kůrii, zkušenost ale bude sbírat od začátku.`,
+    video: "badNews_01.mp4",
   };
 }

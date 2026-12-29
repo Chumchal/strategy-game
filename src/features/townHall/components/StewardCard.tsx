@@ -10,11 +10,11 @@ import {
   formatResourceAmounts,
   formatWholeNumber,
 } from "@/shared/utils/format";
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./buttonClasses";
-import { OptionToggle } from "./OptionToggle";
-import { SettlementLink } from "./SettlementLink";
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/shared/ui/buttonClasses";
+import { OptionToggle } from "@/shared/ui/OptionToggle";
+import { SettlementLink } from "@/features/settlements/components/SettlementLink";
 import { describePlan, needsAttention } from "../utils/stewardLabels";
-import { getStewardPlan } from "../utils/stewardPlanUtils";
+import { getMilitaryNote, getStewardPlan } from "../utils/stewardPlanUtils";
 import {
   getDrawLimit,
   getDrawShare,
@@ -51,6 +51,7 @@ export function StewardCard({
   const { resources, settlements } = gameState;
   const isDrawing = isAutoDrawing(steward, settlements);
   const plan = getStewardPlan(gameState, settlement);
+  const militaryNote = getMilitaryNote(gameState, settlement);
   const trait = getStewardTrait(steward);
   const rank = getStewardRank(steward);
   const canDraw = isAutoDrawUnlocked(settlements);
@@ -89,6 +90,7 @@ export function StewardCard({
       >
         {describePlan(plan)}
       </p>
+      {militaryNote && <p className="text-xs text-amber-400/90">{militaryNote}</p>}
       {isOpen && (
         <>
           <div className="flex flex-wrap gap-4">

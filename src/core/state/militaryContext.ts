@@ -16,6 +16,9 @@ export interface TickContext {
   // Násobiče tempa a síly útoků podle úrovně útoků v nastavení
   frequency: number;
   strength: number;
+  // Zda má legáta kdo platit a jmenovat a zda smí řídit mobilizaci
+  legateReady: boolean;
+  legateMobilizes: boolean;
 }
 
 // Nahradí tábor v kontextu jeho novou podobou, nebo ho odebere (null)

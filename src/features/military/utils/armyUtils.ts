@@ -14,6 +14,7 @@ import type {
 import { getResourceEntries } from "@/core/utils/resources";
 import { getBuildingConfig, getLevelConfig } from "@/features/buildings/utils/configUtils";
 import { getAdjacencyBonus } from "@/features/grids/utils/adjacencyUtils";
+import { getLegateDefenseBonus, getMobilizationSpeed } from "./legateBonusUtils";
 
 export const EMPTY_ARMY: Army = {
   strazci: 0,
@@ -216,14 +217,17 @@ function getMobilizationRate(share: number, target: number): number {
 export function advanceMobilizationShare(settlement: Settlement, gameSeconds: number): number {
   const share = getMobilizationShare(settlement);
   const target = getMobilizationTarget(settlement);
-  const next = share + getMobilizationRate(share, target) * gameSeconds;
+  const next =
+    share + getMobilizationRate(share, target) * getMobilizationSpeed(settlement) * gameSeconds;
   return target > share ? Math.min(target, next) : Math.max(target, next);
 }
 
 // Herní sekundy do dokončení mobilizace nebo propuštění; 0 = podíl odpovídá zvolené úrovni
 export function getMobilizationSecondsLeft(settlement: Settlement): number {
   const share = getMobilizationShare(settlement);
-  const rate = getMobilizationRate(share, getMobilizationTarget(settlement));
+  const rate =
+    getMobilizationRate(share, getMobilizationTarget(settlement)) *
+    getMobilizationSpeed(settlement);
   return rate === 0 ? 0 : (getMobilizationTarget(settlement) - share) / rate;
 }
 
@@ -240,6 +244,7 @@ export function getMilitiaStrength(effects: MilitaryEffects): number {
 /**
  * Spočítá sílu obrany sídla proti dané hrozbě. Hlídky brání jen částí síly, oddíl na výpravě
  * a posádka v cizím sídle vůbec; posádky jiných sídel a mobilizovaní plebejci naopak pomáhají.
+ * Výsledek násobí legát, který v sídle působí.
  * @param {Settlement} settlement - Bráněné sídlo.
  * @param {Settlement[]} settlements - Všechna sídla, kvůli posádkám; bez nich se nepočítají.
  * @param {ThreatKind} kind - Druh hrozby; určuje, zda platí hradby a bonusy proti barbarům.
@@ -270,7 +275,7 @@ export function getDefenseStrength(
   const bonus =
     (THREATS[kind].wallsHelp ? effects.defenseBonus : 0) +
     (kind === "barbarians" ? effects.barbarianDefenseBonus : 0);
-  return (own + militia + guests) * (1 + bonus);
+  return (own + militia + guests) * (1 + bonus) * (1 + getLegateDefenseBonus(settlement).strength);
 }
 
 // Síla oddílu mimo sídlo, bez opevnění a obranných bonusů

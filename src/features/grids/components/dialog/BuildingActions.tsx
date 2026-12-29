@@ -9,11 +9,12 @@ import {
   LayoutGrid,
   LogOut,
   ScrollText,
+  Swords,
 } from "lucide-react";
 import { useGame } from "@/core/contexts/GameContext";
 import type { GridId, Settlement, SettlementBuilding } from "@/core/types/game";
 import type { BuildingConfigEntry } from "@/features/buildings/utils/buildingUtils";
-import { RepairButton } from "@/features/military";
+import { CuriaDialog, RepairButton } from "@/features/military";
 import { TownHallDialog } from "@/features/townHall";
 import { isBuildingAllowedInGrid } from "@/features/grids/utils/gridCellUtils";
 import { ActionButton } from "./ActionButton";
@@ -42,6 +43,7 @@ export function BuildingActions({
 }: BuildingActionsProps) {
   const { setGridPosition, moveBuildingToGrid, demolishBuilding, toggleBuildingPaused } = useGame();
   const [isTownHallOpen, setIsTownHallOpen] = useState(false);
+  const [isCuriaOpen, setIsCuriaOpen] = useState(false);
 
   const hasCityCenter = settlement.buildings.some((b) => b.buildingKey === "cityCenter");
   const canMoveToCity =
@@ -62,6 +64,17 @@ export function BuildingActions({
           className="border-roman-gold/30 text-roman-gold/65 hover:border-roman-gold/60 hover:text-roman-gold"
           onClick={() => setIsTownHallOpen(true)}
         />
+      )}
+      {building.buildingKey === "kurie" && (
+        <ActionButton
+          icon={Swords}
+          title="Legát"
+          className="border-roman-gold/30 text-roman-gold/65 hover:border-roman-gold/60 hover:text-roman-gold"
+          onClick={() => setIsCuriaOpen(true)}
+        />
+      )}
+      {isCuriaOpen && (
+        <CuriaDialog settlementId={settlement.id} onClose={() => setIsCuriaOpen(false)} />
       )}
       {isTownHallOpen && (
         <TownHallDialog settlementId={settlement.id} onClose={() => setIsTownHallOpen(false)} />

@@ -7,7 +7,7 @@ import { formatResourceAmounts } from "@/shared/utils/format";
 import { describeArchitect } from "../utils/architectLabels";
 import { hasTownHall } from "../utils/cityBonusUtils";
 import { describePlan, needsAttention } from "../utils/stewardLabels";
-import { getStewardPlan } from "../utils/stewardPlanUtils";
+import { getMilitaryNote, getStewardPlan } from "../utils/stewardPlanUtils";
 import {
   getArchitectHireBlocker,
   getArchitectIdleReason,
@@ -17,9 +17,9 @@ import {
   getStewardLimit,
   getTownHallLevel,
 } from "../utils/townHallUtils";
-import { SECONDARY_BUTTON } from "./buttonClasses";
+import { SECONDARY_BUTTON } from "@/shared/ui/buttonClasses";
 import { CityFocusSection } from "./CityFocusSection";
-import { SettlementLink } from "./SettlementLink";
+import { SettlementLink } from "@/features/settlements/components/SettlementLink";
 
 interface FigureProps {
   label: string;
@@ -53,12 +53,22 @@ interface StaffRowProps {
   status: string;
   // Stav vyžaduje zásah hráče
   isWarning?: boolean;
+  // Další upozornění pod stavem
+  note?: string | null;
   action: string;
   actionLabel: string;
   onAction: () => void;
 }
 
-function StaffRow({ title, status, isWarning, action, actionLabel, onAction }: StaffRowProps) {
+function StaffRow({
+  title,
+  status,
+  isWarning,
+  note,
+  action,
+  actionLabel,
+  onAction,
+}: StaffRowProps) {
   return (
     <div className="border-roman-stone-dark/30 flex items-center justify-between gap-3 border-b py-2 last:border-b-0">
       <div className="flex min-w-0 flex-col gap-0.5">
@@ -66,6 +76,7 @@ function StaffRow({ title, status, isWarning, action, actionLabel, onAction }: S
         <span className={`text-xs ${isWarning ? "text-amber-400/90" : "text-roman-stone/70"}`}>
           {status}
         </span>
+        {note && <span className="text-xs text-amber-400/90">{note}</span>}
       </div>
       <button
         onClick={onAction}
@@ -176,6 +187,7 @@ export function TownHallOverview({
                   : (getHireBlocker(gameState, s) ?? "Bez správce, můžeš ho najmout")
               }
               isWarning={plan !== undefined && needsAttention(plan)}
+              note={getMilitaryNote(gameState, s)}
               action={s.steward ? "Spravovat" : "Zobrazit"}
               actionLabel={`Zobrazit správce sídla ${s.name}`}
               onAction={() => onShowSteward(s.id)}

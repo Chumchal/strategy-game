@@ -14,7 +14,7 @@ interface CandidateCardProps {
   onHire: () => void;
 }
 
-// Kandidát na správce nebo architekta
+// Kandidát na správce, architekta nebo legáta
 export function CandidateCard({
   name,
   label,

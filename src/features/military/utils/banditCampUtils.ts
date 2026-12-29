@@ -26,13 +26,9 @@ import { getTerrain } from "@/features/map/utils/terrainUtils";
 import { getTravelRoute } from "@/features/map/utils/travelUtils";
 import { isInTerritory } from "@/features/map/utils/territoryUtils";
 import type { TravelRoute } from "@/features/map/utils/travelUtils";
-import {
-  countArmy,
-  getDetachmentStrength,
-  getHomeArmy,
-  getMilitaryEffects,
-  mapArmy,
-} from "./armyUtils";
+import { countArmy, getHomeArmy, getMilitaryEffects, mapArmy } from "./armyUtils";
+import { getUnitsStrength } from "./expeditionUtils";
+import { getLeadingLegate, getLegateAttackBonus } from "./legateBonusUtils";
 import { getRoadReduction } from "./roadUtils";
 import { getExpectedThreat, getLossRate, isThreatened } from "./threatUtils";
 import type { Rng } from "./threatUtils";
@@ -412,12 +408,14 @@ export function resolveCampRaid(
   rng: Rng
 ): RaidResult {
   const effects = getMilitaryEffects(settlement);
-  const strength = getDetachmentStrength(mission.units, effects);
+  const leader = getLeadingLegate(settlement, "mission");
+  const strength = getUnitsStrength(settlement, mission.units, leader);
   const [min, max] = CAMP_MISSIONS.randomness;
   const campStrength = Math.max(1, Math.round(camp.strength * (min + (max - min) * rng())));
   const ratio = strength / campStrength;
   const success = ratio >= 1;
-  const lossRate = getLossRate(success, ratio, rng) * (1 - effects.lossReduction);
+  const lossReduction = effects.lossReduction + getLegateAttackBonus(leader).lossReduction;
+  const lossRate = getLossRate(success, ratio, rng) * (1 - lossReduction);
   const losses = mapArmy((unit) => Math.round(mission.units[unit] * lossRate));
   if (!success) return { success, strength, campStrength, losses, reward: {}, gloria: 0 };
 

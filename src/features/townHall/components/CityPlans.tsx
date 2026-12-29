@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ARCHITECT } from "@/config/architect";
 import { useGame } from "@/core/contexts/GameContext";
 import type { GameState, Settlement } from "@/core/types/game";
-import { SECONDARY_BUTTON } from "./buttonClasses";
+import { SECONDARY_BUTTON } from "@/shared/ui/buttonClasses";
 
 interface CityPlansProps {
   // Sídlo, jehož rozložení lze uložit
