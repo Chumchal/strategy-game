@@ -129,7 +129,7 @@ config/
 
 Přistupuje se přes `useGame()` z `GameContext`, veškerá mutace stavu jde výhradně přes něj. Nová mutace = čistá funkce v `src/core/state/` a její zařazení do `createActions` v `GameContext`; když nejsou splněné podmínky, vrací beze změny tentýž objekt. `updateResources` přijímá **rozdíl** (ne novou hodnotu) a výsledek ořezává na minimum 0.
 
-Klíče v `localStorage`: `roma-game-state` (rozehraná hra), `roma-save-1` až `roma-save-3` (sloty), `roma-settings`, `roma-player`, `buildings-view-mode`, `grid-view-mode`.
+Klíče v `localStorage`: `roma-game-state` (rozehraná hra), `roma-save-1` až `roma-save-3` (sloty), `roma-settings`, `roma-player`, `buildings-view-mode`, `grid-view-mode`, `messages-unread-only`.
 
 Při přidání pole do `GameState` doplň výchozí hodnotu pro staré hry do `normalizeGameState` (`src/core/state/stateHelpers.ts`); volá se při čtení stavu i před každou mutací. Formát slotů se migruje v `migrateSlot` (`savesUtils.ts`).
 

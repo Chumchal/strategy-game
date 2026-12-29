@@ -112,6 +112,7 @@ function createActions(update: (transition: (state: GameState) => GameState) => 
     completeQuest: action(quests.completeQuest),
     addMessage: action(messages.addMessage),
     deleteMessage: action(messages.deleteMessage),
+    deleteReadMessages: action(messages.deleteReadMessages),
     markMessageRead: action(messages.markMessageRead),
 
     trade: action(trading.trade),

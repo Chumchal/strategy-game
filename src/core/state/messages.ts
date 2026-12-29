@@ -9,6 +9,11 @@ export function deleteMessage(state: GameState, id: string): GameState {
   return { ...state, messages: state.messages?.filter((m) => m.id !== id) };
 }
 
+export function deleteReadMessages(state: GameState): GameState {
+  if (!state.messages?.some((m) => m.read)) return state;
+  return { ...state, messages: state.messages.filter((m) => !m.read) };
+}
+
 export function markMessageRead(state: GameState, id: string): GameState {
   const message = state.messages?.find((m) => m.id === id);
   if (!message || message.read) return state;
