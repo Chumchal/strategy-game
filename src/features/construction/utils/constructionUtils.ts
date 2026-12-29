@@ -57,3 +57,7 @@ export function getConstructionRemaining(c: Construction): number {
   const elapsed = (Date.now() - new Date(c.startedAt).getTime()) / 1000;
   return Math.max(Math.ceil(c.duration - elapsed), 0);
 }
+
+export function isConstructionDone(c: Construction): boolean {
+  return getConstructionProgress(c) >= 1;
+}

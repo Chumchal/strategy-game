@@ -1,22 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
 import { useGame } from "@/core/contexts/GameContext";
+import { useGameTick } from "@/core/hooks/useGameTick";
+import { isConstructionDone } from "@/features/construction/utils/constructionUtils";
 
+const CHECK_INTERVAL_MS = 500;
+
+// Herní smyčka výstavby: dokončí stavby, kterým uplynula doba
 export function useConstructionQueue() {
-  const { gameState, completeConstruction } = useGame();
+  const { completeConstruction } = useGame();
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (!gameState) return;
-      const now = Date.now();
-      for (const c of gameState.constructions) {
-        const elapsed = (now - new Date(c.startedAt).getTime()) / 1000;
-        if (elapsed >= c.duration) {
-          completeConstruction(c.id);
-        }
-      }
-    }, 500);
-    return () => clearInterval(interval);
-  }, [gameState, completeConstruction]);
+  useGameTick((state) => {
+    for (const c of state.constructions) {
+      if (isConstructionDone(c)) completeConstruction(c.id);
+    }
+  }, CHECK_INTERVAL_MS);
 }

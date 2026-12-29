@@ -159,7 +159,8 @@ export function completeConstruction(state: GameState, constructionId: string): 
     buildings = [...settlement.buildings, building];
   } else {
     const instance = settlement.buildings.find((b) => b.id === construction.buildingInstanceId);
-    if (!instance) return state;
+    // Budova už nestojí: stavba by jinak navždy zabírala místo ve frontě
+    if (!instance) return patchState(state, { constructions });
     level = instance.level + 1;
     buildings = settlement.buildings.map((b) => (b === instance ? { ...b, level } : b));
   }
@@ -194,6 +195,8 @@ export function demolishBuilding(
   const refund = getDemolishRefund(instance.buildingKey, instance.level);
   return patchState(state, {
     resources: addResources(state.resources, refund),
+    // Rozdělané vylepšení nebo oprava budovy zaniká s ní
+    constructions: state.constructions.filter((c) => c.buildingInstanceId !== buildingInstanceId),
     settlements: mapSettlement(state.settlements, settlementId, (s) => {
       // Kdo už ze sídla odešel, po demolici se jen nebude mít kam vrátit
       const departed = mapPopulation((cls) => Math.max(0, s.departed[cls] - lostPopulation[cls]));

@@ -426,7 +426,7 @@ export default {
     name: "Koloseum",
     allowedGrids: ["city"],
     requires: ["palac", "kurie"],
-    description: "Senátní budova přinášející vliv a zlato z politické moci.",
+    description: "Největší aréna říše. Hry baví obyvatele a přinášejí vliv a zlato.",
     maxPerSettlementByAge: { Říše: 1 },
     affects: ["vliv", "zlato"],
     workers: { otroci: 100, plebejci: 20, patricijove: 2 },
